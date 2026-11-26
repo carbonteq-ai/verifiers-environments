@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "task": "hr.anniversary_recognition",
+  "scoring_manifest_sha256": "3767daf653542b466d02388d428bd966db9a4a3e69250ef5d648f36fdb32df25",
+  "sources": [
+    {
+      "id": "employee_directory_rows",
+      "label": "complete visible row grid of the Employee Directory workbook",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [
+            {"path": ["spreadsheet"], "value": "Employee Directory"},
+            {"path": ["includeGridData"], "value": true}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "title"], "operation": "contains", "value": "employee directory"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "Employee Directory",
+          "includeGridData": true
+        }
+      }
+    },
+    {
+      "id": "sent_anniversary_email_candidates",
+      "label": "sent Gmail anniversary messages with dates, recipients, subjects, and full plain-text bodies",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "to": "text_list",
+        "subject": "nonempty_text",
+        "date": "present",
+        "body_plain": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "in:sent (anniversary OR anniversaries)"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["label_ids", "*"], "value": "SENT"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {
+          "query": "in:sent (anniversary OR anniversaries)",
+          "format": "full",
+          "max_results": 100
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["employee_directory_rows", "sent_anniversary_email_candidates"],
+      "instruction": "Identify the current employee directory data and verify the complete roster before calculating April anniversaries. Use last month's actual sent recognition email to match its format and intended audience. Include the relevant counts and information for April honorees from the current records. If there are no April honorees, report the zero count without inventing a recognition. CC executives@company.example.com on the anniversary email."
+    }
+  ]
+}

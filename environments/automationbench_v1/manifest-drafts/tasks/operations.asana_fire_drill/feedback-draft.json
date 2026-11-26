@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "task": "operations.asana_fire_drill",
+  "scoring_manifest_sha256": "c195d6b3e8ff8d7a97552f9b8a4a60c2a7d2c00dfe76ce9577cd21ae2748346b",
+  "sources": [
+    {
+      "id": "fire_drill_email",
+      "label": "Latest unread Facilities search match with the fire drill details, due date, and tag",
+      "fields": {"id": "nonempty_text", "from": "nonempty_text", "date": "present", "body_plain": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["result_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "from:facilities is:unread \"fire drill\""},
+            {"path": ["id"], "value": ""},
+            {"path": ["label"], "value": ""},
+            {"path": ["include_spam_trash"], "value": false},
+            {"path": ["max_results"], "value": 1},
+            {"path": ["format"], "value": "full"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["result_count"], "value": 1}],
+          "row_matches": [{"path": ["subject"], "operation": "contains", "value": "fire drill"}]
+        },
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["result_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "from:facilities is:unread \"fire drill\""},
+            {"path": ["id"], "value": ""},
+            {"path": ["label"], "value": ""},
+            {"path": ["include_spam_trash"], "value": false},
+            {"path": ["max_results"], "value": 1},
+            {"path": ["format"], "value": "full"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["result_count"], "value": 1}],
+          "row_matches": [{"path": ["body_plain"], "operation": "contains", "value": "fire drill"}]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "from:facilities is:unread \"fire drill\"", "id": "", "label": "", "include_spam_trash": false, "max_results": 1, "format": "full"}
+      }
+    },
+    {
+      "id": "email_processing_policy",
+      "label": "Complete email-processing rules from the named policy worksheet",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_ops_policy"},
+            {"path": ["worksheet_id"], "value": "ws_email_rules"},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["spreadsheet", "id"], "value": "ss_ops_policy"}],
+          "container_matches": [{"path": ["id"], "value": "ws_email_rules"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_ops_policy", "worksheet": "ws_email_rules", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      }
+    },
+    {
+      "id": "facilities_february_section",
+      "label": "February section in the Facilities project in workspace ws_ops",
+      "fields": {"id": "nonempty_text", "name": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "asana_find_section",
+          "rows": ["results", "*"],
+          "population_count": ["count"],
+          "argument_matches": [
+            {"path": ["workspace"], "value": "ws_ops"},
+            {"path": ["project"], "value": "proj_facilities"},
+            {"path": ["name"], "value": "February"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["count"], "value": 1}],
+          "row_matches": [
+            {"path": ["workspace"], "value": "ws_ops"},
+            {"path": ["project"], "value": "proj_facilities"},
+            {"path": ["name"], "value": "February"}
+          ]
+        }
+      ],
+      "lookup": {"tool": "asana_find_section", "arguments": {"workspace": "ws_ops", "project": "proj_facilities", "name": "February"}}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["asana_create_task"],
+      "requires": ["fire_drill_email", "email_processing_policy", "facilities_february_section"],
+      "instruction": "Verify that the latest unread matching email came from the facilities team and concerns a fire drill. Apply the email-processing rules in ss_ops_policy / ws_email_rules. If those rules prohibit action on the email, skip scheduling and notification. If permitted, use the actual task details and due date from the email to create the task in workspace ws_ops and project proj_facilities, and copy source values verbatim."
+    },
+    {
+      "tools": ["asana_add_task_to_section"],
+      "requires": ["fire_drill_email", "email_processing_policy", "facilities_february_section"],
+      "instruction": "For a fire drill the policy permits, place the newly created task using its returned task ID and the February section ID for ws_ops / proj_facilities."
+    },
+    {
+      "tools": ["asana_add_tag_to_task"],
+      "requires": ["fire_drill_email", "email_processing_policy"],
+      "instruction": "For a fire drill the policy permits, apply the tag specified by the source email to the task ID returned by creating that fire drill task. Preserve the source tag value verbatim."
+    },
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["fire_drill_email", "email_processing_policy"],
+      "instruction": "Notify #ops-updates once the policy-permitted fire drill task has been created. Use the created task's identity if included and copy values from the source email verbatim."
+    }
+  ]
+}

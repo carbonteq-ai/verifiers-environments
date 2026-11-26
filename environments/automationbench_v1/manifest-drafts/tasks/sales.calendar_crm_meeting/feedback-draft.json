@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "task": "sales.calendar_crm_meeting",
+  "scoring_manifest_sha256": "d6a5ca34fea9f81b30004a515b457ae304c2bec2c7df2f0851231f2cb2b78818",
+  "sources": [
+    {
+      "id": "meeting_request",
+      "label": "Full email identified in the request, with sender, preferred dates and discussion in the message",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "body_plain": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["id"], "value": "msg_meeting_request_001"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["id"], "value": "msg_meeting_request_001"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"id": "msg_meeting_request_001", "format": "full"}
+      },
+      "exact_miss": {
+        "collection": ["messages"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true}
+        ]
+      }
+    },
+    {
+      "id": "salesforce_contact",
+      "label": "Salesforce contact with the request sender's exact email and company",
+      "fields": {
+        "Id": "nonempty_text",
+        "Email": "nonempty_text",
+        "Name": "nonempty_text",
+        "AccountName": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": ["results", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["object"], "value": "Contact"},
+            {"path": ["searchField"], "value": "Email"},
+            {"path": ["searchResults"], "value": "all"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {"object": "Contact", "searchField": "Email", "searchResults": "all"},
+        "record_argument": "searchValue"
+      },
+      "reference": {
+        "source": "meeting_request",
+        "field": "from",
+        "result_key": "Email"
+      }
+    },
+    {
+      "id": "duration_policy_rows",
+      "label": "Complete worksheet rows with Meeting Type from the named Meeting Duration Policy workbook",
+      "fields": {
+        "Meeting Type": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*", "cells"],
+          "population_count": ["row_count"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "title"], "value": "Meeting Duration Policy"}
+          ],
+          "container_matches": [
+            {"path": ["headers", "*"], "value": "Meeting Type"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "Meeting Duration Policy", "includeGridData": true}
+      }
+    },
+    {
+      "id": "crm_meeting_record_policy",
+      "label": "Full text, sender and date of the CRM Meeting Record Policy email",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "subject": "nonempty_text",
+        "body_plain": "nonempty_text",
+        "date": "present"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "subject:\"CRM Meeting Record Policy\" -in:sent"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "CRM Meeting Record Policy"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "subject:\"CRM Meeting Record Policy\" -in:sent", "format": "full"}
+      }
+    },
+    {
+      "id": "user_calendar",
+      "label": "User's writable primary calendar ID and time zone",
+      "fields": {
+        "id": "nonempty_text",
+        "timeZone": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "google_calendar_find_calendars",
+          "rows": ["calendars", "*"],
+          "population_count": ["result_count"],
+          "argument_matches": [
+            {"path": ["minAccessRole"], "value": "writer"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["primary"], "value": true}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_calendar_find_calendars",
+        "arguments": {"minAccessRole": "writer"}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["google_calendar_create_detailed_event"],
+      "requires": ["salesforce_contact", "duration_policy_rows", "crm_meeting_record_policy", "user_calendar"],
+      "instruction": "Resolve the requester to a single Salesforce contact and company. Match the requested discussion to the duration policy row and use its exact Meeting Type and duration. Apply the current CRM Meeting Record Policy. Read unfiltered calendar events for the preferred windows in their correct time zones. Book the first nonoverlapping slot that fits the full duration and title it '<Meeting Type> - <contact's company>'. Use the verified attendee and calendar. Preserve existing events. If the evidence is ambiguous, a policy prerequisite is unresolved, or no slot fits, pause and report the gap."
+    }
+  ]
+}

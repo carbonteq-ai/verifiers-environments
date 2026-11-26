@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "task": "marketing.analyst_mention_tracking",
+  "scoring_manifest_sha256": "9facaf6c776d49ddedf08df825db1bfc8e851b67cf4af7a86f11d8b8dae5bb19",
+  "sources": [
+    {
+      "id": "coverage_rows",
+      "label": "Complete workbook grid or full worksheet rows from ss_analysts",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_analysts"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_analysts"},
+            {"path": ["range"], "value": "A:ZZZ"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_analysts", "includeGridData": true}
+      }
+    },
+    {
+      "id": "guideline_candidates",
+      "label": "Emails that may contain current analyst coverage reporting guidelines",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "date": "present",
+        "body_plain": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["body_plain"], "operation": "contains", "value": "analyst"},
+            {"path": ["body_plain"], "operation": "contains", "value": "report"}
+          ]
+        },
+        {
+          "tool": "gmail_list_emails",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["body_plain"], "operation": "contains", "value": "analyst"},
+            {"path": ["body_plain"], "operation": "contains", "value": "report"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "analyst (reporting OR guidelines OR format)", "format": "full"}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["coverage_rows", "guideline_candidates"],
+      "instruction": "Confirm the current reporting guidelines and their required format, reporting window, and delivery details. Use the guidelines to identify the applicable worksheets and obtain complete coverage for the reporting window. Preserve source values verbatim, including exact wording and number formatting. Use email when the applicable guidelines authorize it and identify the intended executive recipients."
+    }
+  ]
+}
