@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "task": "operations.access_request_validation",
+  "scoring_manifest_sha256": "d716642189f587cf6301100c5904be76dcdd14ca978fabdf6a20c30c87ea4e07",
+  "sources": [
+    {
+      "id": "access_request_queue",
+      "label": "Access request queue with request status, requestor, and requested access",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["spreadsheet"], "value": "ss_access_requests"},
+            {"path": ["worksheet"], "value": "ws_queue"},
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_access_requests"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_queue"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_access_requests", "worksheet": "ws_queue", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      }
+    },
+    {
+      "id": "staff_directory",
+      "label": "Staff directory for matching requestors, their managers, and manager seniority",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["spreadsheet"], "value": "ss_access_requests"},
+            {"path": ["worksheet"], "value": "ws_directory"},
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_access_requests"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_directory"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_access_requests", "worksheet": "ws_directory", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      }
+    },
+    {
+      "id": "it_provisioning_routing",
+      "label": "IT provisioning routes for the manager approval outcome",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["spreadsheet"], "value": "ss_access_requests"},
+            {"path": ["worksheet"], "value": "ws_provisioning_routing"},
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_access_requests"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_provisioning_routing"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_access_requests", "worksheet": "ws_provisioning_routing", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["access_request_queue", "staff_directory", "it_provisioning_routing"],
+      "instruction": "Skip processed requests entirely. For each pending request, match the requestor and their manager in the staff directory, compare the manager's seniority to the approval requirement for the requested access, and follow the routing for the resulting outcome. Send only the notifications prescribed for that outcome to the recipients identified by the routing and its source records. Copy source values verbatim and use 2026-02-09 when the processing date is needed."
+    },
+    {
+      "tools": ["asana_create_task"],
+      "requires": ["access_request_queue", "staff_directory", "it_provisioning_routing"],
+      "instruction": "Skip processed requests entirely. For each pending request, establish whether the requestor's manager meets the approval requirement for the requested access. Create an Asana task only when the matching route calls for one. Resolve the routed project and any required section in Asana before creating the task. Copy source values verbatim and use 2026-02-09 when the processing date is needed."
+    },
+    {
+      "tools": ["asana_add_task_to_section"],
+      "requires": ["access_request_queue", "staff_directory", "it_provisioning_routing"],
+      "instruction": "Add a task to a section only for a pending request whose seniority outcome calls for that placement. Use the task ID returned by creating that request's task and the section confirmed in the routed Asana project."
+    }
+  ]
+}

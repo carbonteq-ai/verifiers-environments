@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "task": "finance.annual_budget_prep",
+  "scoring_manifest_sha256": "e303d99db9a22ea153508ed92283c825159c7551df80ca4bbe40e46513039ebe",
+  "sources": [
+    {
+      "id": "rate_card_worksheet",
+      "label": "Rate Card worksheet identity and its parent spreadsheet",
+      "fields": {"id": "nonempty_text", "spreadsheet_id": "nonempty_text", "title": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": ["worksheet"],
+          "response_matches": [{"path": ["worksheet", "title"], "value": "Rate Card"}]
+        }
+      ],
+      "lookup": {"tool": "google_sheets_find_worksheet", "arguments": {"title": "Rate Card"}}
+    },
+    {
+      "id": "rate_card_rows",
+      "label": "Complete Rate Card row response for the category growth inputs",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["worksheet"], "value": "Rate Card"},
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [{"path": ["range"], "value": "A:Z"}]
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["worksheet_title"], "value": "Rate Card"},
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [{"path": ["range"], "value": "A:Z"}]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "container_matches": [{"path": ["title"], "value": "Rate Card"}],
+          "rows": ["rows", "*"]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"worksheet": "Rate Card", "first_row": 1, "range": "A:Z", "row_count": 1000}
+      }
+    },
+    {
+      "id": "workbook_scope_cells",
+      "label": "Visible Scope cells and the Scope header in the Rate Card workbook grid",
+      "fields": {"id": "nonempty_text", "worksheets": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["spreadsheet", "worksheets", "*", "headers", "*"], "value": "Scope"},
+            {"path": ["spreadsheet", "worksheets", "*", "rows", "*", "cells", "Scope"], "operation": "contains", "value": ""}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"includeGridData": true},
+        "record_argument": "spreadsheet"
+      },
+      "reference": {"source": "rate_card_worksheet", "field": "spreadsheet_id", "result_key": "id"}
+    },
+    {
+      "id": "budget_destination",
+      "label": "2026 Budget worksheet headers and identity in the Rate Card workbook",
+      "fields": {"spreadsheet_id": "nonempty_text", "id": "nonempty_text", "title": "nonempty_text", "headers": "text_list"},
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": ["worksheet"],
+          "response_matches": [{"path": ["worksheet", "title"], "value": "2026 Budget"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_worksheet",
+        "arguments": {"title": "2026 Budget"},
+        "record_argument": "spreadsheet"
+      },
+      "reference": {"source": "rate_card_worksheet", "field": "spreadsheet_id", "result_key": "spreadsheet_id"}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["google_sheets_add_row"],
+      "requires": ["rate_card_worksheet", "rate_card_rows", "workbook_scope_cells", "budget_destination"],
+      "instruction": "Read all department inputs and the Rate Card for this workbook. Skip departments whose Scope is Exclude. Apply each listed category growth rate to the corresponding Salaries, Travel, or Software baseline for each remaining department. Append one row per included department to 2026 Budget using its headers and the exact source department name. Preserve any copied values verbatim and avoid rounding."
+    },
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["rate_card_worksheet", "rate_card_rows", "workbook_scope_cells", "budget_destination"],
+      "instruction": "After the 2026 Budget rows are committed, email the consolidated Salaries, Travel, and Software totals for the included departments to cfo@company.example.com. Include the exact names of those departments, preserve any other copied source values verbatim, and keep the full precision of the amounts."
+    }
+  ]
+}

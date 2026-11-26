@@ -1,0 +1,197 @@
+"""Durable ownership for one pinned feedback-authoring batch."""
+
+import json
+import re
+import sqlite3
+from contextlib import contextmanager
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from uuid import uuid4
+
+from ..capture import canonical_json
+from .feedback_authoring import FeedbackAuthoringItem, build_feedback_authoring_batches
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS wave (id INTEGER PRIMARY KEY CHECK (id = 1), identity TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS tasks (
+    ordinal INTEGER NOT NULL UNIQUE, task TEXT PRIMARY KEY, packet TEXT NOT NULL,
+    deferred_reason TEXT
+);
+CREATE TABLE IF NOT EXISTS attempts (
+    claim TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks(task), worker TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('active', 'released', 'recorded')),
+    evidence TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_task_owner ON attempts(task) WHERE state != 'released';
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_assignment ON attempts(worker) WHERE state = 'active';
+"""
+
+
+@dataclass(frozen=True)
+class Assignment:
+    claim: str
+    task: str
+    worker: str
+    packet: dict
+
+
+@contextmanager
+def transaction(path: Path):
+    connection = sqlite3.connect(path, timeout=30, isolation_level=None)
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        yield connection
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def initialize(path: Path, inventory: dict, batch_number: int) -> None:
+    inventory_batches = inventory["batches"]
+    rebuilt = build_feedback_authoring_batches(
+        [task for batch in inventory_batches for task in batch["tasks"]]
+    )
+    if canonical_json(inventory_batches) != canonical_json(rebuilt):
+        raise ValueError("inventory differs from its canonical ten-task batches")
+    batches = [batch for batch in inventory_batches if batch["batch"] == batch_number]
+    if len(batches) != 1:
+        raise ValueError("expected exactly one inventory batch with this number")
+    batch = batches[0]
+    if batch.get("schema_version") != 1 or batch.get("stage") != "proposal":
+        raise ValueError("unsupported feedback inventory batch")
+    items = [FeedbackAuthoringItem.model_validate(task) for task in batch["tasks"]]
+    if not 1 <= len(items) <= 10 or len({item.task for item in items}) != len(items):
+        raise ValueError("wave needs one to ten distinct task packets")
+    identity = sha256(canonical_json(batch).encode()).hexdigest()
+    with transaction(path) as db:
+        for statement in SCHEMA.strip().split(";"):
+            if statement.strip():
+                db.execute(statement)
+        prior = db.execute("SELECT identity FROM wave WHERE id = 1").fetchone()
+        if prior:
+            if prior["identity"] != identity:
+                raise ValueError("this database already belongs to a different batch")
+            return
+        db.execute("INSERT INTO wave VALUES (1, ?)", (identity,))
+        db.executemany(
+            "INSERT INTO tasks VALUES (?, ?, ?, ?)",
+            [
+                (
+                    index,
+                    item.task,
+                    canonical_json(item.model_dump(mode="json")),
+                    "no_installed_scoring_manifest"
+                    if item.scoring_manifest_sha256 is None
+                    else None,
+                )
+                for index, item in enumerate(items, start=1)
+            ],
+        )
+
+
+def claim(path: Path, worker: str, task: str | None = None) -> Assignment | None:
+    if not worker.strip() or len(worker) > 120:
+        raise ValueError("worker identity must be nonempty and bounded")
+    with transaction(path) as db:
+        existing = db.execute(
+            """SELECT a.claim, a.task, t.packet FROM attempts a JOIN tasks t USING (task)
+            WHERE a.worker = ? AND a.state = 'active'""",
+            (worker,),
+        ).fetchone()
+        if existing:
+            if task and task != existing["task"]:
+                raise ValueError("worker already owns another active task")
+            return Assignment(
+                existing["claim"], existing["task"], worker, json.loads(existing["packet"])
+            )
+        item = db.execute(
+            """SELECT t.task, t.packet FROM tasks t WHERE t.deferred_reason IS NULL
+            AND (? IS NULL OR t.task = ?)
+            AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.task = t.task AND a.state != 'released')
+            ORDER BY t.ordinal LIMIT 1""",
+            (task, task),
+        ).fetchone()
+        if item is None:
+            return None
+        token = uuid4().hex
+        db.execute(
+            "INSERT INTO attempts VALUES (?, ?, ?, 'active', NULL)", (token, item["task"], worker)
+        )
+        return Assignment(token, item["task"], worker, json.loads(item["packet"]))
+
+
+def _finish(path: Path, worker: str, token: str, state: str, evidence: dict) -> None:
+    rendered = canonical_json(evidence)
+    with transaction(path) as db:
+        owner = db.execute(
+            """SELECT a.task, a.worker, a.state, a.evidence, t.packet
+            FROM attempts a JOIN tasks t USING (task) WHERE a.claim = ?""",
+            (token,),
+        ).fetchone()
+        if not owner or owner["worker"] != worker:
+            raise ValueError("claim does not belong to this worker")
+        if evidence["task"] != owner["task"]:
+            raise ValueError("evidence task does not match the claim")
+        if (
+            evidence.get("status") == "public_controls_passed"
+            and evidence["packet_sha256"] != sha256(owner["packet"].encode()).hexdigest()
+        ):
+            raise ValueError("evidence packet does not match the claimed inventory")
+        if owner["state"] == state and owner["evidence"] == rendered:
+            return
+        if owner["state"] != "active":
+            raise ValueError("claim is no longer active")
+        db.execute(
+            "UPDATE attempts SET state = ?, evidence = ? WHERE claim = ?", (state, rendered, token)
+        )
+
+
+def record(path: Path, worker: str, token: str, evidence: dict) -> None:
+    if evidence.get("status") == "public_controls_passed":
+        digest_keys = ["packet_sha256", "draft_sha256", "controls_sha256", "review_sha256"]
+        if evidence.get("schema_version") != 1 or not all(
+            isinstance(value := evidence.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", value)
+            for key in digest_keys
+        ):
+            raise ValueError("public control receipt needs all content digests")
+        if not evidence.get("cases") or not all(
+            case.get("passed") is True for case in evidence["cases"]
+        ):
+            raise ValueError("public control receipt needs passing cases")
+    elif evidence.get("status") == "deferred" and str(evidence.get("reason", "")).strip():
+        pass
+    else:
+        raise ValueError("record needs a public control receipt or explicit defer")
+    _finish(path, worker, token, "recorded", evidence)
+
+
+def release(path: Path, worker: str, token: str, task: str, reason: str) -> None:
+    if not reason.strip():
+        raise ValueError("release requires a reason")
+    _finish(path, worker, token, "released", {"task": task, "reason": reason})
+
+
+def status(path: Path) -> list[dict]:
+    with transaction(path) as db:
+        tasks = db.execute("SELECT * FROM tasks ORDER BY ordinal").fetchall()
+        attempts = db.execute("SELECT * FROM attempts ORDER BY rowid").fetchall()
+    by_task = {row["task"]: [] for row in tasks}
+    for row in attempts:
+        attempt = {key: row[key] for key in ("claim", "worker", "state")}
+        if row["evidence"]:
+            attempt["evidence"] = json.loads(row["evidence"])
+        by_task[row["task"]].append(attempt)
+    return [
+        {
+            "task": row["task"],
+            "deferred_reason": row["deferred_reason"],
+            "attempts": by_task[row["task"]],
+        }
+        for row in tasks
+    ]

@@ -1,0 +1,91 @@
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from threading import Barrier
+
+import pytest
+
+from automationbench_v1.calibration.feedback_authoring import build_feedback_authoring_batches
+from automationbench_v1.calibration.feedback_wave import claim, initialize, record, release, status
+from automationbench_v1.capture import canonical_json
+
+
+def inventory(count=10):
+    rows = [
+        {
+            "task": f"simple.task{index:02}",
+            "domain": "simple",
+            "split": "reserved" if index == 0 else "unclassified",
+            "request": "Process the named contact.",
+            "tools": ["airtable_create_record"],
+            "scoring_manifest_sha256": "a" * 64,
+        }
+        for index in range(count)
+    ]
+    return {"batches": build_feedback_authoring_batches(rows)}
+
+
+def test_ten_concurrent_workers_receive_distinct_twice_readable_assignments(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(), 1)
+    barrier = Barrier(10)
+
+    def acquire(index):
+        barrier.wait(timeout=10)
+        return claim(path, f"worker-{index}")
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        assignments = list(pool.map(acquire, range(10)))
+    assert all(assignments)
+    assert len({item.task for item in assignments}) == 10
+    assert len({item.claim for item in assignments}) == 10
+    assert claim(path, "overflow-worker") is None
+    initialize(path, inventory(), 1)
+    for item in assignments:
+        assert claim(path, item.worker) == item
+        assert set(item.packet) == {
+            "task",
+            "domain",
+            "split",
+            "request",
+            "tools",
+            "scoring_manifest_sha256",
+        }
+
+
+def test_released_claim_cannot_overwrite_reassigned_evidence(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    old = claim(path, "worker-a")
+    release(path, old.worker, old.claim, old.task, "worker stopped")
+    new = claim(path, "worker-b")
+    assert new.task == old.task and new.claim != old.claim
+    receipt = {
+        "task": old.task,
+        "schema_version": 1,
+        "status": "public_controls_passed",
+        "packet_sha256": sha256(canonical_json(new.packet).encode()).hexdigest(),
+        "draft_sha256": "a" * 64,
+        "controls_sha256": "b" * 64,
+        "review_sha256": "c" * 64,
+        "cases": [{"name": "first write", "passed": True}],
+    }
+    with pytest.raises(ValueError, match="no longer active"):
+        record(path, old.worker, old.claim, receipt)
+    with pytest.raises(ValueError, match="packet"):
+        record(path, new.worker, new.claim, {**receipt, "packet_sha256": "d" * 64})
+    record(path, new.worker, new.claim, receipt)
+    record(path, new.worker, new.claim, receipt)
+    attempts = status(path)[0]["attempts"]
+    assert [entry["state"] for entry in attempts] == ["released", "recorded"]
+    assert attempts[1]["evidence"] == receipt
+
+
+def test_refuses_mutated_inventory_and_a_different_valid_wave(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    original = inventory(12)
+    initialize(path, original, 1)
+    with pytest.raises(ValueError, match="different batch"):
+        initialize(path, original, 2)
+    original["batches"][0]["tasks"][0]["request"] = "Changed request"
+    with pytest.raises(ValueError, match="canonical"):
+        initialize(path, original, 1)

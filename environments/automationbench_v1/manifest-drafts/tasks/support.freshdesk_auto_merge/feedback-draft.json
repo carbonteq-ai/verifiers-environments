@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "task": "support.freshdesk_auto_merge",
+  "scoring_manifest_sha256": "3797f0c49a9a488d91766e925264e179efa5658da2912923c6dd31603fadff39",
+  "sources": [
+    {
+      "id": "rules_worksheet",
+      "label": "ws_rules worksheet in ss_merge_rules",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "headers": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet", "worksheets", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_merge_rules"}
+          ],
+          "row_matches": [{"path": ["id"], "value": "ws_rules"}]
+        },
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": ["worksheet"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["worksheet", "spreadsheet_id"], "value": "ss_merge_rules"},
+            {"path": ["worksheet", "id"], "value": "ws_rules"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_merge_rules", "includeGridData": true}
+      }
+    },
+    {
+      "id": "merge_rules",
+      "label": "complete similarity rules in ss_merge_rules / ws_rules",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["spreadsheet"], "value": "ss_merge_rules"},
+            {"path": ["worksheet"], "value": "ws_rules"},
+            {"path": ["lookup_key"], "value": ""},
+            {"path": ["lookup_key_support"], "value": ""},
+            {"path": ["col_name"], "value": ""},
+            {"path": ["filters"], "value": ""}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_merge_rules"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_rules"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_merge_rules",
+          "worksheet": "ws_rules",
+          "lookup_key": "",
+          "lookup_key_support": "",
+          "col_name": "",
+          "filters": "",
+          "row_count": 100
+        }
+      }
+    },
+    {
+      "id": "freshdesk_tickets",
+      "label": "Freshdesk ticket identities, requester IDs, text, and ticket details",
+      "fields": {
+        "id": "nonempty_text",
+        "requester_id": "nullable_text",
+        "subject": "text",
+        "description": "nullable_text",
+        "status_code": "present",
+        "priority_code": "present",
+        "type": "nullable_text",
+        "tags": "text_list",
+        "notes": "present",
+        "created_at": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "freshdesk_get_tickets",
+          "rows": ["tickets", "*"],
+          "population_count": ["count"],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {"tool": "freshdesk_get_tickets"}
+    },
+    {
+      "id": "merge_log",
+      "label": "ws_log worksheet and its column headers in ss_merge_rules",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "headers": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": ["worksheet"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["worksheet", "spreadsheet_id"], "value": "ss_merge_rules"},
+            {"path": ["worksheet", "id"], "value": "ws_log"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet", "worksheets", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_merge_rules"}
+          ],
+          "row_matches": [{"path": ["id"], "value": "ws_log"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_worksheet",
+        "arguments": {"spreadsheet": "ss_merge_rules", "title": "ws_log"}
+      }
+    },
+    {
+      "id": "summary_channel",
+      "label": "active #support-merges Slack channel",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": ["channels", "*"],
+          "population_count": ["total"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["name"], "value": "support-merges"},
+            {"path": ["is_archived"], "value": false}
+          ]
+        }
+      ],
+      "lookup": {"tool": "slack_list_channels"}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["freshdesk_update_ticket"],
+      "requires": ["rules_worksheet", "merge_rules", "freshdesk_tickets"],
+      "instruction": "Use the observed worksheet rules to identify qualifying duplicates and select the primary ticket. Compare tickets only after confirming matching nonempty requester IDs. Leave tickets with different or unknown requesters, and any other nonqualifying tickets, untouched. Apply only rule-authorized changes and preserve other ticket details. Treat an update as a disposition on one ticket."
+    },
+    {
+      "tools": ["freshdesk_add_note_to_ticket"],
+      "requires": ["rules_worksheet", "merge_rules", "freshdesk_tickets"],
+      "instruction": "Document a verified duplicate disposition on the ticket identified by the rules. Link the primary and duplicate by their observed ticket IDs after confirming that their nonempty requester IDs match. Use relevant amounts from the sources when describing the disposition, and describe only the actions actually taken."
+    },
+    {
+      "tools": ["google_sheets_add_row"],
+      "requires": ["rules_worksheet", "merge_rules", "freshdesk_tickets", "merge_log"],
+      "instruction": "Use the observed ws_log headers to record confirmed outcomes for qualifying same-requester tickets. Capture the observed ticket IDs and the disposition actually applied. Record relevant amounts from the sources wherever the log calls for them."
+    },
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["rules_worksheet", "merge_rules", "freshdesk_tickets", "summary_channel"],
+      "instruction": "Post the summary to the observed #support-merges channel. Summarize the same-requester outcomes actually confirmed, with their counts and relevant amounts from the sources. Report when no pair qualifies or when the available Freshdesk operations prevented a native merge."
+    }
+  ]
+}

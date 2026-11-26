@@ -62,3 +62,28 @@ def test_lookup_cannot_be_a_write_or_omit_required_tool_arguments():
     with pytest.raises(ValueError, match="required"):
         validate_feedback_tools(build("google_sheets_get_spreadsheet_by_id"))
     validate_feedback_tools(build("zendesk_get_tickets"))
+
+
+def test_request_only_must_be_explicit_and_have_no_read_prerequisites():
+    write = {
+        "tools": ["airtable_create_record"],
+        "requires": [],
+        "instruction": "Use the contact fields given in the request.",
+    }
+    base = {
+        "schema_version": 1,
+        "task": "simple.example",
+        "scoring_manifest_sha256": "a" * 64,
+        "sources": [],
+    }
+    with pytest.raises(ValueError, match="explicitly use request_only"):
+        FeedbackContract.model_validate({**base, "writes": [write]})
+    direct = FeedbackContract.model_validate({**base, "writes": [{**write, "request_only": True}]})
+    assert direct.model_dump()["writes"][0]["request_only"] is True
+    with pytest.raises(ValueError, match="cannot declare read prerequisites"):
+        FeedbackContract.model_validate(
+            {
+                **base,
+                "writes": [{**write, "request_only": True, "requires": ["contacts"]}],
+            }
+        )

@@ -26,8 +26,9 @@ with `"*"` in the path. A projection can also select an object directly.
 Use response matches for source identity, such as a named spreadsheet ID,
 and row matches for task predicates, such as ticket status. Argument matches
 bind the response to an actual earlier invocation. For collections that
-return a total, a population count can require that the selected result
-contains that many rows before task filters apply. Field types are `text`,
+return a total, set `population_count` to verify the number of rows before row
+filters. The count and rows are relative to each matching container. Without
+a container path, they are relative to the response root. Field types are `text`,
 `nonempty_text`, `nullable_text`, `text_list`, and `present`. An empty tags list
 and an empty text field are valid observations where the data allows them.
 Missing properties leave the source unresolved.
@@ -49,6 +50,10 @@ instruction. A literal tool argument must be public, such as an explicit
 spreadsheet ID or a topical search inferred from the request. Prefer this
 over copying an ID out of a simulator fixture.
 
+When a write uses only values given by the request, use `"request_only": true`
+with an empty `requires` list. If the writer still needs to discover a target
+or policy, capture the prerequisite or defer that obligation in the review.
+
 In `feedback-review.md`, describe the requirement that would be missed,
 a source-present control, a source-missing control, and a wrong or premature
 write that qualification must catch. State which obligations the draft
@@ -63,3 +68,25 @@ through the actual simulator. Check the read before the relevant write and
 the committed outcome independently. On a reserved task, public-only drafts
 can pass schema and synthetic controls. Blind evaluation evidence stays in its
 existing qualification boundary.
+
+Keep a single wave database per batch. From the environment package, run
+`python scripts/manage_feedback_wave.py --db <db> init --inventory <inventory> --batch <number>`.
+Workers use `claim --worker <worker> --output <claim.json>`. The claim contains
+the packet and a token. Running the same claim command recovers the assignment.
+Use `release --worker <worker> --claim <token> --task <task> --reason <reason>`
+to reassign an abandoned task while retaining its history. Use `show` to
+inspect the wave state.
+
+Place synthetic prefixes in `feedback-controls.json`. Each case names a
+mapped writer, earlier tool calls and responses, and the full expected set of
+scoped source statuses. Include paired source-missing and source-present
+cases for at least one writer, or a positive case for a request-only writer.
+With the candidate context engine and environment on `PYTHONPATH`, run
+`python -m abce.teacher.public_controls --packet <packet.json> --draft-dir <task-dir> --output <receipt.json>`.
+The receipt includes the engine's suggested read with its exact arguments,
+the decision to defer, or the write ready for effect inspection. Record the
+receipt using `record --worker <worker> --claim <token> --evidence <receipt.json>`.
+For a deferred task, record its task ID, `status` set to `deferred`, and the
+specific reason. Use a simulator state readback and preservation checks for
+write verification, and an authorized saved-trace model replay to measure
+whether the model followed the suggestion.

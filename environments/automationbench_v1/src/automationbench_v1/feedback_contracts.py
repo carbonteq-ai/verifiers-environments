@@ -8,7 +8,14 @@ from functools import lru_cache
 from importlib.resources import files
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from .contracts.loader import _decode, canonical_contract_digest, load_task_contract
 
@@ -24,6 +31,9 @@ FieldKind = Literal["text", "nonempty_text", "nullable_text", "text_list", "pres
 REQUIRED_LOOKUP_ALIASES = {
     "google_sheets_get_spreadsheet_by_id": frozenset({"spreadsheet", "spreadsheet_id", "id"}),
 }
+
+# The local native handler never creates a record, despite the Zapier action name.
+OBSERVATIONAL_SEARCH_OR_WRITE = frozenset({"airtable_findManyRecords"})
 
 
 class StrictModel(BaseModel):
@@ -101,15 +111,38 @@ class Source(StrictModel):
 
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
-    requires: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
+    requires: Annotated[tuple[Name, ...], Field(max_length=12)]
     instruction: Text
+    request_only: Literal[True] | None = None
+
+    @field_validator("request_only", mode="before")
+    @classmethod
+    def explicit_request_flag(cls, value):
+        if value is not True and value is not None:
+            raise ValueError("request_only must be true when present")
+        return value
+
+    @model_serializer(mode="wrap")
+    def omit_unset_request_mode(self, handler):
+        data = handler(self)
+        if self.request_only is None:
+            data.pop("request_only", None)
+        return data
+
+    @model_validator(mode="after")
+    def evidence_mode(self):
+        if self.request_only and self.requires:
+            raise ValueError("a request-only write cannot declare read prerequisites")
+        if not self.request_only and not self.requires:
+            raise ValueError("a write without read prerequisites must explicitly use request_only")
+        return self
 
 
 class FeedbackContract(StrictModel):
     schema_version: Literal[1]
     task: TaskName
     scoring_manifest_sha256: Digest
-    sources: Annotated[tuple[Source, ...], Field(min_length=1, max_length=16)]
+    sources: Annotated[tuple[Source, ...], Field(max_length=16)]
     writes: Annotated[tuple[Write, ...], Field(min_length=1, max_length=8)]
 
     @model_validator(mode="after")
@@ -173,7 +206,10 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
 
     def validate(tool: str, kinds: set[str]):
         action = _ZAPIER_TOOLS.get(tool)
-        if action is None or TOOL_METADATA.get(action, {}).get("type") not in kinds:
+        kind = TOOL_METADATA.get(action, {}).get("type")
+        if kind == "search_or_write" and tool in OBSERVATIONAL_SEARCH_OR_WRITE:
+            kind = "search"
+        if action is None or kind not in kinds:
             raise ValueError(f"{tool} cannot be used for this feedback role")
         if allowed is not None and tool not in allowed:
             raise ValueError(f"{tool} is not visible to {contract.task}")

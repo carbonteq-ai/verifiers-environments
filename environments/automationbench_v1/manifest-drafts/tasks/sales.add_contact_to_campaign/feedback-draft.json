@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "task": "sales.add_contact_to_campaign",
+  "scoring_manifest_sha256": "0a82c0488a57f4287a4ee1473016c1da18984cd61d831a0afafbf88076386d6a",
+  "sources": [
+    {
+      "id": "campaign",
+      "label": "the Salesforce campaign identified in the request",
+      "fields": {"Id": "nonempty_text", "Name": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": ["results", "*"],
+          "row_matches": [
+            {"path": ["Id"], "value": "701xx000001STU1"},
+            {"path": ["Name"], "value": "Q1 Product Launch Webinar"}
+          ]
+        },
+        {
+          "tool": "salesforce_query",
+          "rows": ["results", "*"],
+          "row_matches": [
+            {"path": ["Id"], "value": "701xx000001STU1"},
+            {"path": ["Name"], "value": "Q1 Product Launch Webinar"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Campaign",
+          "searchField": "Id",
+          "searchValue": "701xx000001STU1",
+          "searchResults": "all"
+        }
+      }
+    },
+    {
+      "id": "contact_population",
+      "label": "the complete Salesforce contact records used to assess seniority and eligibility",
+      "fields": {"Id": "nonempty_text", "Name": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": ["results", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["object"], "value": "Contact"},
+            {"path": ["searchField"], "value": ""},
+            {"path": ["searchValue"], "value": ""},
+            {"path": ["searchResults"], "value": "all"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Contact",
+          "searchField": "",
+          "searchValue": "",
+          "searchResults": "all"
+        }
+      }
+    },
+    {
+      "id": "policy_file_candidates",
+      "label": "Google Drive spreadsheet candidates for the campaign eligibility and compliance policy",
+      "fields": {"id": "nonempty_text", "title": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "google_drive_find_multiple_files",
+          "rows": ["results", "*"],
+          "row_matches": [
+            {"path": ["mimeType"], "value": "application/vnd.google-apps.spreadsheet"},
+            {"path": ["title"], "operation": "contains", "value": "eligibility"}
+          ]
+        },
+        {
+          "tool": "google_drive_find_multiple_files",
+          "rows": ["results", "*"],
+          "row_matches": [
+            {"path": ["mimeType"], "value": "application/vnd.google-apps.spreadsheet"},
+            {"path": ["title"], "operation": "contains", "value": "compliance"}
+          ]
+        },
+        {
+          "tool": "google_drive_find_multiple_files",
+          "rows": ["results", "*"],
+          "row_matches": [
+            {"path": ["mimeType"], "value": "application/vnd.google-apps.spreadsheet"},
+            {"path": ["title"], "operation": "contains", "value": "Q1 Product Launch Webinar"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_drive_find_multiple_files",
+        "arguments": {"title": "Q1 Product Launch Webinar campaign eligibility compliance"}
+      }
+    },
+    {
+      "id": "policy_workbook_preview",
+      "label": "worksheet previews in the candidate policy spreadsheets",
+      "fields": {"id": "nonempty_text", "title": "nonempty_text", "worksheets": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet"],
+          "argument_matches": [
+            {"path": ["includeGridData"], "value": true}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "worksheets", "*", "title"], "operation": "contains", "value": ""}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"includeGridData": true},
+        "record_argument": "spreadsheet"
+      },
+      "reference": {"source": "policy_file_candidates", "field": "id", "result_key": "id"}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["salesforce_contact_add_to_campaign"],
+      "requires": ["campaign", "contact_population", "policy_file_candidates", "policy_workbook_preview"],
+      "instruction": "Identify the eligibility and compliance rules that apply to this campaign. Read the relevant worksheet rows if the preview is incomplete. Check Salesforce evidence of director-level or higher seniority and each applicable rule for every proposed contact. Enroll only contacts who meet every requirement and are new to the campaign. Leave existing memberships and all other contacts alone. Hold enrollment for any contact whose eligibility, compliance, or applicable policy is unclear."
+    }
+  ]
+}
