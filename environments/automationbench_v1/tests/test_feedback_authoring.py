@@ -135,6 +135,7 @@ def test_exact_miss_requires_a_lookup_selector_and_preserves_existing_source_ser
     original = Source.model_validate(source).model_dump_json()
     assert "exact_miss" not in original
     assert Source.model_validate({**source, "exact_miss": None}).model_dump_json() == original
+    assert Source.model_validate({**source, "complete_empty": None}).model_dump_json() == original
 
     exact_miss = {
         "collection": ["data", "tickets"],
@@ -161,3 +162,26 @@ def test_exact_miss_requires_a_lookup_selector_and_preserves_existing_source_ser
         }
     )
     assert with_reference.exact_miss == with_literal.exact_miss
+
+
+def test_complete_empty_is_an_explicit_collection_policy():
+    raw = {
+        "id": "policy",
+        "label": "Do-not-contact rules",
+        "fields": {"id": "text"},
+        "observations": [{"tool": "google_sheets_get_many_rows", "rows": ["rows", "*"]}],
+        "lookup": {"tool": "google_sheets_get_many_rows", "arguments": {"spreadsheet": "public"}},
+        "complete_empty": {
+            "collection": ["rows"],
+            "count": ["total_count"],
+            "response_matches": [{"path": ["success"], "value": True}],
+        },
+    }
+    model = Source.model_validate(raw)
+    assert model.model_dump(mode="json")["complete_empty"]["count"] == ["total_count"]
+    with pytest.raises(ValueError, match="without exact_miss"):
+        Source.model_validate({**raw, "exact_miss": raw["complete_empty"]})
+    with pytest.raises(ValueError, match="requires a collection source"):
+        Source.model_validate(
+            {**raw, "reference": {"source": "record", "field": "id", "result_key": "id"}}
+        )

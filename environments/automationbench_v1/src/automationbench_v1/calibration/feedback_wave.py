@@ -164,6 +164,21 @@ def record(path: Path, worker: str, token: str, evidence: dict) -> None:
             case.get("passed") is True for case in evidence["cases"]
         ):
             raise ValueError("public control receipt needs passing cases")
+        if (native := evidence.get("native_effects")) is not None and (
+            not isinstance(native, dict)
+            or native.get("schema_version") != 1
+            or native.get("scope") != "public_synthetic_native_effects"
+            or native.get("task") != evidence["task"]
+            or native.get("packet_sha256") != evidence["packet_sha256"]
+            or native.get("status") != "passed"
+            or not isinstance(suite_digest := native.get("effect_suite_sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", suite_digest)
+            or not native.get("cases")
+            or not all(
+                isinstance(case, dict) and case.get("passed") is True for case in native["cases"]
+            )
+        ):
+            raise ValueError("native effect receipt must pass and match the public packet")
     elif evidence.get("status") == "deferred" and str(evidence.get("reason", "")).strip():
         pass
     else:

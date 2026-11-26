@@ -57,6 +57,13 @@ The existing installed companions keep their original semantics and bytes.
 Keep opt-in proposals in the draft directory until the environment and engine
 have been qualified together.
 
+Use `complete_empty` with the same result shape when a complete zero-row
+collection satisfies the prerequisite, such as an empty do-not-contact list.
+The lookup must cover the intended source and full scope. A later scoped
+incomplete read prevents an older empty result from clearing the write.
+Use separate controls for a valid zero, a filtered or partial zero, and a
+different tab that happens to be empty.
+
 The write stage names exact allowed write tools, source IDs needed for those
 writes, and a short public instruction about how to apply the evidence.
 Explain each material branch and any records the user asked to preserve.
@@ -106,3 +113,17 @@ For a deferred task, record its task ID, `status` set to `deferred`, and the
 specific reason. Use a simulator state readback and preservation checks for
 write verification, and an authorized saved-trace model replay to measure
 whether the model followed the suggestion.
+
+To make write verification reproducible, place a `feedback-effects.json`
+beside the source controls. Give it the task ID and one synthetic
+`initial_state`. Map named `checks` to a native assertion and its expected
+boolean `before` state. Each case gives a list of tool arguments to execute
+and the complete `expected` after-check map. Include one correct run and one
+counterexample over the same world. Name at least one actual effect and
+include preservation checks for relevant protected state.
+
+Run `python -m automationbench_v1.calibration.feedback_effects --packet <packet.json> --suite <feedback-effects.json> --output <effect-receipt.json>`.
+The runner restores a fresh world for each case and retains invocation and
+final-state digests. A tool accepting a call and the after-checks passing are
+separate results. The integrated public controls command also runs this file
+when present and records its receipt alongside the source results.

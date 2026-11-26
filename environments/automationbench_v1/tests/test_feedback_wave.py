@@ -73,6 +73,17 @@ def test_released_claim_cannot_overwrite_reassigned_evidence(tmp_path):
         record(path, old.worker, old.claim, receipt)
     with pytest.raises(ValueError, match="packet"):
         record(path, new.worker, new.claim, {**receipt, "packet_sha256": "d" * 64})
+    native = {
+        "schema_version": 1,
+        "scope": "public_synthetic_native_effects",
+        "task": receipt["task"],
+        "packet_sha256": receipt["packet_sha256"],
+        "effect_suite_sha256": "e" * 64,
+        "status": "failed",
+        "cases": [{"passed": False}],
+    }
+    with pytest.raises(ValueError, match="native effect receipt"):
+        record(path, new.worker, new.claim, {**receipt, "native_effects": native})
     record(path, new.worker, new.claim, receipt)
     record(path, new.worker, new.claim, receipt)
     attempts = status(path)[0]["attempts"]
