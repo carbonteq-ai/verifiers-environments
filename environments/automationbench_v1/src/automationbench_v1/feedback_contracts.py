@@ -32,8 +32,8 @@ REQUIRED_LOOKUP_ALIASES = {
     "google_sheets_get_spreadsheet_by_id": frozenset({"spreadsheet", "spreadsheet_id", "id"}),
 }
 
-# The local native handler never creates a record, despite the Zapier action name.
-OBSERVATIONAL_SEARCH_OR_WRITE = frozenset({"airtable_findManyRecords"})
+# These native handlers only search records and record tool usage.
+OBSERVATIONAL_SEARCH_OR_WRITE = frozenset({"airtable_findManyRecords", "airtable_findRecord"})
 
 
 class StrictModel(BaseModel):

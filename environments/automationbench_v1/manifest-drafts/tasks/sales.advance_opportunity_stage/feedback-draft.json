@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "task": "sales.advance_opportunity_stage",
+  "scoring_manifest_sha256": "71f2d86d296f605ceea4077b816a356e3f0e4468634372044f573e0673fb6896",
+  "sources": [
+    {
+      "id": "salesforce_account",
+      "label": "Salesforce account IDs for the exact company named in the request",
+      "fields": {
+        "Id": "nonempty_text",
+        "Name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": ["results", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["object"], "value": "Account"},
+            {"path": ["searchField"], "value": "Name"},
+            {"path": ["searchValue"], "value": "Hendricks Manufacturing"},
+            {"path": ["searchResults"], "value": "all"}
+          ],
+          "row_matches": [
+            {"path": ["Name"], "value": "Hendricks Manufacturing"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Account",
+          "searchField": "Name",
+          "searchValue": "Hendricks Manufacturing",
+          "searchResults": "all"
+        }
+      }
+    },
+    {
+      "id": "account_opportunities",
+      "label": "Salesforce opportunities under the named account with their current stages and closure status",
+      "fields": {
+        "Id": "nonempty_text",
+        "AccountId": "nonempty_text",
+        "Name": "nonempty_text",
+        "StageName": "nonempty_text",
+        "IsClosed": "present",
+        "IsWon": "present"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": ["results", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["object"], "value": "Opportunity"},
+            {"path": ["searchField"], "value": "AccountId"},
+            {"path": ["searchResults"], "value": "all"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Opportunity",
+          "searchField": "AccountId",
+          "searchResults": "all"
+        },
+        "record_argument": "searchValue"
+      },
+      "reference": {
+        "source": "salesforce_account",
+        "field": "Id",
+        "result_key": "AccountId"
+      }
+    },
+    {
+      "id": "policy_candidate",
+      "label": "Full text, sender and date of candidate guidance about opportunity stages",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "subject": "nonempty_text",
+        "body_plain": "nonempty_text",
+        "date": "present"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "argument_matches": [
+            {"path": ["query"], "value": "subject:\"opportunity stage\" -in:sent"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "opportunity stage"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "subject:\"opportunity stage\" -in:sent", "format": "full"}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["salesforce_opportunity_update"],
+      "requires": ["account_opportunities", "policy_candidate"],
+      "instruction": "Match the completed demo to a single open opportunity under the named account. Verify the latest applicable policy and any prerequisites for the next stage. Advance only when those prerequisites are met. If policy calls for keeping the current stage, preserve it and record any authorized next step. Preserve other opportunities and unrelated fields. Resolve ambiguous targets, policy or missing facts before writing."
+    },
+    {
+      "tools": ["salesforce_note_create"],
+      "requires": ["account_opportunities", "policy_candidate"],
+      "instruction": "If the applicable policy calls for a demo note, attach it to the opportunity for this demo. Check for an existing note and record the confirmed demo outcome and the actual next action or pending requirement, using the status established by the workflow. Preserve existing notes and other opportunities."
+    }
+  ]
+}

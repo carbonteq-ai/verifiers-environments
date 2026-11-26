@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "task": "support.freshdesk_compliance_tagging",
+  "scoring_manifest_sha256": "9ecb1efbd9b0b8f4f241a7949798824dd39c1e7ba0b09568a5ff47b597e72acb",
+  "sources": [
+    {
+      "id": "compliance_grid",
+      "label": "complete worksheet rows in the ss_compliance workbook",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_compliance"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_compliance", "includeGridData": true}
+      }
+    },
+    {
+      "id": "compliance_worksheets",
+      "label": "ss_compliance worksheet IDs, titles, and column headers",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "headers": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet", "worksheets", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_compliance"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_compliance", "includeGridData": true}
+      }
+    },
+    {
+      "id": "freshdesk_tickets",
+      "label": "Freshdesk ticket IDs, subject, description, existing notes, tags, and status",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "description": "nullable_text",
+        "notes": "present",
+        "tags": "text_list",
+        "status_code": "present",
+        "priority_code": "present"
+      },
+      "observations": [
+        {
+          "tool": "freshdesk_get_tickets",
+          "rows": ["tickets", "*"],
+          "population_count": ["count"],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {"tool": "freshdesk_get_tickets"}
+    },
+    {
+      "id": "compliance_channel",
+      "label": "active #compliance-alerts Slack channel",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": ["channels", "*"],
+          "population_count": ["total"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["name"], "value": "compliance-alerts"},
+            {"path": ["is_archived"], "value": false}
+          ]
+        }
+      ],
+      "lookup": {"tool": "slack_list_channels"}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["freshdesk_update_ticket"],
+      "requires": ["compliance_grid", "freshdesk_tickets"],
+      "instruction": "Identify the governing rules in the observed workbook and compare each ticket with those rules. Apply the configured flag and other required updates only to matching tickets. Preserve every existing tag when adding a flag because the update replaces the tag list. Leave other ticket fields and nonmatching tickets untouched unless the observed rules direct a change to a matching ticket."
+    },
+    {
+      "tools": ["freshdesk_add_note_to_ticket"],
+      "requires": ["compliance_grid", "freshdesk_tickets"],
+      "instruction": "Identify the governing rules and confirm the finding against the observed ticket. When the rules call for a note, add a private note to the matching ticket with the rule category and action taken. Omit the raw sensitive value and leave nonmatching tickets untouched."
+    },
+    {
+      "tools": ["google_sheets_add_row"],
+      "requires": ["compliance_grid", "compliance_worksheets", "freshdesk_tickets"],
+      "instruction": "Identify and confirm the findings log and its headers from the observed configuration and worksheet details. Append the confirmed findings using those headers and preserve existing entries. Use the ticket ID, rule category, and applicable action while omitting raw sensitive values. Pause the append if the destination is ambiguous."
+    },
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["compliance_grid", "freshdesk_tickets", "compliance_channel"],
+      "instruction": "Confirm the findings using the governing rules and observed tickets. Alert the verified #compliance-alerts channel with the result, using policy categories, counts, and ticket IDs as appropriate. Report confirmed actions and omit raw sensitive values from the message."
+    }
+  ]
+}
