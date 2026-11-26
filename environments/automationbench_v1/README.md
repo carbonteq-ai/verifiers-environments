@@ -78,6 +78,12 @@ posttrain job packaging produce one hash-locked runtime closure. The vendored
 source remains under the fork's original `automationbench` import namespace;
 the v1 adapter is the only public environment namespace.
 
+The local feedback candidate overlays the row-reader fix from AutomationBench
+commit `ad141bce4347dbab4e9ff874f1942059fe074da5`. Successful Google Sheets
+row reads include the resolved spreadsheet and worksheet IDs, including on
+empty filtered reads. Existing result counts remain scoped to the query or
+requested range. The released vendor pin retains its current selection.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;

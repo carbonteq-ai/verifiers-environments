@@ -167,7 +167,7 @@ def google_sheets_get_row_by_id(
         drive: Google Drive location.
 
     Returns:
-        JSON string with row details.
+        JSON string with row details and the resolved spreadsheet and worksheet IDs.
     """
     state = world.google_sheets
     try:
@@ -176,7 +176,14 @@ def google_sheets_get_row_by_id(
         return _error(str(error))
     row = state.get_row_by_id(ss_id, ws_id, _row_key(row_id))
     if row:
-        return json.dumps({"success": True, "row": row_view(row)})
+        return json.dumps(
+            {
+                "success": True,
+                "spreadsheet_id": ss_id,
+                "worksheet_id": ws_id,
+                "row": row_view(row),
+            }
+        )
     return _error(f"Row {row_id} not found in worksheet '{ws_id}'")
 
 
@@ -237,6 +244,8 @@ def _search_rows(
     return json.dumps(
         {
             "success": True,
+            "spreadsheet_id": ss_id,
+            "worksheet_id": ws_id,
             "rows": [row_view(row) for row in page],
             "result_count": len(page),
             "total_count": len(matches),
@@ -278,7 +287,8 @@ def google_sheets_lookup_row(
         row_count: Maximum number of rows to return.
 
     Returns:
-        JSON string with matching rows, result_count returned and total_count matching.
+        JSON string with resolved spreadsheet and worksheet IDs, matching rows,
+        result_count returned and total_count matching.
     """
     criteria: list[tuple[str, Any]] = [(lookup_key, lookup_value)]
     if lookup_key_support and lookup_value_support is not None:
@@ -629,14 +639,14 @@ def google_sheets_get_many_rows(
         worksheet_id: Alias for worksheet.
         range: Columns (and optionally rows) to include, e.g. "A:Z" or "A2:C40".
         row_count: Maximum number of rows to return; total_count and has_more
-            report whether more rows exist.
+            report coverage within the selected row range and first_row bound.
         drive: Google Drive location.
         output_format: "raw_rows" returns headers plus value lists; any other
             value (all/rows/formatted_rows) returns column-name objects.
         first_row: First row number to retrieve.
 
     Returns:
-        JSON string with rows.
+        JSON string with scoped rows and the resolved spreadsheet and worksheet IDs.
     """
     state = world.google_sheets
     try:
@@ -668,7 +678,11 @@ def google_sheets_get_many_rows(
             return dict(row.cells)
         return {name: row.cells.get(name) for name in selected if name in row.cells}
 
-    response: dict[str, Any] = {"success": True}
+    response: dict[str, Any] = {
+        "success": True,
+        "spreadsheet_id": ss_id,
+        "worksheet_id": ws_id,
+    }
     if output_format == "raw_rows":
         response["headers"] = selected
         response["rows"] = [
