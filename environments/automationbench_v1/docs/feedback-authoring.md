@@ -41,6 +41,22 @@ conditional link can test an earlier observed policy field, such as the
 worksheet's condition type. Use the conditional link only when its policy is
 actually visible.
 
+Use `exact_miss` for a lookup where a confirmed empty response must pause a
+dependent write. Name an explicit result list and its sibling native total
+with `collection` and `count`. Use `response_matches` for any required
+success or absence markers. The interpreter requires the exact declared
+lookup arguments, including the visible record identity for a linked
+source, together with the present empty list and integer total zero.
+Positive totals, missing lists, filtered or fuzzy alternatives, and
+truncated replies cannot establish a miss. Retain the raw receipt in the
+review. A confirmed exact miss does not establish that a service, table, or
+record container exists when the native tool cannot make that distinction.
+
+A companion that opts into exact misses requires the corresponding engine.
+The existing installed companions keep their original semantics and bytes.
+Keep opt-in proposals in the draft directory until the environment and engine
+have been qualified together.
+
 The write stage names exact allowed write tools, source IDs needed for those
 writes, and a short public instruction about how to apply the evidence.
 Explain each material branch and any records the user asked to preserve.

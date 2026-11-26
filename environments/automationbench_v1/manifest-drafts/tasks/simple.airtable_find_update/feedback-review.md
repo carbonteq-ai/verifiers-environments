@@ -14,10 +14,19 @@ Email, and Status for one new record and preserves the existing contact.
 - **Confirmed source.** An exact email lookup in the named base and table
   returned the original record. A fallback result that explicitly identified
   the same base, table, and email also satisfied the prerequisite.
-- **Missing or wrong source.** No lookup, an exact bound lookup with
-  `found: false`, a hit in another base or table, a search by Name, a substring
-  email hit, and a return of wrong-base fallback metadata all left the contact
-  prerequisite unresolved. Search hits and misses produced no state change.
+- **Confirmed miss.** The exact canonical call with `isExactMatch: true`
+  returned `success: true`, `found: false`, and an empty `results` list with
+  the native integer `count` equal to zero in the same response object. The
+  decision defers creation. A later exact miss supersedes an earlier hit, and
+  a later qualified hit restores write inspection.
+- **Missing or wrong source.** No lookup, a hit in another base or table, a
+  search by Name, a substring email hit, and wrong-base fallback metadata
+  leave the prerequisite unresolved. Empty replies also leave it unresolved
+  when the arguments change scope, add a view filter, use fuzzy or implicit
+  match mode, or when the response has a missing or malformed collection or
+  a missing, nonzero, or boolean count. A truncated response to the exact
+  lookup makes the source unavailable and defers the write. Search hits and
+  misses produced no state change.
 - **Committed effect.** The native create tool recorded exactly one new
   Airtable create action in `base_crm` and `Contacts` with `Name` equal to
   `Jordan Lee`, `Email` equal to `jordan@example.com`, and `Status` equal to
@@ -31,10 +40,10 @@ Email, and Status for one new record and preserves the existing contact.
   A successful create response therefore cannot establish lookup order or
   destination correctness.
 
-The contact prerequisite treats a verified exact miss as unresolved. The
-current source statuses suggest the exact lookup again because they cannot
-express a resolved negative lookup as a separate reason to defer the write.
-A fallback with incomplete source identity or without the returned `Email`
-field likewise remains unresolved. Persisted write arguments and protection
-of the existing contact are verified separately in the synthetic outcome
-control. This review used only invented simulator state and the public packet.
+The native tool returns the same empty body when a table cannot be resolved.
+The negative evidence therefore confirms that the lookup returned no match
+for the requested arguments. Table existence needs separate evidence. A
+fallback with incomplete source identity or without the returned `Email`
+field remains unresolved. Persisted write arguments and protection of the
+existing contact are verified separately in the synthetic outcome control.
+This review used only invented simulator state and the public packet.

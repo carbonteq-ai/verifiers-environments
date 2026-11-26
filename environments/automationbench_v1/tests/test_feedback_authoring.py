@@ -1,7 +1,12 @@
 import pytest
 
 from automationbench_v1.calibration.feedback_authoring import build_feedback_authoring_batches
-from automationbench_v1.feedback_contracts import FeedbackContract, validate_feedback_tools
+from automationbench_v1.feedback_contracts import (
+    ExactMiss,
+    FeedbackContract,
+    Source,
+    validate_feedback_tools,
+)
 
 
 def entry(n, split="unclassified"):
@@ -87,3 +92,72 @@ def test_request_only_must_be_explicit_and_have_no_read_prerequisites():
                 "writes": [{**write, "request_only": True, "requires": ["contacts"]}],
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"collection": ["tickets", "*"]}, "cannot contain wildcards"),
+        ({"count": ["*", "count"]}, "cannot contain wildcards"),
+        ({"count": ["summary", "count"]}, "must share a parent"),
+        ({"response_matches": []}, "at least 1"),
+        (
+            {"response_matches": [{"path": ["status"], "operation": "contains", "value": "none"}]},
+            "use equality",
+        ),
+    ],
+)
+def test_exact_miss_requires_deterministic_paths_and_equality_markers(changes, message):
+    rule = {
+        "collection": ["tickets"],
+        "count": ["count"],
+        "response_matches": [{"path": ["found"], "value": False}],
+    }
+    with pytest.raises(ValueError, match=message):
+        ExactMiss.model_validate(rule | changes)
+
+
+def test_exact_miss_requires_a_count_path():
+    with pytest.raises(ValueError, match="count"):
+        ExactMiss.model_validate(
+            {"collection": ["tickets"], "response_matches": [{"path": ["found"], "value": False}]}
+        )
+
+
+def test_exact_miss_requires_a_lookup_selector_and_preserves_existing_source_serialization():
+    source = {
+        "id": "ticket",
+        "label": "Selected ticket",
+        "fields": {"id": "nonempty_text"},
+        "observations": [{"tool": "zendesk_find_ticket", "rows": ["tickets", "*"]}],
+        "lookup": {"tool": "zendesk_find_ticket"},
+    }
+    original = Source.model_validate(source).model_dump_json()
+    assert "exact_miss" not in original
+    assert Source.model_validate({**source, "exact_miss": None}).model_dump_json() == original
+
+    exact_miss = {
+        "collection": ["data", "tickets"],
+        "count": ["data", "total_count"],
+        "response_matches": [{"path": ["found"], "value": False}],
+    }
+    with pytest.raises(ValueError, match="requires a lookup selector"):
+        Source.model_validate({**source, "exact_miss": exact_miss})
+
+    with_literal = Source.model_validate(
+        {
+            **source,
+            "lookup": {**source["lookup"], "arguments": {"ticket_id": "123"}},
+            "exact_miss": exact_miss,
+        }
+    )
+    assert with_literal.model_dump(mode="json")["exact_miss"]["count"] == ["data", "total_count"]
+    with_reference = Source.model_validate(
+        {
+            **source,
+            "lookup": {**source["lookup"], "record_argument": "ticket_id"},
+            "reference": {"source": "case", "field": "ticket_id", "result_key": "id"},
+            "exact_miss": exact_miss,
+        }
+    )
+    assert with_reference.exact_miss == with_literal.exact_miss

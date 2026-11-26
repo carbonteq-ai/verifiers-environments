@@ -63,6 +63,32 @@ class Projection(StrictModel):
     row_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
 
 
+class ExactMiss(StrictModel):
+    collection: Path
+    count: Path
+    response_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
+
+    @field_validator("collection", "count")
+    @classmethod
+    def validate_path(cls, path):
+        if "*" in path:
+            raise ValueError("exact miss collection and count paths cannot contain wildcards")
+        return path
+
+    @field_validator("response_matches")
+    @classmethod
+    def validate_response_matches(cls, matches):
+        if any(match.operation != "equals" for match in matches):
+            raise ValueError("exact miss response matches must use equality")
+        return matches
+
+    @model_validator(mode="after")
+    def validate_collection_count(self):
+        if self.collection[:-1] != self.count[:-1]:
+            raise ValueError("exact miss collection and count must share a parent")
+        return self
+
+
 class Lookup(StrictModel):
     tool: Name
     arguments: Annotated[dict[Name, Value], Field(max_length=12)] = Field(default_factory=dict)
@@ -94,9 +120,19 @@ class Source(StrictModel):
     observations: Annotated[tuple[Projection, ...], Field(min_length=1, max_length=6)]
     lookup: Lookup
     reference: Reference | None = None
+    exact_miss: ExactMiss | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_unset_exact_miss(self, handler):
+        data = handler(self)
+        if self.exact_miss is None:
+            data.pop("exact_miss", None)
+        return data
 
     @model_validator(mode="after")
     def validate_reference(self):
+        if self.exact_miss and not (self.lookup.arguments or self.lookup.record_argument):
+            raise ValueError("an exact miss requires a lookup selector")
         if bool(self.reference) != bool(self.lookup.record_argument):
             raise ValueError("a referenced source needs a record-bound lookup argument")
         if self.reference and self.fields.get(self.reference.result_key) not in {
