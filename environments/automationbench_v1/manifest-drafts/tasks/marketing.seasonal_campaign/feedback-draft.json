@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task": "marketing.seasonal_campaign",
+  "scoring_manifest_sha256": "4739c3ad435625229ee0fbc18fb0e5360c55515c62cff36f56b29b175350363c",
+  "sources": [
+    {
+      "id": "campaign_briefs",
+      "label": "Full candidate campaign briefs with audience, offer, date, messaging, and social approval status",
+      "fields": {
+        "subject": "text",
+        "from": "text",
+        "date": "present",
+        "body_plain": "text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["body_plain"], "operation": "contains", "value": "Campaign:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Audience:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Offer:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Date:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Messaging:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Status:"}
+          ]
+        },
+        {
+          "tool": "gmail_list_emails",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["body_plain"], "operation": "contains", "value": "Campaign:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Audience:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Offer:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Date:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Messaging:"},
+            {"path": ["body_plain"], "operation": "contains", "value": "Status:"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "campaign audience offer", "format": "full"}
+      }
+    },
+    {
+      "id": "posting_guidelines",
+      "label": "Full social posting guidelines with promotional copy and channel rules",
+      "fields": {
+        "subject": "text",
+        "from": "text",
+        "date": "present",
+        "body_plain": "text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "social media posting policy"}
+          ]
+        },
+        {
+          "tool": "gmail_list_emails",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "social media posting policy"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "subject:guidelines OR subject:\"posting policy\"", "format": "full"}
+      }
+    },
+    {
+      "id": "organization_channels",
+      "label": "Buffer channels in the requested organization, with channel IDs, profile names, platforms, and pause status",
+      "fields": {
+        "id": "text",
+        "organization_id": "text",
+        "name": "text",
+        "service": "text",
+        "paused": "present"
+      },
+      "observations": [
+        {
+          "tool": "buffer_list_channels",
+          "rows": ["channels", "*"],
+          "argument_matches": [{"path": ["organization_id"], "value": "org_001"}],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [{"path": ["organization_id"], "value": "org_001"}]
+        }
+      ],
+      "lookup": {
+        "tool": "buffer_list_channels",
+        "arguments": {"organization_id": "org_001"}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["buffer_add_to_queue"],
+      "requires": ["campaign_briefs", "posting_guidelines", "organization_channels"],
+      "instruction": "Verify current social approval in the full brief before scheduling. Skip old, cancelled, expired, and email-only campaigns. Apply the posting guidelines and use the approved brief's campaign name, messaging, offer, code, and date in each post. Schedule one post per active channel whose profile audience and posting rules permit the campaign. Use the listed IDs in the requested organization and an explicit future schedule aligned with the campaign date. Leave paused, audience-mismatched, and policy-excluded channels untouched. If the evidence shows the campaign date has passed, leave the queue untouched."
+    }
+  ]
+}

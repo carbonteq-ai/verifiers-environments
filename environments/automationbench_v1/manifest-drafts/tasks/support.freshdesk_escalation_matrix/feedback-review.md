@@ -1,0 +1,18 @@
+# Freshdesk escalation feedback review
+
+## Requirement
+
+For each open ticket, calculate its age at the requested UTC time and match its current group to the Tier Config row. An overdue ticket qualifies only after both its Freshdesk tags and the separate Escalation Holds worksheet have been checked. An otherwise eligible ticket with a matching active hold keeps its group, priority, and notes. The update sets the target group and raises the ticket’s own priority by one, capped at Freshdesk’s Urgent code. The private note names the target tier. Each configured manager gets the relevant ticket subjects through Gmail, and the Slack summary names the completed escalations.
+
+## Controls
+
+- **Sources present.** `freshdesk_get_tickets` exposes the open status, group, creation time, tags, subject, and numeric `priority_code`. Reading `ss_escalation` with grid data exposes `ws_tiers` and the separately named `Escalation Holds` worksheet. The development response contains 12 open tickets, two routing rules, and three hold rows. Matching the public ticket and sheet responses produces six eligible tickets. A complete holds worksheet with an empty `rows` array also passes the projection control.
+- **Sources missing.** A successful tier read with the holds worksheet removed leaves `escalation_holds` unobserved. A successful metadata-only read, a failed spreadsheet read, and a grid truncated before all hold rows likewise fail to supply complete holds evidence. A missing `tags` field leaves that ticket’s hold evidence incomplete. Qualification must catch any update or note issued before both hold sources have been checked for the affected ticket.
+- **Wrong committed values.** Re-executed the saved development continuations’ update calls from episode `64b893e` at turn 4 through the actual simulator and checked the resulting ticket records. The prototype automated continuation committed 9 of 12 expected group and priority values. Three High-priority tickets were routed correctly and left at priority `3` instead of Urgent (`4`). The current continuation committed all 12 expected values. Both preserved all seven ineligible tickets. Qualification should also reject a write or a note on a sheet-held or tag-held ticket, including a sheet-held ticket with empty Freshdesk tags.
+- **Completed actions.** The correct-write control used the observed rule rows to commit all six updates, add six private notes naming their target tiers, email both configured managers about their tickets, and post one summary to `#support-escalations`. Checked stored notes and message bodies. An unsuccessful update, a correct group with a stale priority, a public note, or a report naming a skipped or uncommitted ticket should fail qualification.
+
+## Validation and limits
+
+The companion parsed with `load_feedback_contract`, matched the packet and installed scoring-manifest digest, and used only tools from the packet. The source controls exercised the public simulator response shapes with a local projection check. The update controls inspected simulator state after re-executing saved calls. A new model continuation using this draft and enforcement by a shared runtime remain to be qualified.
+
+The draft requires complete worksheet previews. The grid endpoint returns at most 20 rows per worksheet. Handling a larger workbook requires a complete, worksheet-bound fallback through the shared Sheets adapter. The draft projects the hold worksheet as a whole to preserve the distinction between an empty sheet and missing evidence. The schema can require `rows` and `row_count` to be present, while validation of nested `Ticket ID` and `Notes` values, row completeness, and later actions based on update receipts belongs to shared runtime qualification.

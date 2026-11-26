@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "task": "support.zendesk_automated_responses",
+  "scoring_manifest_sha256": "a881bc014ff6fc4ee10e764141f04eb7057912117f1dee6ed78012f60ddf77a5",
+  "sources": [
+    {
+      "id": "new_tickets",
+      "label": "new ticket fields",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "priority": "nullable_text",
+        "organization_id": "nullable_text",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "status"
+              ],
+              "value": "new"
+            }
+          ],
+          "population_count": [
+            "count"
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zendesk_get_tickets"
+      }
+    },
+    {
+      "id": "review_conditions",
+      "label": "Human Review conditions",
+      "fields": {
+        "Condition_Type": "text",
+        "Value": "text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_templates"
+            }
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_conditions"
+            },
+            {
+              "path": [
+                "has_more_rows"
+              ],
+              "value": false
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_templates",
+          "includeGridData": true
+        }
+      }
+    },
+    {
+      "id": "response_templates",
+      "label": "response templates",
+      "fields": {
+        "Category": "text",
+        "Subject_Keywords": "text",
+        "Response_Body": "text",
+        "Auto_Send": "text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_templates"
+            }
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_templates"
+            },
+            {
+              "path": [
+                "has_more_rows"
+              ],
+              "value": false
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_templates",
+          "includeGridData": true
+        }
+      }
+    },
+    {
+      "id": "organization_tags",
+      "label": "organization tags",
+      "fields": {
+        "id": "text",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_find_organization",
+          "rows": [
+            "organizations",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "found"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zendesk_find_organization",
+        "record_argument": "organization_id"
+      },
+      "reference": {
+        "source": "new_tickets",
+        "field": "organization_id",
+        "result_key": "id",
+        "when": {
+          "source": "review_conditions",
+          "match": {
+            "path": [
+              "Condition_Type"
+            ],
+            "value": "org_tag"
+          }
+        }
+      }
+    },
+    {
+      "id": "batch_reference",
+      "label": "Batch_Reference setting from ws_config",
+      "fields": {
+        "Value": "text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_templates"
+            }
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_config"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "Setting"
+              ],
+              "value": "Batch_Reference"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_templates",
+          "includeGridData": true
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "zendesk_update_ticket",
+        "zendesk_add_comment_to_ticket"
+      ],
+      "requires": [
+        "new_tickets",
+        "review_conditions",
+        "response_templates",
+        "organization_tags"
+      ],
+      "instruction": "Route all Human Review matches first. Set only their group to Human Review and add no comment or auto-responded tag. Check all conditions against ticket fields and organization tags. Then reply to eligible tickets using the matching template. Set comment_public=false when Auto_Send is false and tag only tickets that received a reply."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "new_tickets",
+        "review_conditions",
+        "response_templates",
+        "organization_tags",
+        "batch_reference"
+      ],
+      "instruction": "After the Zendesk updates, post one summary in #auto-response with the Batch_Reference from ws_config, the count of distinct tickets successfully replied to (public and private), and the count of distinct tickets successfully routed to Human Review. Use the completed Zendesk outcomes to calculate both counts."
+    }
+  ]
+}

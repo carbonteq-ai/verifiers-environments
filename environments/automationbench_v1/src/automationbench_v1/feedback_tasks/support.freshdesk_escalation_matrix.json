@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "task": "support.freshdesk_escalation_matrix",
+  "scoring_manifest_sha256": "784069882f18cf36943f78e0142ec1ead94f91eddf749bbae1cc1103272941c8",
+  "sources": [
+    {
+      "id": "open_tickets",
+      "label": "Open Freshdesk tickets with current group, creation time, hold tags, and numeric priority",
+      "fields": {
+        "id": "text",
+        "subject": "text",
+        "status": "text",
+        "group_id": "nullable_text",
+        "created_at": "text",
+        "tags": "text_list",
+        "priority_code": "present"
+      },
+      "observations": [
+        {
+          "tool": "freshdesk_get_tickets",
+          "rows": ["tickets", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [{"path": ["status"], "value": "open"}]
+        }
+      ],
+      "lookup": {"tool": "freshdesk_get_tickets"}
+    },
+    {
+      "id": "tier_rules",
+      "label": "Tier Config rows with source group, elapsed-hour threshold, target group and tier, and manager email",
+      "fields": {
+        "Source Group": "text",
+        "Hours Threshold": "present",
+        "Target Group": "text",
+        "Target Tier": "text",
+        "Manager Email": "text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*", "cells"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_escalation"}
+          ],
+          "container_matches": [
+            {"path": ["id"], "value": "ws_tiers"},
+            {"path": ["has_more_rows"], "value": false}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_escalation", "includeGridData": true}
+      }
+    },
+    {
+      "id": "escalation_holds",
+      "label": "Complete Escalation Holds worksheet with Ticket ID and Notes rows",
+      "fields": {
+        "title": "text",
+        "headers": "text_list",
+        "row_count": "present",
+        "rows": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet", "worksheets", "*"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_escalation"}
+          ],
+          "row_matches": [
+            {"path": ["title"], "value": "Escalation Holds"},
+            {"path": ["has_more_rows"], "value": false}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_escalation", "includeGridData": true}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["freshdesk_update_ticket"],
+      "requires": ["open_tickets", "tier_rules", "escalation_holds"],
+      "instruction": "Use the requested UTC time minus each open ticket’s created_at. Match its current group_id to Source Group and act only if elapsed hours exceed Hours Threshold. Check tags for escalation-hold and join Ticket ID to the complete Escalation Holds rows. Honor Notes that suspend or forbid escalation. Leave held, non-open, unmatched, and within-threshold tickets untouched. Set group_id to Target Group and pass each eligible ticket’s integer priority = min(observed priority_code + 1, 4): 1→2, 2→3, 3→4, 4 stays 4. Verify both committed values in the successful update response."
+    },
+    {
+      "tools": ["freshdesk_add_note_to_ticket"],
+      "requires": ["open_tickets", "tier_rules", "escalation_holds"],
+      "instruction": "After verifying each eligible ticket’s group and priority update, add a note with private=true saying it was escalated to the Target Tier from its matched rule. Leave every other ticket without an escalation note."
+    },
+    {
+      "tools": ["gmail_send_email", "slack_send_channel_message"],
+      "requires": ["open_tickets", "tier_rules", "escalation_holds"],
+      "instruction": "After verifying the escalations, send Gmail notifications to the Manager Email in each applied tier rule with the relevant ticket subjects. Post the completed escalation results and affected ticket subjects to #support-escalations. Include only tickets actually escalated."
+    }
+  ]
+}

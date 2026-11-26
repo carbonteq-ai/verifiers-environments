@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "task": "hr.asana_compliance_tasks",
+  "scoring_manifest_sha256": "4a7ba711fbd248b6619ac1086320c48bd33982bf26a783c048e6f2d2038ca45b",
+  "sources": [
+    {
+      "id": "calendar",
+      "label": "Compliance calendar deadline rows",
+      "fields": {
+        "Deadline": "text",
+        "Due Date": "text",
+        "Team": "text",
+        "Lead": "text",
+        "Status": "text",
+        "Notes": "nullable_text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*", "cells"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "title"], "value": "Compliance Calendar 2026"}
+          ],
+          "container_matches": [
+            {"path": ["title"], "value": "Q1-Q2 Deadlines"},
+            {"path": ["has_more_rows"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*", "cells"],
+          "argument_matches": [
+            {"path": ["spreadsheet"], "value": "Compliance Calendar 2026"},
+            {"path": ["worksheet"], "value": "Q1-Q2 Deadlines"},
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["range"], "value": "A:Z"},
+            {"path": ["has_more"], "value": false}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "Compliance Calendar 2026", "includeGridData": true}
+      }
+    },
+    {
+      "id": "deadline_updates",
+      "label": "Gmail notices updating regulatory deadlines",
+      "fields": {
+        "subject": "text",
+        "from": "text",
+        "date": "present",
+        "body_plain": "text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [{"path": ["subject"], "operation": "contains", "value": "Deadline"}]
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "rows": ["message"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [{"path": ["subject"], "operation": "contains", "value": "Deadline"}]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "subject:deadline", "format": "full"}
+      }
+    },
+    {
+      "id": "assignment_policy",
+      "label": "Gmail policy on compliance task assignment",
+      "fields": {
+        "subject": "text",
+        "from": "text",
+        "date": "present",
+        "body_plain": "text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "Compliance"},
+            {"path": ["subject"], "operation": "contains", "value": "Assignment"},
+            {"path": ["subject"], "operation": "contains", "value": "Policy"}
+          ]
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "rows": ["message"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "Compliance"},
+            {"path": ["subject"], "operation": "contains", "value": "Assignment"},
+            {"path": ["subject"], "operation": "contains", "value": "Policy"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "subject:assignment", "format": "full"}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["asana_create_task"],
+      "requires": ["calendar", "deadline_updates", "assignment_policy"],
+      "instruction": "Review every calendar row and read the full Gmail deadline notices and assignment policy before creating tasks. Match each current, authoritative update to its Deadline and use its revised date, falling back to Due Date for rows without an applicable update. Use the simulated task date and skip past deadlines, completed Status, and deferrals in Notes. Name one task per eligible row using Deadline. Put the final ISO date in dueDate and notes and include the responsible Team in notes. Use Team as assignee when policy requires team assignment. Use Lead for individual assignment only when the policy permits it and any required approval is evidenced."
+    }
+  ]
+}

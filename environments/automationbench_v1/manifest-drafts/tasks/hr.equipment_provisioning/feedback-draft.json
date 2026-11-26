@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "task": "hr.equipment_provisioning",
+  "scoring_manifest_sha256": "e27bf5c5ed937167d6140b5917192f51b881d0740a3a3d45b4b53880872a23a2",
+  "sources": [
+    {
+      "id": "guideline_mail_candidates",
+      "label": "Full email content to locate the current provisioning guidelines and any IT routing instructions",
+      "fields": {"id": "text", "from": "text", "date": "present", "body_plain": "text"},
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "argument_matches": [{"path": ["query"], "value": "provisioning"}],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {"tool": "gmail_find_email", "arguments": {"query": "provisioning", "format": "full"}}
+    },
+    {
+      "id": "onboarding_mail_candidates",
+      "label": "Full email content to locate the roster and setup inputs for people starting next week",
+      "fields": {"id": "text", "from": "text", "date": "present", "body_plain": "text"},
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "argument_matches": [{"path": ["query"], "value": "onboarding OR \"new hire\" OR \"new hires\""}],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "onboarding OR \"new hire\" OR \"new hires\"", "format": "full"}
+      }
+    },
+    {
+      "id": "jira_project_result",
+      "label": "The Jira project returned when resolving the equipment setup destination",
+      "fields": {"project": "text"},
+      "observations": [
+        {
+          "tool": "jira_project",
+          "rows": ["results", "*"],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["count"], "value": 1}]
+        }
+      ],
+      "lookup": {"tool": "jira_project", "arguments": {"searchByParameter": "IT"}}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["jira_create_issue"],
+      "requires": ["guideline_mail_candidates", "onboarding_mail_candidates", "jira_project_result"],
+      "instruction": "Verify the complete roster for next week and the current provisioning guidelines. Follow any source references needed to resolve each person's setup. Use the confirmed equipment project and applicable issue type. Create one Jira issue per confirmed starter, with their name, the laptop model, and all peripherals required by the guidelines. Resolve gaps or conflicting instructions before creating an affected issue."
+    },
+    {
+      "tools": ["gmail_send_email", "slack_send_channel_message"],
+      "requires": ["guideline_mail_candidates", "onboarding_mail_candidates"],
+      "instruction": "Verify the complete next-week roster, each person's guideline-based equipment, and the intended IT destination. Use the delivery method supported by that destination. Send IT one consolidated list with each confirmed starter, their laptop model, and every required peripheral. Resolve gaps in the equipment list or destination before sending it."
+    }
+  ]
+}
