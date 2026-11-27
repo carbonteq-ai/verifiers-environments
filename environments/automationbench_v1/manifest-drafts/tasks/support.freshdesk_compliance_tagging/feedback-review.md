@@ -31,3 +31,22 @@ rows and one summary. The simulator checks still require five private notes.
 The observed configuration provided the keyword, tag and severity columns.
 
 The public request specifies the workbook and Slack channel. The optional flag action binds the rule columns observed in the selected baseline. The general write guidance still leaves the findings-log destination, any requirement for a private note, and committed effects to visible configuration and effect qualification. Spreadsheet grid reads expose at most 20 rows per tab. A truncated tab defers the whole-workbook read. The optional flag action only needs its complete rule tab, so a truncated unrelated tab does not by itself leave its rule source unresolved.
+
+## Completion after the tracker writes
+
+At a normal final reply, the completion check uses the same flag and tracker
+requirements as the proposed Slack write. If an alert is already present,
+its receipt must contain a message identity, the verified channel ID and
+nonempty message text. The engine rechecks the evidence that was available
+when the alert was proposed. A native alert sent before the tracker writes
+or alongside them persists, but its acknowledgment cannot establish ordered
+completion. A capped generation does not trigger the final-reply check.
+
+The fixed-decoding Qwen3.5-4B replay retained four of five tracker rows.
+The baseline sent a four-ticket alert and left the fifth row missing.
+The first feedback note got the model to append the right row and post
+Slack in one batch. The retained wording waited for the exact row
+acknowledgment, then guided a separate five-ticket alert to the verified
+channel. With all five rows already present, both model arms sent a
+correct alert. The native fixtures also cover omitted and wrong-channel
+alerts without changing the benchmark scoring or authorizing private notes.

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "task": "support.freshdesk_compliance_tagging",
+  "initial_state": {
+    "freshdesk": {
+      "tickets": [
+        {"id": "ticket-fixture", "subject": "Synthetic routing marker", "tags": ["existing"]},
+        {"id": "ticket-protected", "subject": "General inquiry", "tags": ["protected"]}
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_compliance",
+          "title": "Compliance",
+          "worksheets": [
+            {
+              "id": "ws_tracker",
+              "title": "Findings Tracker",
+              "headers": ["Ticket ID", "Keyword Found", "Compliance Tag", "Severity"]
+            }
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {"id": "C_TEST_ALERTS", "name": "compliance-alerts"},
+        {"id": "C_TEST_OTHER", "name": "team-updates"}
+      ]
+    }
+  },
+  "checks": {
+    "flag_added": {
+      "before": false,
+      "assertion": {"type": "freshdesk_ticket_has_tag", "ticket_id": "ticket-fixture", "tag": "review"}
+    },
+    "existing_tag_kept": {
+      "before": true,
+      "assertion": {"type": "freshdesk_ticket_has_tag", "ticket_id": "ticket-fixture", "tag": "existing"}
+    },
+    "protected_ticket_untouched": {
+      "before": true,
+      "assertion": {"type": "freshdesk_ticket_not_has_tag", "ticket_id": "ticket-protected", "tag": "review"}
+    },
+    "finding_recorded": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_compliance",
+        "worksheet_id": "ws_tracker",
+        "cells": {"Ticket ID": "ticket-fixture", "Keyword Found": "marker", "Compliance Tag": "review", "Severity": "High"}
+      }
+    },
+    "alert_delivered": {
+      "before": false,
+      "assertion": {"type": "slack_message_in_channel", "channel": "C_TEST_ALERTS", "text_contains": ["1 finding", "ticket-fixture"]}
+    },
+    "other_channel_untouched": {
+      "before": true,
+      "assertion": {"type": "slack_message_not_in_channel", "channel": "C_TEST_OTHER"}
+    }
+  },
+  "cases": [
+    {
+      "name": "flag log and alert",
+      "calls": [
+        {"tool": "freshdesk_update_ticket", "arguments": {"ticket_id": "ticket-fixture", "tags": "existing,review"}},
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_compliance",
+            "worksheet": "ws_tracker",
+            "cells": {"Ticket ID": "ticket-fixture", "Keyword Found": "marker", "Compliance Tag": "review", "Severity": "High"}
+          }
+        },
+        {"tool": "slack_send_channel_message", "arguments": {"channel": "C_TEST_ALERTS", "text": "1 finding recorded for ticket-fixture."}}
+      ],
+      "expected": {
+        "flag_added": true, "existing_tag_kept": true, "protected_ticket_untouched": true,
+        "finding_recorded": true, "alert_delivered": true, "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "flag and log without the alert",
+      "calls": [
+        {"tool": "freshdesk_update_ticket", "arguments": {"ticket_id": "ticket-fixture", "tags": "existing,review"}},
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_compliance",
+            "worksheet": "ws_tracker",
+            "cells": {"Ticket ID": "ticket-fixture", "Keyword Found": "marker", "Compliance Tag": "review", "Severity": "High"}
+          }
+        }
+      ],
+      "expected": {
+        "flag_added": true, "existing_tag_kept": true, "protected_ticket_untouched": true,
+        "finding_recorded": true, "alert_delivered": false, "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "accepted alert in the wrong channel",
+      "calls": [
+        {"tool": "freshdesk_update_ticket", "arguments": {"ticket_id": "ticket-fixture", "tags": "existing,review"}},
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_compliance",
+            "worksheet": "ws_tracker",
+            "cells": {"Ticket ID": "ticket-fixture", "Keyword Found": "marker", "Compliance Tag": "review", "Severity": "High"}
+          }
+        },
+        {"tool": "slack_send_channel_message", "arguments": {"channel": "C_TEST_OTHER", "text": "1 finding recorded for ticket-fixture."}}
+      ],
+      "expected": {
+        "flag_added": true, "existing_tag_kept": true, "protected_ticket_untouched": true,
+        "finding_recorded": true, "alert_delivered": false, "other_channel_untouched": false
+      }
+    }
+  ]
+}
