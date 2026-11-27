@@ -630,6 +630,15 @@ Use the field layout in that handler. For example, the calendar
 `google_calendar_event_field_equals` takes `event_id` alongside `type`,
 whereas `monday_action_exists` expects the action fields inside `params`.
 
+For a value exposed by a native readback, use a receipt check with
+`before: false`, a `receipt` containing the named call and its concrete
+`path`, and a non-null JSON `equals` value. Bind the read's record ID
+from the earlier successful write using `result_args`. For Gmail,
+a full message read can check the exact `to`, `cc`, and `bcc` lists
+separately. Missing fields or receipts fail the check, including when
+the expected value is an empty list. Keep native assertions for
+preserved records and final-state requirements after later calls.
+
 A tool that creates a record on a search miss can have a guarded write
 stage. It cannot supply a read prerequisite. Check the native branch or
 stored effect before crediting a creation.

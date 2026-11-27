@@ -117,6 +117,51 @@ def test_no_call_effect_case_preserves_initial_state(effect_fixture):
         check_effects(packet, canonical_json(fixture).encode())
 
 
+def test_receipt_checks_distinguish_gmail_recipient_roles_and_missing_fields():
+    packet = FeedbackAuthoringItem(
+        task="simple.gmail_recipients",
+        domain="simple",
+        split="unclassified",
+        request="Send the notice to the employee and copy the committee.",
+        tools=("gmail_send_email", "gmail_get_email_by_id"),
+        scoring_manifest_sha256="a" * 64,
+    )
+    expected = {"to": ["employee@example.test"], "cc": ["committee@example.test"], "bcc": []}
+    checks = {
+        field: {"before": False, "receipt": {"call": "readback", "path": ["message", field]}, "equals": value}
+        for field, value in expected.items()
+    }
+
+    def case(name, *, copy="committee@example.test", blind="", format="full", outcomes=(True, True, True)):
+        return {
+            "name": name,
+            "calls": [
+                {"id": "send", "tool": "gmail_send_email", "arguments": {
+                    "to": "employee@example.test", "cc": copy, "bcc": blind, "subject": "Report", "body": "Ready.",
+                }},
+                {"id": "readback", "tool": "gmail_get_email_by_id", "arguments": {"format": format},
+                 "result_args": {"message_id": {"call": "send", "path": ["message", "id"]}}},
+            ],
+            "expected": dict(zip(expected, outcomes, strict=True)),
+        }
+
+    fixture = {
+        "schema_version": 1, "task": packet.task, "initial_state": {}, "checks": checks,
+        "cases": [
+            case("exact roles"),
+            case("committee in blind copy", copy="", blind="committee@example.test", outcomes=(True, False, False)),
+            case("metadata omits copy fields", format="metadata", outcomes=(True, False, False)),
+        ],
+    }
+    receipt = check_effects(packet, canonical_json(fixture).encode())
+    assert receipt["status"] == "passed"
+    exact, wrong, metadata = receipt["cases"]
+    assert exact["result_checks"]["cc"][0]["origin_receipt_sha256"] == exact["calls"][1]["action_receipt_sha256"]
+    assert wrong["result_checks"]["cc"][0]["resolved"] is True
+    assert metadata["result_checks"]["cc"][0]["resolved"] is False
+    assert "origin_receipt_sha256" not in metadata["result_checks"]["cc"][0]
+
+
 def test_effect_control_reports_missing_native_assertion_field(effect_fixture):
     packet, fixture = effect_fixture
     fixture["checks"]["changed_current"]["assertion"] = {

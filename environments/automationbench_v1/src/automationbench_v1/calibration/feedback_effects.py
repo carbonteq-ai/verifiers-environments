@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, model_validator
 
 from automationbench.rubric.registry import AssertionRegistry
 
@@ -63,6 +63,18 @@ class NativeCheck(EffectModel):
         return self
 
 
+class ReceiptCheck(EffectModel):
+    before: StrictBool
+    receipt: ResultArgument
+    equals: JsonValue
+
+    @model_validator(mode="after")
+    def valid_expectation(self):
+        if self.before or self.equals is None:
+            raise ValueError("a receipt check needs a non-null value and before=false")
+        return self
+
+
 class SimulatorCall(EffectModel):
     tool: str
     arguments: dict[str, object]
@@ -101,7 +113,7 @@ class EffectSuite(EffectModel):
     schema_version: Literal[1]
     task: TaskIdentity
     initial_state: dict
-    checks: Annotated[dict[str, NativeCheck], Field(min_length=1, max_length=30)]
+    checks: Annotated[dict[str, NativeCheck | ReceiptCheck], Field(min_length=1, max_length=30)]
     cases: Annotated[list[EffectCase], Field(min_length=2, max_length=12)]
 
     @model_validator(mode="after")
@@ -134,11 +146,23 @@ def check_assertion(world, name: str, assertion: dict) -> bool:
         raise ValueError(f"native check {name!r} is missing required field {error}") from error
 
 
-def observations(state: dict, checks: dict[str, NativeCheck], results: dict) -> tuple[dict, dict]:
+def observations(state: dict, checks: dict[str, NativeCheck | ReceiptCheck], results: dict) -> tuple[dict, dict]:
     world = load_world(state)
     findings = {}
     bound = {}
     for name, check in checks.items():
+        if isinstance(check, ReceiptCheck):
+            lookup = check.receipt
+            source = results.get(lookup.call)
+            value = result_value(source[0], lookup.path) if source is not None else None
+            findings[name] = value is not None and canonical_json(value) == canonical_json(check.equals)
+            bound[name] = [{
+                "call": lookup.call,
+                "path": list(lookup.path),
+                "resolved": value is not None,
+                **({"origin_receipt_sha256": source[1]} if source is not None and value is not None else {}),
+            }]
+            continue
         if not check.result_args:
             findings[name] = check_assertion(world, name, check.assertion)
             continue
