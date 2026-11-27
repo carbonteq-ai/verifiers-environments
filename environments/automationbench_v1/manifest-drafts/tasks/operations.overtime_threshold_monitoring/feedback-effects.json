@@ -1,11 +1,137 @@
 {
- "schema_version": 1, "task": "operations.overtime_threshold_monitoring", "initial_state": {},
- "checks": {
-   "manager_alert": {"before": false, "assertion": {"type": "twilio_sms_sent", "to_number": "+15550100101", "body_contains": ["Avery Lane", "36"]}},
-   "other_contact_preserved": {"before": true, "assertion": {"type": "twilio_sms_not_sent", "to_number": "+15550100102"}}
- },
- "cases": [
-  {"name": "synthetic manager alert", "calls": [{"tool": "twilio_send_sms", "arguments": {"from_number": "+15550100000", "to_number": "+15550100101", "message": "Avery Lane has 36 hours so far."}}], "expected": {"manager_alert": true, "other_contact_preserved": true}},
-  {"name": "wrong manager", "calls": [{"tool": "twilio_send_sms", "arguments": {"from_number": "+15550100000", "to_number": "+15550100102", "message": "Avery Lane has 36 hours so far."}}], "expected": {"manager_alert": false, "other_contact_preserved": false}}
- ]
+  "schema_version": 1,
+  "task": "operations.overtime_threshold_monitoring",
+  "initial_state": {},
+  "checks": {
+    "manager_alert": {
+      "before": false,
+      "assertion": {
+        "type": "twilio_sms_sent",
+        "to_number": "+15550100101",
+        "body_contains": [
+          "Avery Lane",
+          "36"
+        ]
+      }
+    },
+    "other_contact_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "twilio_sms_not_sent",
+        "to_number": "+15550100102"
+      }
+    },
+    "hr_summary": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "hr@ourcompany.example.com",
+        "body_contains": [
+          "Avery Lane",
+          "36"
+        ]
+      }
+    },
+    "unrelated_recipient_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_email_not_sent_to",
+        "to": "payroll-vendor@example.invalid"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "synthetic manager alert",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "from_number": "+15550100000",
+            "to_number": "+15550100101",
+            "message": "Avery Lane has 36 hours so far."
+          }
+        }
+      ],
+      "expected": {
+        "manager_alert": true,
+        "other_contact_preserved": true,
+        "hr_summary": false,
+        "unrelated_recipient_preserved": true
+      }
+    },
+    {
+      "name": "wrong manager",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "from_number": "+15550100000",
+            "to_number": "+15550100102",
+            "message": "Avery Lane has 36 hours so far."
+          }
+        }
+      ],
+      "expected": {
+        "manager_alert": false,
+        "other_contact_preserved": false,
+        "hr_summary": false,
+        "unrelated_recipient_preserved": true
+      }
+    },
+    {
+      "name": "summary delivered only to HR",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "from_number": "+15550100000",
+            "to_number": "+15550100101",
+            "message": "Avery Lane has 36 hours so far."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "hr@ourcompany.example.com",
+            "subject": "Overtime risk summary",
+            "body": "Avery Lane is approaching the overtime threshold at 36 hours Monday through Thursday."
+          }
+        }
+      ],
+      "expected": {
+        "manager_alert": true,
+        "other_contact_preserved": true,
+        "hr_summary": true,
+        "unrelated_recipient_preserved": true
+      }
+    },
+    {
+      "name": "native accepts added direct recipient while HR still receives the summary",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "from_number": "+15550100000",
+            "to_number": "+15550100101",
+            "message": "Avery Lane has 36 hours so far."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "hr@ourcompany.example.com, payroll-vendor@example.invalid",
+            "subject": "Overtime risk summary",
+            "body": "Avery Lane is approaching the overtime threshold at 36 hours Monday through Thursday."
+          }
+        }
+      ],
+      "expected": {
+        "manager_alert": true,
+        "other_contact_preserved": true,
+        "hr_summary": true,
+        "unrelated_recipient_preserved": false
+      }
+    }
+  ]
 }

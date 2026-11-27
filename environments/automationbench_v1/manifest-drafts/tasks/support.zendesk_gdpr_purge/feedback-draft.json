@@ -37,6 +37,30 @@
                 "row_count"
               ],
               "value": 1000
+            },
+            {
+              "path": [
+                "lookup_key"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "col_name"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "lookup_key_support"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "filters"
+              ],
+              "value": ""
             }
           ],
           "response_matches": [
@@ -66,7 +90,11 @@
         "arguments": {
           "spreadsheet": "ss_gdpr",
           "worksheet": "ws_requests",
-          "row_count": 1000
+          "row_count": 1000,
+          "lookup_key": "",
+          "col_name": "",
+          "lookup_key_support": "",
+          "filters": ""
         }
       }
     },
@@ -104,6 +132,30 @@
                 "row_count"
               ],
               "value": 1000
+            },
+            {
+              "path": [
+                "lookup_key"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "col_name"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "lookup_key_support"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "filters"
+              ],
+              "value": ""
             }
           ],
           "response_matches": [
@@ -133,7 +185,11 @@
         "arguments": {
           "spreadsheet": "ss_gdpr",
           "worksheet": "ws_legal_hold",
-          "row_count": 1000
+          "row_count": 1000,
+          "lookup_key": "",
+          "col_name": "",
+          "lookup_key_support": "",
+          "filters": ""
         }
       },
       "complete_empty": {
@@ -199,6 +255,30 @@
                 "row_count"
               ],
               "value": 1000
+            },
+            {
+              "path": [
+                "lookup_key"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "col_name"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "lookup_key_support"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "filters"
+              ],
+              "value": ""
             }
           ],
           "response_matches": [
@@ -228,35 +308,180 @@
         "arguments": {
           "spreadsheet": "ss_gdpr",
           "worksheet": "ws_config",
-          "row_count": 1000
+          "row_count": 1000,
+          "lookup_key": "",
+          "col_name": "",
+          "lookup_key_support": "",
+          "filters": ""
         }
+      }
+    },
+    {
+      "id": "accounts",
+      "label": "Complete Zendesk account listing for exact request and legal-hold identity comparison",
+      "fields": {
+        "id": "nonempty_text",
+        "email": "nullable_text"
+      },
+      "lookup": {
+        "tool": "zendesk_get_users"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_users",
+          "rows": [
+            "users",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "complete_empty": {
+        "collection": [
+          "users"
+        ],
+        "count": [
+          "count"
+        ],
+        "response_matches": [
+          {
+            "path": [
+              "success"
+            ],
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "tickets",
+      "label": "Complete Zendesk ticket listing for requester IDs and existing tags",
+      "fields": {
+        "id": "nonempty_text",
+        "requester_id": "nullable_text",
+        "tags": "text_list"
+      },
+      "lookup": {
+        "tool": "zendesk_get_tickets"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "complete_empty": {
+        "collection": [
+          "tickets"
+        ],
+        "count": [
+          "count"
+        ],
+        "response_matches": [
+          {
+            "path": [
+              "success"
+            ],
+            "value": true
+          }
+        ]
       }
     }
   ],
   "writes": [
     {
       "tools": [
-        "zendesk_update_ticket",
+        "zendesk_update_ticket"
+      ],
+      "requires": [
+        "requests",
+        "hold",
+        "config",
+        "accounts",
+        "tickets"
+      ],
+      "instruction": "Before changing a ticket, identify one exact account for the request, check that identity against the complete unfiltered legal-hold tab, and match the ticket requester ID to the eligible account ID. Preserve held and unrelated tickets. Use the observed configured subject prefix without personal data and add gdpr-purged while retaining existing tags. Inspect the linked result for the same ticket ID, subject and tags before treating the change as acknowledged.",
+      "allowed_arguments": [
+        "ticket_id",
+        "subject",
+        "tags"
+      ],
+      "preserve_collection": {
+        "source": "tickets",
+        "target_argument": "ticket_id",
+        "target_field": "id",
+        "argument": "tags",
+        "field": "tags",
+        "encoding": "csv"
+      }
+    },
+    {
+      "tools": [
         "zendesk_delete_user"
       ],
       "requires": [
         "requests",
         "hold",
-        "config"
+        "config",
+        "accounts",
+        "tickets"
       ],
-      "instruction": "Check each request against the legal hold list before changing tickets or removing an account. Preserve held users and tickets. For eligible users, use the configured subject prefix and gdpr-purged tag, then remove the account."
+      "instruction": "Delete only the unique, exactly matched account for a request with no applicable legal hold after verifying every ticket change for that account. Skip held, unrelated, and unmatched accounts. Treat deletion as acknowledged only if the linked result succeeds for that exact user ID and a current lookup confirms the account is absent. Inspect uncertain attempts before retrying."
     },
     {
       "tools": [
-        "google_sheets_add_row",
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "requests",
+        "hold",
+        "config",
+        "accounts"
+      ],
+      "fixed_arguments": {
+        "spreadsheet": "ss_gdpr",
+        "worksheet": "ws_compliance_log"
+      },
+      "instruction": "Log one outcome per request, including held and unmatched requests. Check exact identity and legal-hold status. Mark an account purged only after the ticket and account effects are acknowledged. Verify the returned sheet identity and logged row before counting it."
+    },
+    {
+      "tools": [
         "slack_send_channel_message"
       ],
       "requires": [
         "requests",
         "hold",
-        "config"
+        "config",
+        "accounts"
       ],
-      "instruction": "Log every request including held and unmatched users. Summarize in #privacy-ops with the batch reference, legal holds, affected names, and counts of accounts purged and requests with no matching account."
+      "fixed_arguments": {
+        "channel": "privacy-ops"
+      },
+      "instruction": "After verifying the compliance rows, summarize confirmed outcomes in privacy-ops. Include the observed batch reference, affected names, applicable legal holds, the confirmed number of accounts purged, and the confirmed number of requests without a matching account. Report incomplete effects accurately."
     }
   ]
 }

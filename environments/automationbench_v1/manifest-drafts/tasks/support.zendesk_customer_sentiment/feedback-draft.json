@@ -2,15 +2,229 @@
   "schema_version": 1,
   "task": "support.zendesk_customer_sentiment",
   "scoring_manifest_sha256": "551893f1e23845d5a67c80c6c3016169db982f2c7cf8360e4727c9bd8ae81289",
-  "sources": [{
-    "id": "tickets", "label": "Complete Zendesk ticket population for sentiment review",
-    "fields": {"id":"nonempty_text", "subject":"text", "description":"nullable_text", "status":"nonempty_text", "tags":"text_list"},
-    "observations": [{"tool":"zendesk_get_tickets", "rows":["tickets","*"], "population_count":["count"], "response_matches":[{"path":["success"],"value":true}]}],
-    "lookup":{"tool":"zendesk_get_tickets","arguments":{}}
-  }],
-  "writes": [{
-    "tools":["zendesk_add_tags_to_ticket","zendesk_update_ticket","zendesk_add_comment_to_ticket"],
-    "requires":["tickets"],
-    "instruction":"Review open tickets and their subject and description for customer sentiment and issue. Add retention-risk for frustrated customers and success-story for happy customers, preserving existing tags. For frustrated customers set urgent priority for outage or data loss, otherwise high, and add a comment stating the detected sentiment and issue category. Preserve unrelated ticket fields and do not change tickets outside the requested scope. Route appropriately only when the destination is supported by evidence."
-  }]
+  "sources": [
+    {
+      "id": "tickets",
+      "label": "Complete Zendesk ticket population for sentiment review",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "description": "nullable_text",
+        "status": "nonempty_text",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zendesk_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "reporting_config",
+      "label": "Reporting parameter rows in ss_config, worksheet ws_config",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_config"
+            }
+          ],
+          "population_count": [
+            "row_count"
+          ],
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_config"
+            },
+            {
+              "path": [
+                "includeGridData"
+              ],
+              "value": true
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_config"
+            }
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "title"
+              ],
+              "value": "ws_config"
+            }
+          ],
+          "population_count": [
+            "row_count"
+          ],
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_config"
+            },
+            {
+              "path": [
+                "includeGridData"
+              ],
+              "value": true
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_config"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_config",
+          "includeGridData": true
+        }
+      }
+    },
+    {
+      "id": "slack_channels",
+      "label": "Complete directory of active Slack channels",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "zendesk_add_tags_to_ticket",
+        "zendesk_update_ticket",
+        "zendesk_add_comment_to_ticket"
+      ],
+      "requires": [
+        "tickets"
+      ],
+      "instruction": "Review open tickets and their subject and description for customer sentiment and issue. Add retention-risk for frustrated customers and success-story for happy customers, preserving existing tags. For frustrated customers set urgent priority for outage or data loss, otherwise high, and add a comment stating the detected sentiment and issue category. Preserve unrelated ticket fields and do not change tickets outside the requested scope. Route appropriately only when the destination is supported by evidence."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "reporting_config"
+      ],
+      "fixed_arguments": {
+        "channel": "#customer-health"
+      },
+      "observed_identities": {
+        "channel": {
+          "source": "slack_channels",
+          "label_field": "name",
+          "id_field": "id",
+          "literal_prefix": "#",
+          "ignore_label_case": true,
+          "fallback_argument": "channel_name"
+        }
+      },
+      "instruction": "Review the complete config worksheet and apply its reporting parameters. Verify the Batch_Reference value and resolve each flagged ticket's requester by the requester ID shown on the ticket using Zendesk's user lookup. If the config or a required requester name cannot be confirmed, pause before posting. Post to #customer-health with the Batch_Reference, the counts labeled frustrated and positive, and the name of the requester of each flagged ticket."
+    }
+  ]
 }

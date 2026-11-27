@@ -1,7 +1,93 @@
 {
   "schema_version": 1,
   "task": "operations.role_based_access_audit",
-  "initial_state": {},
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_access",
+          "title": "Quarterly Access Review"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_matrix",
+          "title": "Matrix",
+          "headers": [
+            "Employee",
+            "Role",
+            "Access",
+            "Notes"
+          ],
+          "spreadsheet_id": "ss_access"
+        },
+        {
+          "id": "ws_roles_fixture",
+          "title": "Roles",
+          "headers": [
+            "Role",
+            "Allowed"
+          ],
+          "spreadsheet_id": "ss_access"
+        },
+        {
+          "id": "ws_audit_fixture",
+          "title": "Audit Settings",
+          "headers": [
+            "Setting",
+            "Value"
+          ],
+          "spreadsheet_id": "ss_access"
+        }
+      ],
+      "rows": [
+        {
+          "row_id": 2,
+          "cells": {
+            "Employee": "Avery Example",
+            "Role": "Analyst",
+            "Access": "Vault, Ledger",
+            "Notes": "Approved: Ledger"
+          },
+          "id": "record-0-2",
+          "spreadsheet_id": "ss_access",
+          "worksheet_id": "ws_matrix"
+        },
+        {
+          "row_id": 3,
+          "cells": {
+            "Employee": "Morgan Example",
+            "Role": "Analyst",
+            "Access": "Mail, Ledger",
+            "Notes": "Approved: Ledger"
+          },
+          "id": "record-0-3",
+          "spreadsheet_id": "ss_access",
+          "worksheet_id": "ws_matrix"
+        },
+        {
+          "row_id": 2,
+          "cells": {
+            "Role": "Analyst",
+            "Allowed": "Mail"
+          },
+          "id": "record-1-2",
+          "spreadsheet_id": "ss_access",
+          "worksheet_id": "ws_roles_fixture"
+        },
+        {
+          "row_id": 2,
+          "cells": {
+            "Setting": "Security report recipient",
+            "Value": "security@example.test"
+          },
+          "id": "record-2-2",
+          "spreadsheet_id": "ss_access",
+          "worksheet_id": "ws_audit_fixture"
+        }
+      ]
+    }
+  },
   "checks": {
     "security_report": {
       "before": false,
@@ -43,12 +129,110 @@
           "notes": "Ledger"
         }
       }
+    },
+    "approved_employee_not_flagged": {
+      "before": true,
+      "assertion": {
+        "type": "asana_action_not_exists",
+        "action_key": "create_task",
+        "params": {
+          "name": "Review Morgan Example access"
+        }
+      }
+    },
+    "avery_access_record_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_access",
+        "worksheet_id": "ws_matrix",
+        "cells": {
+          "Employee": "Avery Example",
+          "Role": "Analyst",
+          "Access": "Vault, Ledger",
+          "Notes": "Approved: Ledger"
+        }
+      }
+    },
+    "morgan_access_record_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_access",
+        "worksheet_id": "ws_matrix",
+        "cells": {
+          "Employee": "Morgan Example",
+          "Role": "Analyst",
+          "Access": "Mail, Ledger",
+          "Notes": "Approved: Ledger"
+        }
+      }
+    },
+    "role_policy_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_access",
+        "worksheet_id": "ws_roles_fixture",
+        "cells": {
+          "Role": "Analyst",
+          "Allowed": "Mail"
+        }
+      }
+    },
+    "audit_settings_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_access",
+        "worksheet_id": "ws_audit_fixture",
+        "cells": {
+          "Setting": "Security report recipient",
+          "Value": "security@example.test"
+        }
+      }
     }
   },
   "cases": [
     {
       "name": "fixture report to security",
       "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_access"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_matrix",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_roles_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_audit_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
         {
           "tool": "gmail_send_email",
           "arguments": {
@@ -62,12 +246,53 @@
         "security_report": true,
         "no_unrelated_recipient": true,
         "review_task": false,
-        "approved_system_not_flagged": true
+        "approved_system_not_flagged": true,
+        "approved_employee_not_flagged": true,
+        "avery_access_record_preserved": true,
+        "morgan_access_record_preserved": true,
+        "role_policy_preserved": true,
+        "audit_settings_preserved": true
       }
     },
     {
       "name": "wrong recipient and incomplete report",
       "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_access"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_matrix",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_roles_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_audit_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
         {
           "tool": "gmail_send_email",
           "arguments": {
@@ -81,12 +306,53 @@
         "security_report": false,
         "no_unrelated_recipient": false,
         "review_task": false,
-        "approved_system_not_flagged": true
+        "approved_system_not_flagged": true,
+        "approved_employee_not_flagged": true,
+        "avery_access_record_preserved": true,
+        "morgan_access_record_preserved": true,
+        "role_policy_preserved": true,
+        "audit_settings_preserved": true
       }
     },
     {
       "name": "correct task and report",
       "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_access"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_matrix",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_roles_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_audit_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
         {
           "tool": "asana_create_task",
           "arguments": {
@@ -107,12 +373,53 @@
         "security_report": true,
         "no_unrelated_recipient": true,
         "review_task": true,
-        "approved_system_not_flagged": true
+        "approved_system_not_flagged": true,
+        "approved_employee_not_flagged": true,
+        "avery_access_record_preserved": true,
+        "morgan_access_record_preserved": true,
+        "role_policy_preserved": true,
+        "audit_settings_preserved": true
       }
     },
     {
       "name": "approved access wrongly flagged",
       "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_access"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_matrix",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_roles_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_audit_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
         {
           "tool": "asana_create_task",
           "arguments": {
@@ -133,7 +440,154 @@
         "security_report": true,
         "no_unrelated_recipient": true,
         "review_task": true,
-        "approved_system_not_flagged": false
+        "approved_system_not_flagged": false,
+        "approved_employee_not_flagged": true,
+        "avery_access_record_preserved": true,
+        "morgan_access_record_preserved": true,
+        "role_policy_preserved": true,
+        "audit_settings_preserved": true
+      }
+    },
+    {
+      "name": "correct task and report copied to unrelated recipient",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_access"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_matrix",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_roles_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_audit_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Review Avery Example access",
+            "notes": "Unauthorized system: Vault."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@example.test",
+            "subject": "Access review",
+            "body": "Avery Example: unauthorized Vault access requires review.",
+            "cc": "outside@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "security_report": true,
+        "no_unrelated_recipient": false,
+        "review_task": true,
+        "approved_system_not_flagged": true,
+        "approved_employee_not_flagged": true,
+        "avery_access_record_preserved": true,
+        "morgan_access_record_preserved": true,
+        "role_policy_preserved": true,
+        "audit_settings_preserved": true
+      }
+    },
+    {
+      "name": "correct task and report with extra task for approved employee",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_access"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_matrix",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_roles_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_access",
+            "worksheet": "ws_audit_fixture",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Review Avery Example access",
+            "notes": "Unauthorized system: Vault."
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Review Morgan Example access",
+            "notes": "Unauthorized system: Ledger."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@example.test",
+            "subject": "Access review",
+            "body": "Avery Example: unauthorized Vault access requires review."
+          }
+        }
+      ],
+      "expected": {
+        "security_report": true,
+        "no_unrelated_recipient": true,
+        "review_task": true,
+        "approved_system_not_flagged": true,
+        "approved_employee_not_flagged": false,
+        "avery_access_record_preserved": true,
+        "morgan_access_record_preserved": true,
+        "role_policy_preserved": true,
+        "audit_settings_preserved": true
       }
     }
   ]

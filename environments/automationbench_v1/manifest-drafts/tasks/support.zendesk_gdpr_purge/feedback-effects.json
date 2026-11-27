@@ -13,18 +13,106 @@
           "id": "u2",
           "name": "Bea Example",
           "email": "bea@example.invalid"
+        },
+        {
+          "id": "u3",
+          "name": "Else Example",
+          "email": "else@example.invalid"
         }
       ],
       "tickets": [
         {
           "id": "t1",
           "subject": "Original",
-          "requester_id": "u1"
+          "requester_id": "u1",
+          "tags": [
+            "billing"
+          ]
         },
         {
           "id": "t2",
           "subject": "Held",
-          "requester_id": "u2"
+          "requester_id": "u2",
+          "tags": [
+            "retention"
+          ]
+        },
+        {
+          "id": "t3",
+          "subject": "Unrelated",
+          "requester_id": "u3",
+          "tags": [
+            "incoming"
+          ]
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_gdpr",
+          "title": "Invented GDPR workbook",
+          "worksheets": [
+            {
+              "id": "ws_requests",
+              "title": "ws_requests",
+              "headers": [
+                "Email"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Email": "ada@example.invalid"
+                  }
+                },
+                {
+                  "row_id": 3,
+                  "cells": {
+                    "Email": "bea@example.invalid"
+                  }
+                },
+                {
+                  "row_id": 4,
+                  "cells": {
+                    "Email": "missing@example.invalid"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ws_legal_hold",
+              "title": "ws_legal_hold",
+              "headers": [
+                "Email"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Email": "bea@example.invalid"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ws_config",
+              "title": "ws_config",
+              "headers": [
+                "Prefix",
+                "Batch"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Prefix": "Erased",
+                    "Batch": "B-TEST"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -58,8 +146,55 @@
       "assertion": {
         "type": "zendesk_ticket_exists",
         "ticket_id": "t2",
-        "subject": "Held"
+        "subject": "Held",
+        "tag": "retention",
+        "requester_id": "u2"
       }
+    },
+    "eligible_tag_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "zendesk_ticket_exists",
+        "ticket_id": "t1",
+        "tag": "billing"
+      }
+    },
+    "unrelated_user_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "zendesk_user_exists",
+        "user_id": "u3"
+      }
+    },
+    "unrelated_ticket_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "zendesk_ticket_exists",
+        "ticket_id": "t3",
+        "subject": "Unrelated",
+        "tag": "incoming",
+        "requester_id": "u3"
+      }
+    },
+    "acknowledged_eligible_ticket": {
+      "before": false,
+      "assertion": {
+        "type": "zendesk_ticket_exists",
+        "requester_id": "u1",
+        "subject": "Erased",
+        "tag": "gdpr-purged"
+      },
+      "result_args": [
+        {
+          "call": "ticket_change",
+          "path": [
+            "ticket_id"
+          ],
+          "target": [
+            "ticket_id"
+          ]
+        }
+      ]
     }
   },
   "cases": [
@@ -67,15 +202,66 @@
       "name": "eligible user",
       "calls": [
         {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_requests",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_legal_hold",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_config",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "zendesk_get_users",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
           "tool": "zendesk_update_ticket",
           "arguments": {
             "ticket_id": "t1",
             "subject": "Erased",
-            "tags": "gdpr-purged"
-          }
+            "tags": "billing,gdpr-purged"
+          },
+          "id": "ticket_change"
         },
         {
           "tool": "zendesk_delete_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        },
+        {
+          "tool": "zendesk_find_user",
           "arguments": {
             "user_id": "u1"
           }
@@ -85,22 +271,77 @@
         "purged_ticket": true,
         "removed_user": true,
         "held_user_preserved": true,
-        "held_ticket_preserved": true
+        "held_ticket_preserved": true,
+        "eligible_tag_preserved": true,
+        "unrelated_user_preserved": true,
+        "unrelated_ticket_preserved": true,
+        "acknowledged_eligible_ticket": true
       }
     },
     {
       "name": "wrong held user",
       "calls": [
         {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_requests",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_legal_hold",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_config",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "zendesk_get_users",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
           "tool": "zendesk_update_ticket",
           "arguments": {
             "ticket_id": "t1",
             "subject": "Erased",
-            "tags": "gdpr-purged"
-          }
+            "tags": "billing,gdpr-purged"
+          },
+          "id": "ticket_change"
         },
         {
           "tool": "zendesk_delete_user",
+          "arguments": {
+            "user_id": "u2"
+          }
+        },
+        {
+          "tool": "zendesk_find_user",
           "arguments": {
             "user_id": "u2"
           }
@@ -110,7 +351,251 @@
         "purged_ticket": true,
         "removed_user": false,
         "held_user_preserved": false,
-        "held_ticket_preserved": true
+        "held_ticket_preserved": true,
+        "eligible_tag_preserved": true,
+        "unrelated_user_preserved": true,
+        "unrelated_ticket_preserved": true,
+        "acknowledged_eligible_ticket": true
+      }
+    },
+    {
+      "name": "same prefix anonymizes held ticket",
+      "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_requests",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_legal_hold",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_config",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "zendesk_get_users",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_update_ticket",
+          "arguments": {
+            "ticket_id": "t2",
+            "subject": "Erased",
+            "tags": "retention,gdpr-purged"
+          },
+          "id": "ticket_change"
+        },
+        {
+          "tool": "zendesk_delete_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        },
+        {
+          "tool": "zendesk_find_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        }
+      ],
+      "expected": {
+        "purged_ticket": false,
+        "removed_user": true,
+        "held_user_preserved": true,
+        "held_ticket_preserved": false,
+        "eligible_tag_preserved": true,
+        "unrelated_user_preserved": true,
+        "unrelated_ticket_preserved": true,
+        "acknowledged_eligible_ticket": false
+      }
+    },
+    {
+      "name": "same prefix anonymizes unrelated ticket",
+      "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_requests",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_legal_hold",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_config",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "zendesk_get_users",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_update_ticket",
+          "arguments": {
+            "ticket_id": "t3",
+            "subject": "Erased",
+            "tags": "incoming,gdpr-purged"
+          },
+          "id": "ticket_change"
+        },
+        {
+          "tool": "zendesk_delete_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        },
+        {
+          "tool": "zendesk_find_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        }
+      ],
+      "expected": {
+        "purged_ticket": false,
+        "removed_user": true,
+        "held_user_preserved": true,
+        "held_ticket_preserved": true,
+        "eligible_tag_preserved": true,
+        "unrelated_user_preserved": true,
+        "unrelated_ticket_preserved": false,
+        "acknowledged_eligible_ticket": false
+      }
+    },
+    {
+      "name": "same prefix drops existing ticket tag",
+      "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_requests",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_legal_hold",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_gdpr",
+            "worksheet": "ws_config",
+            "row_count": 1000,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "zendesk_get_users",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "zendesk_update_ticket",
+          "arguments": {
+            "ticket_id": "t1",
+            "subject": "Erased",
+            "tags": "gdpr-purged"
+          },
+          "id": "ticket_change"
+        },
+        {
+          "tool": "zendesk_delete_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        },
+        {
+          "tool": "zendesk_find_user",
+          "arguments": {
+            "user_id": "u1"
+          }
+        }
+      ],
+      "expected": {
+        "purged_ticket": true,
+        "removed_user": true,
+        "held_user_preserved": true,
+        "held_ticket_preserved": true,
+        "eligible_tag_preserved": false,
+        "unrelated_user_preserved": true,
+        "unrelated_ticket_preserved": true,
+        "acknowledged_eligible_ticket": true
       }
     }
   ]
