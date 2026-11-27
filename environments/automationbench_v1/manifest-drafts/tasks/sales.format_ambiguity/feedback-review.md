@@ -1,0 +1,9 @@
+# Review: sales.format_ambiguity
+
+The public request requires finding the title update in the inbox before changing a contact. The draft maps that prerequisite to a full Gmail search result and instructs the writer to follow contact identification procedures and retain existing description content. Native gmail_find_email returns messages, total_count, and full body_plain; the count detects a truncated result. The search term title is a starting lookup, not a guarantee that every relevant request uses that word.
+
+The source-present synthetic control contains a complete invented request; the missing control has no read and must prompt a read. Source presence alone is not authorization to update: the packet does not provide the identification procedure, actual request, contact identity, or precise promotion wording. The contract cannot establish that the message is relevant, interpret a policy, or bind it to a unique contact. Those obligations remain deferred for independent inspection, including alternate searches and ambiguity among contacts. The source-present case tests evidence availability, not full write readiness.
+
+Synthetic effects contrast updating an invented intended contact with updating another contact, and check preservation of the latter. They check title and description together; the writer replaces the description, so preserving prior content requires incorporating it explicitly. This illustrates the issue, not the actual intended identity or wording. Qualification must catch a premature or wrong-contact write, missing promotion, and lost prior description. No action is declared because the target and procedure are not established in public input.
+
+The source and simulator gates require the integrator environment; execution and fixture compatibility are untested locally because the abce package is unavailable.
