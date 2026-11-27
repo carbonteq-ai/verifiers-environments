@@ -367,6 +367,11 @@ outside its coverage.
 Use `single_write` when the public task authorizes exactly one operation
 with one writer and one native acknowledgment shape. Declare the returned
 identity in `result_path` and the acknowledgment in `result_matches`.
+When duplicate proposals agree on their arguments and every listed item
+and total has passed, the engine can suggest one copy of the verified
+proposal. Retain a decision control for duplicate proposals and assert
+`expected_replacement_arguments` when this correction is available.
+The diagnostic still holds the original batch.
 An earlier acknowledged operation holds a repeat. A prior attempt without
 confirmed success or a known rejection requires verification. List an
 exact message in `rejected_errors` only after verifying that the native
