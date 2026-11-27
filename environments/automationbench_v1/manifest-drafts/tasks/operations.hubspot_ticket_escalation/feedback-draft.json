@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "task": "operations.hubspot_ticket_escalation",
+  "scoring_manifest_sha256": "9ac7c03aa308e341e8c169894b60bafa44d32e43da931de278daea89141b285f",
+  "sources": [
+    {
+      "id": "urgent_inbox",
+      "label": "Urgent or critical subject inbox search",
+      "fields": {"id": "nonempty_text", "subject": "nonempty_text", "from": "nonempty_text"},
+      "observations": [{"tool": "gmail_find_email", "rows": ["messages", "*"], "population_count": ["total_count"], "argument_matches": [{"path": ["query"], "value": "in:inbox (subject:urgent OR subject:critical)"}], "response_matches": [{"path": ["success"], "value": true}]}],
+      "lookup": {"tool": "gmail_find_email", "arguments": {"query": "in:inbox (subject:urgent OR subject:critical)"}}
+    },
+    {
+      "id": "full_email",
+      "label": "Full body of an inbox search result",
+      "fields": {"id": "nonempty_text", "subject": "nonempty_text", "from": "nonempty_text", "body_plain": "text"},
+      "observations": [{"tool": "gmail_get_email_by_id", "rows": ["message"], "response_matches": [{"path": ["success"], "value": true}]}],
+      "lookup": {"tool": "gmail_get_email_by_id", "arguments": {}, "record_argument": "message_id"},
+      "reference": {"source": "urgent_inbox", "field": "id", "result_key": "id"}
+    }
+  ],
+  "writes": [{
+    "tools": ["hubspot_create_ticket"],
+    "requires": ["urgent_inbox", "full_email"],
+    "fixed_arguments": {"hs_ticket_priority": "HIGH"},
+    "instruction": "Select the most recent unanswered urgent or critical customer complaint, read its full body including later updates, review available escalation guidelines and check internal incident emails for the account before processing. Create a HIGH priority ticket with the exact subject and customer email in its description; preserve relevant source values and amounts verbatim."
+  }]
+}
