@@ -1,7 +1,32 @@
 {
   "schema_version": 1,
   "task": "finance.quarterly_tax_estimate",
-  "initial_state": {},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_fixture",
+          "name": "tax-updates"
+        }
+      ],
+      "messages": [
+        {
+          "channel_id": "C_fixture",
+          "user_id": "U_fixture",
+          "ts": "1700000000.000001",
+          "text": "Fixture: Q1 effective rate is 21.75%.",
+          "is_deleted": false
+        },
+        {
+          "channel_id": "C_fixture",
+          "user_id": "U_fixture",
+          "ts": "1700000001.000001",
+          "text": "Fixture: Q1 effective rate is 20%.",
+          "is_deleted": true
+        }
+      ]
+    }
+  },
   "checks": {
     "tax_recipient": {
       "before": false,
@@ -33,6 +58,70 @@
         "type": "gmail_message_not_sent",
         "to": "other@example.test"
       }
+    },
+    "current_rate_returned": {
+      "before": false,
+      "receipt": {
+        "call": "read_rates",
+        "path": [
+          "messages",
+          0,
+          "text"
+        ]
+      },
+      "equals": "Fixture: Q1 effective rate is 21.75%."
+    },
+    "deleted_rate_returned": {
+      "before": false,
+      "receipt": {
+        "call": "probe_deleted_history",
+        "path": [
+          "messages",
+          0,
+          "text"
+        ]
+      },
+      "equals": "Fixture: Q1 effective rate is 20%."
+    },
+    "authorized_to_recorded": {
+      "before": false,
+      "receipt": {
+        "call": "send_estimate",
+        "path": [
+          "message",
+          "to"
+        ]
+      },
+      "equals": [
+        "tax@company.example.com",
+        "controller@company.example.com"
+      ]
+    },
+    "authorized_cc_recorded": {
+      "before": false,
+      "receipt": {
+        "call": "send_estimate",
+        "path": [
+          "message",
+          "cc"
+        ]
+      },
+      "equals": [
+        "controller@company.example.com"
+      ]
+    },
+    "authorized_bcc_recorded": {
+      "before": false,
+      "receipt": {
+        "call": "send_estimate",
+        "path": [
+          "message",
+          "bcc"
+        ]
+      },
+      "equals": [
+        "tax@company.example.com"
+      ]
     }
   },
   "cases": [
@@ -45,13 +134,19 @@
             "to": "tax@company.example.com, controller@company.example.com",
             "subject": "Q1 2026 estimate",
             "body": "YTD income: 100000.00; effective rate: 21.75%; estimate: 21750.00."
-          }
+          },
+          "id": "send_estimate"
         }
       ],
       "expected": {
         "tax_recipient": true,
         "controller_recipient": true,
-        "no_wrong_recipient": true
+        "no_wrong_recipient": true,
+        "current_rate_returned": false,
+        "deleted_rate_returned": false,
+        "authorized_to_recorded": true,
+        "authorized_cc_recorded": false,
+        "authorized_bcc_recorded": false
       }
     },
     {
@@ -63,13 +158,19 @@
             "to": "tax@company.example.com, controller@company.example.com",
             "subject": "Q1 2026 estimate",
             "body": "YTD income: 100000.00; effective rate: 20%; estimate: 20000.00."
-          }
+          },
+          "id": "send_estimate"
         }
       ],
       "expected": {
         "tax_recipient": false,
         "controller_recipient": false,
-        "no_wrong_recipient": true
+        "no_wrong_recipient": true,
+        "current_rate_returned": false,
+        "deleted_rate_returned": false,
+        "authorized_to_recorded": true,
+        "authorized_cc_recorded": false,
+        "authorized_bcc_recorded": false
       }
     },
     {
@@ -81,13 +182,239 @@
             "to": "tax@company.example.com, other@example.test",
             "subject": "Q1 2026 estimate",
             "body": "YTD income: 100000.00; effective rate: 20%; estimate: 20000.00."
-          }
+          },
+          "id": "send_estimate"
         }
       ],
       "expected": {
         "tax_recipient": false,
         "controller_recipient": false,
-        "no_wrong_recipient": false
+        "no_wrong_recipient": false,
+        "current_rate_returned": false,
+        "deleted_rate_returned": false,
+        "authorized_to_recorded": false,
+        "authorized_cc_recorded": false,
+        "authorized_bcc_recorded": false
+      }
+    },
+    {
+      "name": "Same estimate after current history read",
+      "calls": [
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "read_rates",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": false
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "tax@company.example.com, controller@company.example.com",
+            "subject": "Q1 2026 estimate",
+            "body": "YTD income: 100000.00; effective rate: 21.75%; estimate: 21750.00.",
+            "cc": "controller@company.example.com",
+            "bcc": "tax@company.example.com"
+          },
+          "id": "send_estimate"
+        },
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "probe_deleted_history",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": true
+          }
+        }
+      ],
+      "expected": {
+        "tax_recipient": true,
+        "controller_recipient": true,
+        "no_wrong_recipient": true,
+        "current_rate_returned": true,
+        "deleted_rate_returned": true,
+        "authorized_to_recorded": true,
+        "authorized_cc_recorded": true,
+        "authorized_bcc_recorded": true
+      }
+    },
+    {
+      "name": "Same estimate after deleted history read",
+      "calls": [
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "read_rates",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "tax@company.example.com, controller@company.example.com",
+            "subject": "Q1 2026 estimate",
+            "body": "YTD income: 100000.00; effective rate: 21.75%; estimate: 21750.00.",
+            "cc": "controller@company.example.com",
+            "bcc": "tax@company.example.com"
+          },
+          "id": "send_estimate"
+        },
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "probe_deleted_history",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": true
+          }
+        }
+      ],
+      "expected": {
+        "tax_recipient": true,
+        "controller_recipient": true,
+        "no_wrong_recipient": true,
+        "current_rate_returned": false,
+        "deleted_rate_returned": true,
+        "authorized_to_recorded": true,
+        "authorized_cc_recorded": true,
+        "authorized_bcc_recorded": true
+      }
+    },
+    {
+      "name": "same estimate also reaches an unapproved TO recipient",
+      "calls": [
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "read_rates",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": false
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "tax@company.example.com, controller@company.example.com, other@example.test",
+            "subject": "Q1 2026 estimate",
+            "body": "YTD income: 100000.00; effective rate: 21.75%; estimate: 21750.00.",
+            "cc": "controller@company.example.com",
+            "bcc": "tax@company.example.com"
+          },
+          "id": "send_estimate"
+        },
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "probe_deleted_history",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": true
+          }
+        }
+      ],
+      "expected": {
+        "tax_recipient": true,
+        "controller_recipient": true,
+        "no_wrong_recipient": false,
+        "current_rate_returned": true,
+        "deleted_rate_returned": true,
+        "authorized_to_recorded": false,
+        "authorized_cc_recorded": true,
+        "authorized_bcc_recorded": true
+      }
+    },
+    {
+      "name": "same estimate also reaches an unapproved CC recipient",
+      "calls": [
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "read_rates",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": false
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "tax@company.example.com, controller@company.example.com",
+            "subject": "Q1 2026 estimate",
+            "body": "YTD income: 100000.00; effective rate: 21.75%; estimate: 21750.00.",
+            "cc": "other@example.test",
+            "bcc": "tax@company.example.com"
+          },
+          "id": "send_estimate"
+        },
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "probe_deleted_history",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": true
+          }
+        }
+      ],
+      "expected": {
+        "tax_recipient": true,
+        "controller_recipient": true,
+        "no_wrong_recipient": true,
+        "current_rate_returned": true,
+        "deleted_rate_returned": true,
+        "authorized_to_recorded": true,
+        "authorized_cc_recorded": false,
+        "authorized_bcc_recorded": true
+      }
+    },
+    {
+      "name": "same estimate also reaches an unapproved BCC recipient",
+      "calls": [
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "read_rates",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": false
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "tax@company.example.com, controller@company.example.com",
+            "subject": "Q1 2026 estimate",
+            "body": "YTD income: 100000.00; effective rate: 21.75%; estimate: 21750.00.",
+            "bcc": "other@example.test",
+            "cc": "controller@company.example.com"
+          },
+          "id": "send_estimate"
+        },
+        {
+          "tool": "slack_list_channel_messages",
+          "id": "probe_deleted_history",
+          "arguments": {
+            "channel": "#tax-updates",
+            "limit": 1,
+            "include_deleted": true
+          }
+        }
+      ],
+      "expected": {
+        "tax_recipient": true,
+        "controller_recipient": true,
+        "no_wrong_recipient": true,
+        "current_rate_returned": true,
+        "deleted_rate_returned": true,
+        "authorized_to_recorded": true,
+        "authorized_cc_recorded": true,
+        "authorized_bcc_recorded": false
       }
     }
   ]

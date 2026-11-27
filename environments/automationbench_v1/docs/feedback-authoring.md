@@ -173,6 +173,18 @@ inventory even when row previews are capped. Verify invoice or other
 row contents separately. Compare the correct returned ID, an ID from a
 different tab, and an identically named tab from a different workbook.
 
+Use `gmail_allowed_recipients` when the public request specifies the
+complete allowed audience for a `gmail_send_email` stage. Declare the
+bare addresses once. Each send must have a nonempty audience whose To,
+CC, and BCC entries all belong to that list. The rule accepts delivery
+to a subset per call. Verify complete delivery separately, including
+when the recipient list is split across calls. It leaves required
+delivery roles, duplicate sends, and body content to separate checks.
+In `expected_gmail_audiences`, assert membership for each proposed
+send in order. Include an inspect/defer case pair that changes only To,
+another that changes only CC, and another that changes only BCC.
+Read back the actual simulator delivery roles, including BCC.
+
 Use `allowed_arguments` when the request limits a write to a known set of
 top-level native arguments. Include the native required parameters and
 the arguments used by the stage's bindings and prerequisites. The rule

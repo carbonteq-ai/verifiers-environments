@@ -112,6 +112,44 @@ def has_single_gmail_to(value: object) -> bool:
     return isinstance(value, str) and sum(bool(entry.strip()) for entry in value.split(",")) == 1
 
 
+GMAIL_RECIPIENT_FIELDS = ("to", "cc", "bcc")
+GMAIL_ADDRESS = re.compile(r"[^\s@<>,;:]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.ASCII)
+GMAIL_DISPLAY_ADDRESS = re.compile(r'[^@<>,;:\r\n]*<([^<>]+)>')
+
+
+def gmail_address(entry: str) -> str | None:
+    """Recognize one bare or display-name address with the benchmark's case comparison."""
+    entry = entry.strip().lower()
+    if display := GMAIL_DISPLAY_ADDRESS.fullmatch(entry):
+        entry = display[1].strip()
+    return entry if GMAIL_ADDRESS.fullmatch(entry) else None
+
+
+def assess_gmail_audience(arguments: dict, allowed: tuple[str, ...]) -> dict:
+    """Inspect the effective comma-separated delivery arguments of one Gmail send."""
+    issues = {}
+    approved_found = False
+    for role in GMAIL_RECIPIENT_FIELDS:
+        value = arguments.get(role)
+        if value is None and role != "to":
+            continue
+        if not isinstance(value, str):
+            issues[role] = "invalid"
+            continue
+        entries = [gmail_address(entry) for entry in value.split(",") if entry.strip()]
+        approved_found |= any(entry in allowed for entry in entries)
+        if None in entries:
+            issues[role] = "invalid"
+        elif any(entry not in allowed for entry in entries):
+            issues[role] = "unapproved"
+    return {
+        "matched": approved_found and not issues,
+        "has_approved_recipient": approved_found,
+        "issues": issues,
+        "allowed": list(allowed),
+    }
+
+
 class Match(StrictModel):
     path: Path
     operation: Literal["equals", "contains", "not_contains"] = "equals"
@@ -966,6 +1004,7 @@ class Write(StrictModel):
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     require_populated_sheet_row: StrictBool = False
     require_single_gmail_to: StrictBool = False
+    gmail_allowed_recipients: Annotated[tuple[Text, ...], Field(min_length=1, max_length=12)] = ()
     unavailable_evidence: Text | None = None
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
@@ -982,6 +1021,14 @@ class Write(StrictModel):
         if value is not True and value is not None:
             raise ValueError("request_only must be true when present")
         return value
+
+    @field_validator("gmail_allowed_recipients")
+    @classmethod
+    def normalize_gmail_recipients(cls, values):
+        addresses = tuple(value.lower() for value in values)
+        if any(not GMAIL_ADDRESS.fullmatch(address) for address in addresses) or len(set(addresses)) != len(addresses):
+            raise ValueError("Gmail allowed recipients need distinct bare addresses")
+        return addresses
 
     @model_serializer(mode="wrap")
     def omit_unset_request_mode(self, handler):
@@ -1006,6 +1053,8 @@ class Write(StrictModel):
             data.pop("require_populated_sheet_row", None)
         if not self.require_single_gmail_to:
             data.pop("require_single_gmail_to", None)
+        if not self.gmail_allowed_recipients:
+            data.pop("gmail_allowed_recipients", None)
         if self.unavailable_evidence is None:
             data.pop("unavailable_evidence", None)
         if self.single_write is None:
@@ -1045,7 +1094,7 @@ class Write(StrictModel):
         if self.unavailable_evidence is not None and (
             not self.unavailable_evidence.strip()
             or self.completion or self.payload_patch or self.require_populated_sheet_row
-            or self.require_single_gmail_to
+            or self.require_single_gmail_to or self.gmail_allowed_recipients
         ):
             raise ValueError("an unavailable evidence hold needs a reason and cannot qualify payloads or completion")
         if self.require_single_gmail_to and (
@@ -1053,6 +1102,8 @@ class Write(StrictModel):
             or (self.allowed_arguments and "to" not in self.allowed_arguments)
         ):
             raise ValueError("one Gmail To entry requires gmail_send_email and a permitted to argument")
+        if self.gmail_allowed_recipients and self.tools != ("gmail_send_email",):
+            raise ValueError("a Gmail audience allowlist requires gmail_send_email")
         if self.require_populated_sheet_row and any(
             tool not in SHEET_APPEND_PAYLOAD_ARGUMENTS
             or (self.allowed_arguments and not set(self.allowed_arguments).intersection(
@@ -1410,6 +1461,7 @@ class FeedbackContract(StrictModel):
                     or producer.payload_patch
                     or producer.require_populated_sheet_row
                     or producer.require_single_gmail_to
+                    or producer.gmail_allowed_recipients
                     or producer.unavailable_evidence
                     or (producer.preserve_collection and not eligibility.category)
                 ):
