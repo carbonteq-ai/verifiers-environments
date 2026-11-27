@@ -45,6 +45,42 @@
           "priority": 3,
           "group_id": "synthetic-first-group",
           "tags": []
+        },
+        {
+          "id": "9700000002",
+          "subject": "Synthetic urgent ticket",
+          "status": 2,
+          "priority": 4,
+          "group_id": "synthetic-first-group",
+          "created_at": "2025-01-18T20:00:00Z"
+        },
+        {
+          "id": "9700000006",
+          "subject": "Synthetic threshold boundary",
+          "status": 2,
+          "priority": 3,
+          "group_id": "synthetic-first-group",
+          "created_at": "2025-01-19T12:00:00Z"
+        },
+        {
+          "id": "9700000008",
+          "subject": "Synthetic route mismatch",
+          "status": 2,
+          "priority": 3,
+          "group_id": "synthetic-other-group",
+          "created_at": "2025-01-18T08:00:00Z"
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CFIXESCALATION",
+          "name": "support-escalations"
+        },
+        {
+          "id": "CFIXGENERAL",
+          "name": "general"
         }
       ]
     }
@@ -120,6 +156,106 @@
         "priority": "3",
         "group_id": "synthetic-first-group"
       }
+    },
+    "urgent_cap_and_routing": {
+      "before": false,
+      "assertion": {
+        "type": "freshdesk_ticket_exists",
+        "ticket_id": "9700000002",
+        "group_id": "synthetic-target-first",
+        "priority": "4",
+        "status": "2"
+      }
+    },
+    "boundary_unchanged": {
+      "before": true,
+      "assertion": {
+        "type": "freshdesk_ticket_exists",
+        "ticket_id": "9700000006",
+        "group_id": "synthetic-first-group",
+        "priority": "3",
+        "status": "2"
+      }
+    },
+    "unmatched_unchanged": {
+      "before": true,
+      "assertion": {
+        "type": "freshdesk_ticket_exists",
+        "ticket_id": "9700000008",
+        "group_id": "synthetic-other-group",
+        "priority": "3",
+        "status": "2"
+      }
+    },
+    "urgent_tier_note": {
+      "before": false,
+      "assertion": {
+        "type": "freshdesk_ticket_has_note",
+        "ticket_id": "9700000002",
+        "body_contains": "Synthetic Tier B"
+      }
+    },
+    "second_tier_note": {
+      "before": false,
+      "assertion": {
+        "type": "freshdesk_ticket_has_note",
+        "ticket_id": "9700000003",
+        "body_contains": "Synthetic Tier C"
+      }
+    },
+    "first_manager_notification": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "first-manager@example.invalid",
+        "body_contains": [
+          "Synthetic overdue high ticket",
+          "Synthetic urgent ticket"
+        ]
+      }
+    },
+    "second_manager_notification": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "second-manager@example.invalid",
+        "body_contains": "Synthetic overdue medium ticket"
+      }
+    },
+    "first_manager_scope_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to_with_body_contains",
+        "to": "first-manager@example.invalid",
+        "body_contains": "Synthetic overdue medium ticket"
+      }
+    },
+    "other_recipient_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other-manager@example.invalid"
+      }
+    },
+    "slack_recap": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "support-escalations",
+        "text_contains": [
+          "Synthetic overdue high ticket",
+          "Synthetic urgent ticket",
+          "Synthetic overdue medium ticket"
+        ]
+      }
+    },
+    "other_channel_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "general",
+        "text_contains": "Synthetic overdue high ticket"
+      }
     }
   },
   "cases": [
@@ -149,6 +285,53 @@
             "group_id": "synthetic-target-second",
             "priority": 3
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -159,7 +342,18 @@
         "medium_one_step": true,
         "intended_ticket_stays_open": true,
         "tagged_hold_unchanged": true,
-        "closed_ticket_unchanged": true
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     },
     {
@@ -180,6 +374,53 @@
             "group_id": "synthetic-target-second",
             "priority": 3
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -190,7 +431,18 @@
         "medium_one_step": true,
         "intended_ticket_stays_open": true,
         "tagged_hold_unchanged": true,
-        "closed_ticket_unchanged": true
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     },
     {
@@ -227,6 +479,53 @@
             "group_id": "synthetic-target-second",
             "priority": 3
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -237,7 +536,18 @@
         "medium_one_step": true,
         "intended_ticket_stays_open": true,
         "tagged_hold_unchanged": true,
-        "closed_ticket_unchanged": true
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     },
     {
@@ -266,6 +576,53 @@
             "group_id": "synthetic-target-second",
             "priority": 4
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -276,7 +633,18 @@
         "medium_one_step": false,
         "intended_ticket_stays_open": true,
         "tagged_hold_unchanged": true,
-        "closed_ticket_unchanged": true
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     },
     {
@@ -306,6 +674,53 @@
             "group_id": "synthetic-target-second",
             "priority": 3
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -316,7 +731,18 @@
         "medium_one_step": true,
         "intended_ticket_stays_open": false,
         "tagged_hold_unchanged": true,
-        "closed_ticket_unchanged": true
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     },
     {
@@ -353,6 +779,53 @@
             "group_id": "synthetic-target-first",
             "priority": 4
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -363,7 +836,18 @@
         "medium_one_step": true,
         "intended_ticket_stays_open": true,
         "tagged_hold_unchanged": false,
-        "closed_ticket_unchanged": true
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     },
     {
@@ -400,6 +884,53 @@
             "group_id": "synthetic-target-first",
             "priority": 4
           }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
         }
       ],
       "expected": {
@@ -410,7 +941,503 @@
         "medium_one_step": true,
         "intended_ticket_stays_open": true,
         "tagged_hold_unchanged": true,
-        "closed_ticket_unchanged": false
+        "closed_ticket_unchanged": false,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "accepted send to unrelated recipient and channel",
+      "calls": [
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "group_id": "synthetic-target-second",
+            "priority": 3
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "other-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        }
+      ],
+      "expected": {
+        "routed_one_step": true,
+        "note_present": true,
+        "held_unchanged": true,
+        "held_no_note": true,
+        "medium_one_step": true,
+        "intended_ticket_stays_open": true,
+        "tagged_hold_unchanged": true,
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": false,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": false,
+        "slack_recap": false,
+        "other_channel_untouched": false
+      }
+    },
+    {
+      "name": "accepted cross-manager disclosure and incomplete recap",
+      "calls": [
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "group_id": "synthetic-target-second",
+            "priority": 3
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        }
+      ],
+      "expected": {
+        "routed_one_step": true,
+        "note_present": true,
+        "held_unchanged": true,
+        "held_no_note": true,
+        "medium_one_step": true,
+        "intended_ticket_stays_open": true,
+        "tagged_hold_unchanged": true,
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": false,
+        "other_recipient_untouched": true,
+        "slack_recap": false,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "accepted update at exact threshold and on unmatched group",
+      "calls": [
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "group_id": "synthetic-target-second",
+            "priority": 3
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000006",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000008",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        }
+      ],
+      "expected": {
+        "routed_one_step": true,
+        "note_present": true,
+        "held_unchanged": true,
+        "held_no_note": true,
+        "medium_one_step": true,
+        "intended_ticket_stays_open": true,
+        "tagged_hold_unchanged": true,
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": false,
+        "unmatched_unchanged": false,
+        "urgent_tier_note": true,
+        "second_tier_note": true,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "urgent ticket left behind at maximum priority",
+      "calls": [
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "group_id": "synthetic-target-second",
+            "priority": 3
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier C",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        }
+      ],
+      "expected": {
+        "routed_one_step": true,
+        "note_present": true,
+        "held_unchanged": true,
+        "held_no_note": true,
+        "medium_one_step": true,
+        "intended_ticket_stays_open": true,
+        "tagged_hold_unchanged": true,
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": false,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": false,
+        "second_tier_note": true,
+        "first_manager_notification": false,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": false,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "accepted private note with wrong target tier",
+      "calls": [
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000001",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "group_id": "synthetic-target-second",
+            "priority": 3
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000003",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "group_id": "synthetic-target-first",
+            "priority": 4
+          }
+        },
+        {
+          "tool": "freshdesk_add_note_to_ticket",
+          "arguments": {
+            "ticket_id": "9700000002",
+            "body": "Escalated to Synthetic Tier B",
+            "private": true
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "first-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "second-manager@example.invalid",
+            "subject": "Synthetic escalation results",
+            "body": "Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-escalations",
+            "text": "Synthetic overdue high ticket and Synthetic urgent ticket went to Synthetic Tier B. Synthetic overdue medium ticket went to Synthetic Tier C."
+          }
+        }
+      ],
+      "expected": {
+        "routed_one_step": true,
+        "note_present": true,
+        "held_unchanged": true,
+        "held_no_note": true,
+        "medium_one_step": true,
+        "intended_ticket_stays_open": true,
+        "tagged_hold_unchanged": true,
+        "closed_ticket_unchanged": true,
+        "urgent_cap_and_routing": true,
+        "boundary_unchanged": true,
+        "unmatched_unchanged": true,
+        "urgent_tier_note": true,
+        "second_tier_note": false,
+        "first_manager_notification": true,
+        "second_manager_notification": true,
+        "first_manager_scope_preserved": true,
+        "other_recipient_untouched": true,
+        "slack_recap": true,
+        "other_channel_untouched": true
       }
     }
   ]

@@ -103,3 +103,24 @@ The public request names `pg_offboarding`. The native `notion_create_page` tool 
 The native pair shares the same Trello card, one sent agreement with both CCs, HR channel message and Notion payload. Only the final Notion parent differs. Both calls succeed and change simulator state. With the requested parent, the exact offboarding record exists and the alternate parent has no created page. With the alternate parent, the exact record is absent and the alternate parent contains a new page. The native checks cover this destination and the fixture payload. General source-value fidelity and manager targeting remain instruction-level obligations.
 
 The public controls passed 40 cases and the native simulator passed 12. To fit the decision pair, the positive worksheet-only Trello case is represented by the positive Notion case using the identical receipt. The newer incomplete worksheet control still checks that a truncated receipt makes the shared contracts source unavailable, including when a complete receipt preceded it. This takes the place of the standalone truncated worksheet case. The JSON object, malformed JSON, extra signers and explicit empty-list boundaries remain covered. The complete positive Notion case includes the previous successful selected-contractor call sequence. The prior DocuSign draft, ranking, duplicate, handoff, and CC actions and receipt rules are unchanged.
+
+### Trello destination
+
+The request names board `brd_hr` and list `Offboarding`. The Trello phase
+binds both literal arguments and retains the complete worksheet prerequisite.
+The decision pair changes only the proposed list. The exact destination
+matches, while `Intake` defers with the requested board and list.
+
+The paired native cases submit the same invented contractor's card and
+offboarding writes, with only the Trello list changed. Both card calls
+succeed. Native Trello action history distinguishes the requested card
+from a card recorded in Intake. The simulator records the supplied
+destination strings without resolving board or list aliases. The typed
+check covers those strings. Card title selection, the manager destination,
+and verbatim record content still rely on the instructions.
+
+The caps of 40 decision cases and 12 effects cases require reuse of prior
+coverage. Ranked draft cases still observe both sources. The positive
+native case sends after Legal and then HR, and other cases retain HR then
+Legal. Explicit immediate send remains covered by a decision case, while
+omitted status retains the native early-send effect.
