@@ -309,6 +309,47 @@ class ReceiptPrerequisite(StrictModel):
         return self
 
 
+class CalculationExclusion(StrictModel):
+    authority: Name
+    field: Text
+    marker: Text
+    verify_if_contains: Text
+
+
+class WriteCalculation(StrictModel):
+    source: Name
+    equals: Annotated[dict[Text, Text], Field(min_length=1, max_length=8)]
+    suffix_field: Text
+    suffix: Text
+    quantity: Text
+    unit_price: Text
+    argument: Name
+    labels: Annotated[tuple[Text, ...], Field(min_length=1, max_length=8)]
+    currency_fallback: bool = False
+    exclude: CalculationExclusion | None = None
+
+    def validate_sources(self, required: tuple[str, ...], sources: dict[str, Source]) -> None:
+        if self.source not in required:
+            raise ValueError("write calculation must use a required population")
+        source = sources[self.source]
+        projections = [item for item in source.observations if item.tool == source.lookup.tool]
+        if source.reference or len(projections) != 1 or any(
+            item.containers or item.container_matches or item.row_matches or not item.population_count
+            for item in projections
+        ):
+            raise ValueError("write calculation requires one complete population projection")
+        if not {*self.equals, self.suffix_field, self.quantity, self.unit_price} <= source.fields.keys():
+            raise ValueError("write calculation fields must be declared on its source")
+        if self.exclude:
+            if self.exclude.authority == self.source or self.exclude.authority not in required:
+                raise ValueError("write calculation exclusion needs a separate required authority")
+            authority = sources[self.exclude.authority]
+            if authority.reference or authority.lookup.tool not in {
+                projection.tool for projection in authority.observations
+            }:
+                raise ValueError("write calculation authority needs a direct observable lookup")
+
+
 class SingleWrite(StrictModel):
     result_path: ResultPath
     result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
@@ -327,6 +368,7 @@ class Write(StrictModel):
     fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     single_write: SingleWrite | None = None
+    calculation: WriteCalculation | None = None
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -354,6 +396,8 @@ class Write(StrictModel):
             data.pop("empty_json_list_arguments", None)
         if self.single_write is None:
             data.pop("single_write", None)
+        if self.calculation is None:
+            data.pop("calculation", None)
         return data
 
     @model_validator(mode="after")
@@ -387,6 +431,10 @@ class Write(StrictModel):
             raise ValueError(
                 "an empty JSON list argument cannot also have a fixed value or binding"
             )
+        if self.calculation and self.calculation.argument in (
+            self.fixed_arguments.keys() | dynamic_arguments | empty_lists
+        ):
+            raise ValueError("a calculated write argument cannot have another argument rule")
         if len({requirement.action for requirement in self.after_actions}) != len(
             self.after_actions
         ):
@@ -573,6 +621,8 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
             if any(receipt.from_tool not in used_tools for receipt in write.after_receipts):
                 raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
+            if write.calculation:
+                write.calculation.validate_sources(write.requires, prior)
             if binding := write.binding:
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
@@ -704,6 +754,7 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 or step.after_receipts
                 or step.fixed_arguments
                 or step.empty_json_list_arguments
+                or step.calculation
             ):
                 signature = inspect.signature(action).parameters
                 parameters = signature.keys() - {"world"}
@@ -713,6 +764,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     raise ValueError(f"{tool} declares an unknown binding argument")
                 if not step.fixed_arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown fixed write argument")
+                if step.calculation and step.calculation.argument not in parameters:
+                    raise ValueError(f"{tool} declares an unknown calculated write argument")
                 if not set(step.empty_json_list_arguments) <= parameters:
                     raise ValueError(f"{tool} declares an unknown empty JSON list argument")
                 if any(

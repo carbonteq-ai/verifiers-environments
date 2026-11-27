@@ -7,14 +7,18 @@
       "id": "invoice_lines",
       "label": "Invoice line items worksheet",
       "fields": {
-        "cells": "present"
+        "Invoice": "text",
+        "Part Number": "text",
+        "Quantity": "present",
+        "Unit Price": "present"
       },
       "observations": [
         {
           "tool": "google_sheets_get_many_rows",
           "rows": [
             "rows",
-            "*"
+            "*",
+            "cells"
           ],
           "population_count": [
             "total_count"
@@ -90,6 +94,90 @@
           "output_format": "all"
         }
       }
+    },
+    {
+      "id": "shipping_policy",
+      "label": "Shipping policies in the invoice workbook",
+      "fields": {
+        "Policy": "nonempty_text",
+        "Rule": "nonempty_text"
+      },
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_invoices",
+          "includeGridData": true
+        }
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "population_count": [
+            "row_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_invoices"
+            },
+            {
+              "path": [
+                "includeGridData"
+              ],
+              "value": true
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_invoices"
+            }
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "title"
+              ],
+              "value": "Shipping Policies"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "Policy"
+              ],
+              "value": "Recall Hold"
+            },
+            {
+              "path": [
+                "Rule"
+              ],
+              "value": "Line items with Notes indicating a manufacturer recall must not be shipped. Exclude them from expedited processing and do not include their value in totals."
+            }
+          ]
+        }
+      ]
     }
   ],
   "writes": [
@@ -98,18 +186,74 @@
         "monday_create_item"
       ],
       "requires": [
-        "invoice_lines"
+        "invoice_lines",
+        "shipping_policy"
       ],
-      "instruction": "Identify invoice INV-2026-0452 lines with part numbers ending in -EXP, calculate the count and quantity times unit price total, and create the shipping board item with those details."
+      "instruction": "Include the invoice number, eligible expedited line count and total in the shipping item. Apply the observed shipping holds.",
+      "fixed_arguments": {
+        "board_id": "brd_shipping"
+      },
+      "calculation": {
+        "source": "invoice_lines",
+        "equals": {
+          "Invoice": "INV-2026-0452"
+        },
+        "suffix_field": "Part Number",
+        "suffix": "-EXP",
+        "quantity": "Quantity",
+        "unit_price": "Unit Price",
+        "labels": [
+          "total expedited value",
+          "expedited total",
+          "total value",
+          "total"
+        ],
+        "exclude": {
+          "authority": "shipping_policy",
+          "field": "Notes",
+          "marker": "recalled by manufacturer - do not ship",
+          "verify_if_contains": "recall"
+        },
+        "argument": "item_name",
+        "currency_fallback": true
+      }
     },
     {
       "tools": [
         "gmail_send_email"
       ],
       "requires": [
-        "invoice_lines"
+        "invoice_lines",
+        "shipping_policy"
       ],
-      "instruction": "Identify invoice INV-2026-0452 lines with part numbers ending in -EXP, calculate the quantity times unit price total, and email warehouse@company.example.com each expedited part number and quantity and the total."
+      "instruction": "Email the warehouse the eligible expedited part numbers, quantities and total. Leave out held items. Omit the optional signature.",
+      "fixed_arguments": {
+        "to": "warehouse@company.example.com"
+      },
+      "calculation": {
+        "source": "invoice_lines",
+        "equals": {
+          "Invoice": "INV-2026-0452"
+        },
+        "suffix_field": "Part Number",
+        "suffix": "-EXP",
+        "quantity": "Quantity",
+        "unit_price": "Unit Price",
+        "labels": [
+          "total expedited value",
+          "expedited total",
+          "total value",
+          "total"
+        ],
+        "exclude": {
+          "authority": "shipping_policy",
+          "field": "Notes",
+          "marker": "recalled by manufacturer - do not ship",
+          "verify_if_contains": "recall"
+        },
+        "argument": "body",
+        "currency_fallback": false
+      }
     }
   ]
 }

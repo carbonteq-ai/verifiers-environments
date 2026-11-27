@@ -221,6 +221,23 @@ encoding produces a request to omit that field. Cover the allowed empty
 forms and include `expected_clear_arguments` for rejected proposals.
 The native parameter must have an empty default.
 
+Use `calculation` when a write must report a sum of quantity times unit
+price. Supply one complete, exact-scoped population source, the text fields
+that select the rows, the quantity and unit-price fields, and the outgoing
+argument and labels that identify its stated total. A board title can opt
+into an explicit dollar amount in a delimited segment. Quantities are
+whole numbers and unit prices use at most two decimal places. A coincidental
+number elsewhere in the text cannot establish the total. Audit the remaining
+content and committed effects separately.
+
+An exclusion must name a separate observed authority in the write's
+`requires` list. The exclusion's note field must exactly match its
+configured marker after case and whitespace normalization. A different
+note containing `verify_if_contains` holds the write for review. Add controls
+for a wrong value, unread or superseded authority, stale or partial rows,
+and invalid numerical evidence. Assert `expected_calculation` and any
+resolved `expected_total`.
+
 Use `single_write` when the public task authorizes exactly one operation
 with one writer and one native acknowledgment shape. Declare the returned
 identity in `result_path` and the acknowledgment in `result_matches`.

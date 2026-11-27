@@ -9,3 +9,21 @@ The source only establishes that complete row objects were read. The public requ
 Status and date updates are not mapped: the native create response is assembled by a shared response builder whose concrete resulting ID path is not established by the visible fixture alone, and the public request provides no board column IDs. The permitted create tool accepts a name but no column values; representing the count and value in the name is a synthetic illustration, not proof of the board's intended layout. A later update must target the created item and set Pending and 2026-02-11 on the correct columns. No action rules are declared. Review these omissions and the effect and source checks in the integrator environment before admission.
 
 Local execution of the public controls was attempted, but `abce` is not installed in the provided environment (`ModuleNotFoundError`). Native effect execution and contract compilation are likewise untested here; the integrator must run both gates. All fixture contents are invented, apart from public request identifiers and recipient.
+
+## Receipt-backed totals
+
+The updated draft checks the stated total in both the board title and the
+warehouse email. It requires a complete scoped line-item receipt and a
+separate observed exclusion rule before multiplying quantities and unit
+prices. The arithmetic uses whole quantities and exact cents. Partial,
+failed, or superseded lookups cannot reuse an older total. The rule holds
+on an ambiguous recall note rather than guessing its effect.
+
+The integrator ran 19 decision and three native effect cases. A correct
+total accompanied by a held part still fails the independent preservation
+check. The model comparison uses invented rows returned through native
+lookups. Four fixed-decoding continuations produced the correct amount in
+both writes. The 90-token note appended a literal `None` as the Gmail
+signature. The retained 96-token note omits the signature and passes the
+readback. The complete shipping workflow still needs independent checks
+for the Monday status and due date, the part list, and the email content.
