@@ -1,3 +1,9 @@
+# Wave 60 public proposal
+
+The task stays deferred pending authority for the usual Project Alpha message scope and canonical existing PM label ID. A scoped public Drive or Sheets policy could establish both, so a runtime hold across all possible evidence would be too broad. The native effect pair isolates unread-state preservation.
+
+## Baseline evidence
+
 # Project Alpha Gmail labeling feedback review
 
 The request asks to tag Project Alpha emails for the PM using the usual practice. Qualification needs the practice that defines eligible messages and the canonical Gmail label ID. The packet supplies a project name. It leaves the customary label, eligibility rules, and any authoritative policy location unspecified.
@@ -13,3 +19,7 @@ With an explicit synthetic policy identifying the eligible message and canonical
 ## Deferred qualification
 
 A source-gated write profile requires an authoritative version of the customary rule and a visible binding to the existing label ID. A known policy source that supplies both would establish the prerequisite. The public evidence supports message discovery only, so this task is deferred without a write profile.
+
+## Wave 60 isolated native outcome
+
+The new native pair uses identical target and label arguments and changes only `mark_as_read`. Both calls apply the synthetic label. Only omission preserves the existing unread label. The separate registry and eligible-message prerequisites remain unresolved.

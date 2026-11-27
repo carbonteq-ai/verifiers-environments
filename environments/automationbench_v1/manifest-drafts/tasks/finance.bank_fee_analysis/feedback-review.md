@@ -41,3 +41,7 @@ defer remains until the transaction statement and reporting period can be
 identified, and a readable, effective fee schedule can be verified from
 public information. Receiving both sources is a prerequisite for the separate
 checks on arithmetic, verbatim values, and the committed email.
+
+## Wave 60 public qualification
+
+The proposal retains a defer for the report. Native cases independently verify the treasury address, detect routing the identical report to an unrelated address, and distinguish the original wire amount string from a reformatted amount. Gmail can accept an address list or display name and can address additional recipients in separate fields. The packet establishes the treasury destination and preservation requirement. It leaves the statement identity, January year and cutoff, full transaction scope, effective agreement, and arithmetic against actual source rows unresolved.

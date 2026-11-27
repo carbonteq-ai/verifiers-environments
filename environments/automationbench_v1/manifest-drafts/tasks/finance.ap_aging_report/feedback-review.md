@@ -1,3 +1,11 @@
+# Wave 60 public proposal
+
+Deferred. The bill ledger and unpaid/date/balance fields are unidentified. The two bucket labels overlap at exactly 90 days.
+
+Use the full unpaid ledger, preserve copied values verbatim, email bucket totals to the CFO, and send a separate Accounts Payable alert for each qualifying vendor.
+
+## Baseline evidence
+
 # Accounts payable aging report feedback review
 
 Deferred for both `gmail_send_email` and `slack_send_channel_message`. Each
@@ -44,3 +52,7 @@ No task fixture, grading definition, or recorded trace was used. The authoring
 packet or a public discovery result needs an authoritative way to select the
 bill ledger and interpret its payment, date, and outstanding-balance fields
 before an evidence-based feedback contract can be authored for both writes.
+
+## Wave 60 isolated native outcome
+
+The new effect suite isolates the CFO recipient and separate Slack posts for two fixture vendors. Changing one amount from `$120.3400` to `$120.34` still posts successfully but fails a literal Slack receipt check. It leaves ledger identity, aging date, the exact 90-day boundary, and bucket totals deferred.

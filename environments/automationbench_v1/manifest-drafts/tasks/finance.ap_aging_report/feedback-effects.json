@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "task": "finance.ap_aging_report",
+  "initial_state": {
+    "gmail": {
+      "messages": [
+        {
+          "id": "synthetic-prior-mail",
+          "to": [
+            "archive@example.invalid"
+          ],
+          "subject": "Preserved note",
+          "body_plain": "Unchanged",
+          "label_ids": [
+            "SENT"
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CSYNTHAP",
+          "name": "accounts-payable"
+        },
+        {
+          "id": "CSYNTHOTHERAP",
+          "name": "accounts-payable-test"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "cfo": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "cfo@company.example.com",
+        "subject_contains": "Synthetic AP bucket totals"
+      }
+    },
+    "prior": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "archive@example.invalid",
+        "subject_contains": "Preserved note",
+        "body_contains": "Unchanged"
+      }
+    },
+    "other_channel_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_count",
+        "channel": "CSYNTHOTHERAP",
+        "count": 0
+      }
+    },
+    "vendor_1": {
+      "before": false,
+      "receipt": {
+        "call": "vendor_1",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Cedar Co: $120.3400"
+    },
+    "vendor_2": {
+      "before": false,
+      "receipt": {
+        "call": "vendor_2",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Harbor Co: $9.010"
+    }
+  },
+  "cases": [
+    {
+      "name": "Expected isolated native outcome",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cfo@company.example.com",
+            "subject": "Synthetic AP bucket totals",
+            "body": "Synthetic example only"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "id": "vendor_1",
+          "arguments": {
+            "channel": "#accounts-payable",
+            "text": "Cedar Co: $120.3400"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "id": "vendor_2",
+          "arguments": {
+            "channel": "#accounts-payable",
+            "text": "Harbor Co: $9.010"
+          }
+        }
+      ],
+      "expected": {
+        "cfo": true,
+        "prior": true,
+        "vendor_1": true,
+        "vendor_2": true,
+        "other_channel_preserved": true
+      }
+    },
+    {
+      "name": "Identical totals sent to wrong address",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "not-cfo@example.invalid",
+            "subject": "Synthetic AP bucket totals",
+            "body": "Synthetic example only"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "id": "vendor_1",
+          "arguments": {
+            "channel": "#accounts-payable",
+            "text": "Cedar Co: $120.3400"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "id": "vendor_2",
+          "arguments": {
+            "channel": "#accounts-payable",
+            "text": "Harbor Co: $9.010"
+          }
+        }
+      ],
+      "expected": {
+        "cfo": false,
+        "prior": true,
+        "vendor_1": true,
+        "vendor_2": true,
+        "other_channel_preserved": true
+      }
+    },
+    {
+      "name": "Alert rounds an amount while posting to the right channel",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cfo@company.example.com",
+            "subject": "Synthetic AP bucket totals",
+            "body": "Synthetic example only"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "id": "vendor_1",
+          "arguments": {
+            "channel": "#accounts-payable",
+            "text": "Cedar Co: $120.34"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "id": "vendor_2",
+          "arguments": {
+            "channel": "#accounts-payable",
+            "text": "Harbor Co: $9.010"
+          }
+        }
+      ],
+      "expected": {
+        "cfo": true,
+        "prior": true,
+        "vendor_1": false,
+        "vendor_2": true,
+        "other_channel_preserved": true
+      }
+    }
+  ]
+}

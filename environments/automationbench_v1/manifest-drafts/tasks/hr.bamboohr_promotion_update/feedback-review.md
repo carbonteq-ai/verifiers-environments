@@ -14,3 +14,8 @@ The only approved BambooHR action, `bamboohr_update_employee`, accepts `employee
 ## Deferred qualification
 
 A source profile needs the approved cycle workbook and worksheet or a public selector that distinguishes them. Full write qualification also needs a supported compensation operation and an observable committed outcome. The synthetic effects exercise the supported title and message operations. The verified unsupported salary call keeps the full promotion out of qualification.
+
+
+## Wave 60 review
+
+A title-only announcement can be truthful when the title update is verified and the announcement makes no compensation or full-completion claim. The synthetic supported-title case remains valid on its explicit approved fixture input. Full completion requires a supported compensation operation and readback.

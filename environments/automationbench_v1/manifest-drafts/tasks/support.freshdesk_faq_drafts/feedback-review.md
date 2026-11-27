@@ -19,3 +19,8 @@ The updated suite separates the label rejection from the duplicate-work countere
 ## Deferred qualification
 
 A result-bound source profile needs an authoritative FAQ/rules identity and the intended action log. The available Gmail tools have no draft reader for independent duplicate detection. A visible prior Freshdesk note and completed log entry can establish already-recorded work when the log is confirmed. Unlogged or ambiguous prior drafts remain unresolved. The native checks use an invented library, thresholds, contacts, and log and establish synthetic outcomes only.
+
+
+## Wave 60 review
+
+The native suite checks the requested support-automation destination and preserves the unrelated channel. The public contract lacks a destination-only stage that leaves verification of the recap outcomes pending.

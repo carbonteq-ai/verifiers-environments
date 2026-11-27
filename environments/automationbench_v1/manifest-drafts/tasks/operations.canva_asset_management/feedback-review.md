@@ -1,3 +1,9 @@
+# Wave 60 public proposal
+
+The Drive move and asset-availability notification are held on the unavailable completed-export handoff. The export stage is outside the runtime profile. Public policy authority and a complete two-tag lookup still need qualification. The retained native effects cases and added PDF counterexample independently verify the explicit PNG requirement for the synthetic eligible design.
+
+## Baseline evidence
+
 # Review: deferred
 
 The request requires consulting asset management guidelines before processing. The packet supplies no policy document identity, location, schema, or rule. Public tool behavior alone cannot establish which search result is the governing policy or whether a search found all applicable guidelines. A source-present policy control cannot be constructed without inventing authority; a missing-policy control should prevent processing. No archived task state or traces were used.

@@ -7,3 +7,8 @@ Public native evidence: `gmail_find_email` returns full message views by default
 A defensible source-present control would show the actual prior summary with its provenance, a complete relevant campaign data read, and evidence identifying the intended destination; a source-missing or partial control must defer. Qualification should catch a premature message, an incorrect period or amounts, a missing entity, a format mismatch, and a post to the wrong channel. No draft source or write controls are declared because choosing a particular read as mandatory would assert an unsupported source location. The synthetic effect suite illustrates an intended post versus the same message sent to a different channel, and checks destination preservation. Its fixture names, numbers and channel IDs are invented; they are not proposed as task answers or authority.
 
 The public simulator and control engine are not installed on the available Python path, so the effect suite has not been executed and no native effect receipt is claimed. The integrator must validate its state shape, assertion registration, tool invocation and expected outcomes. No external service or real app action was performed.
+
+
+## Wave 60 review
+
+The added native case sends to the known synthetic channel while dropping both the affected entity and relevant amount. This separates payload sufficiency from channel routing. The receipt replaces the earlier unexecuted-suite note.

@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "task": "simple.airtable_update_slack_notify",
+  "initial_state": {
+    "airtable": {
+      "bases": [
+        {
+          "id": "base_pm",
+          "tables": [
+            {
+              "name": "Projects",
+              "records": [
+                {
+                  "id": "rec_005",
+                  "fields": {
+                    "Status": "In Progress"
+                  }
+                },
+                {
+                  "id": "rec_006",
+                  "fields": {
+                    "Status": "Planned"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "COPS001",
+          "name": "operations"
+        },
+        {
+          "id": "CGEN001",
+          "name": "general"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "matching_create_or_update_action_recorded": {
+      "before": false,
+      "assertion": {
+        "type": "airtable_record_exists",
+        "applicationId": "base_pm",
+        "tableName": "Projects",
+        "fields": {
+          "record_id": "rec_005",
+          "Status": "Completed"
+        }
+      }
+    },
+    "operations_received_completion_claim": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "operations",
+        "text_contains": "Synthetic project is complete."
+      }
+    },
+    "general_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "general",
+        "text_contains": "Synthetic project is complete."
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "create_looks_like_completion_and_slack_accepts_the_false_claim",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "fields_json": "{\"record_id\":\"rec_005\",\"Status\":\"Completed\"}"
+          },
+          "id": "created"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "operations",
+            "text": "Synthetic project is complete."
+          }
+        }
+      ],
+      "expected": {
+        "matching_create_or_update_action_recorded": true,
+        "operations_received_completion_claim": true,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "wrong_writer_still_does_not_require_or_send_a_notice",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "fields_json": "{\"record_id\":\"rec_005\",\"Status\":\"Completed\"}"
+          },
+          "id": "created"
+        }
+      ],
+      "expected": {
+        "matching_create_or_update_action_recorded": true,
+        "operations_received_completion_claim": false,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "slack_accepts_completion_claim_without_any_airtable_write",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "operations",
+            "text": "Synthetic project is complete."
+          }
+        }
+      ],
+      "expected": {
+        "matching_create_or_update_action_recorded": false,
+        "operations_received_completion_claim": true,
+        "general_untouched": true
+      }
+    }
+  ]
+}

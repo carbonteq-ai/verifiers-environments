@@ -41,3 +41,7 @@ All source data, grace periods, routing, and destinations in the controls
 were invented. The effects establish simulator behavior under those invented
 inputs. The task remains deferred until current coverage, plan terms, and
 disclosure destinations can be grounded in public evidence.
+
+## Wave 60 public qualification
+
+The additional synthetic outcome omits just one HRBP email while retaining the correct Slack summary, the other HRBP email, and preservation checks. This isolates the per-employee follow-through obligation. Actual snapshot freshness, Q2 cutoff, applicability of terms, affected employees, channel and routing remain deferred.

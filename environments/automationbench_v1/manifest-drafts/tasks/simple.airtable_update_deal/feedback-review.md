@@ -1,3 +1,9 @@
+# Wave 60 public proposal
+
+The structured stage qualifies the requested base and table. Native effects qualify the Name and Status as JSON values and the controlled instruction calls for those fields. The structurally equivalent serialization remains valid. The native action ledger records a create without an existing-row target, so whether rec_001 is won remains unresolved.
+
+## Baseline evidence
+
 # Airtable deal outcome feedback review
 
 **Disposition** Deferred for the existing deal. The request explicitly says to create a record with the supplied name and status, and it describes that creation as marking the existing deal `rec_001` as won. The only available tool, `airtable_create_record`, can accept those two fields for a new create action. It provides no argument to target `rec_001` and no lookup or update for that existing deal.

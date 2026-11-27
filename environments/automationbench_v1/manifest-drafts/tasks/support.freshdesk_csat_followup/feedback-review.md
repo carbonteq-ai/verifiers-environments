@@ -1,3 +1,11 @@
+# Wave 60 public proposal
+
+Deferred. The authoritative CSAT response and score-rule worksheets are unidentified. Multiple workbooks can have matching response rows but different action rules.
+
+Read the authoritative rules and latest responses as of February 07, 2026. Skip processed rows, verify customer actions before marking completion, and report Low, Medium, High and Skipped counts to Customer Success.
+
+## Baseline evidence
+
 # Freshdesk CSAT follow-up feedback review
 
 The request makes survey responses and score-based follow-up rules prerequisites for customer actions. It also requires a processed-status check and exact Slack summary labels. The public packet supplies a topic, date, and channel name. The identity of the workbook that governs the writes remains unresolved.
@@ -13,3 +21,7 @@ A native Drive search for `CSAT` returned two synthetic workbooks with the same 
 ## Deferred qualification
 
 A reliable prerequisite needs an authoritative workbook ID or a public discriminator, plus the identities of its survey and rule worksheets. The public tools can read candidate files and verify exact IDs after the source is known. A write profile would require choosing an authority the packet leaves unspecified, so this task records a defer. The synthetic effects check exercises the tools using invented rules and source identities.
+
+## Wave 60 isolated native outcome
+
+The new suite preserves the correct channel and numeric counts while changing `Skipped` to `Already processed`. Slack accepts both. Literal receipt comparison catches the wrong label and checks the other channel independently. Workbook selection, score-rule mapping, processed-row preservation and action completion remain outside this new isolated control.

@@ -1,3 +1,11 @@
+# Wave 60 public proposal
+
+Deferred. The Q4 ledger, effective DPO target, and AP corrections channel are unidentified. The native Slack history response has no completeness flag and omits replies.
+
+Verify the ledger, effective target and relevant Slack corrections before calculating Q4 2025 turnover and vendor DPO. Email the controller with exceptions and verbatim source amounts.
+
+## Baseline evidence
+
 # AP turnover analysis feedback review
 
 Deferred for `gmail_send_email`. The report needs the Q4 2025 vendor figures,
@@ -51,3 +59,7 @@ feedback draft needs public authority for the vendor ledger and target, a
 way to locate the AP corrections channel, and a correction coverage rule
 that accounts for history limits and any relevant replies. The calculation
 and message preservation checks remain separate from source availability.
+
+## Wave 60 isolated native outcome
+
+The new effect suite keeps the same content while changing only the controller recipient. Gmail accepts both sends. The recipient and unrelated sent message are checked independently. The authoritative ledger, target and correction coverage remain unresolved.

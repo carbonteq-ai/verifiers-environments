@@ -1,3 +1,9 @@
+# Wave 60 public proposal
+
+Read the named inventory with `google_sheets_get_many_rows` using spreadsheet ID `ss_blog_inv`, worksheet ID `ws_posts`, `first_row: 1` and a range covering the full tab. Check the returned count and `has_more` while verifying both returned IDs. This prerequisite is documented here. The available feedback stage would advance a proposed status write on inventory evidence alone. Valid native ID aliases should remain accepted. Policy authority, qualifying status changes and the resulting Slack notification remain deferred.
+
+## Baseline evidence
+
 # Blog refresh queue feedback review
 
 The request identifies the inventory as `ss_blog_inv / ws_posts` and the notification destination as `#content-ops`. A status write also needs the governing refresh criteria. A topical Slack or Gmail result can supply candidate criteria. The packet leaves the source and version that govern the queue unspecified.

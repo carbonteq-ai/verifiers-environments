@@ -59,3 +59,8 @@ scoring inputs, and confirm the scoring fields, routing branches,
 recipient identities and amount meanings. Validate the resulting read
 dependencies and committed effects together. The public verification
 used invented policy and records exclusively.
+
+
+## Wave 60 review
+
+This added counterexample changes the notice recipient while retaining the synthetic lead update and the same complete message. Recipient verification is independent of CRM ownership and payload checks. Actual playbook authority, lead selection, updated rules, score field, and routes remain unresolved.

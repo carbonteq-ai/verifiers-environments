@@ -45,3 +45,8 @@ identities. Those are the evidence needed before a typed source prerequisite
 can distinguish a ready write from a premature one. Committed changes,
 preservation, notification order, and the report total remain separate outcome
 checks.
+
+
+## Wave 60 review
+
+The added synthetic pair holds the CFO report constant and varies only the representative notice amount. The accepted rounded notice violates verbatim preservation even with the right report total. No receivable row is assumed or mutated by this fixture.

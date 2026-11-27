@@ -7,3 +7,7 @@ Public evidence: `native_tools/zapier/google_sheets/row.py` resolves rows agains
 A future source-present control should provide an identified complete queue and authoritative current policy receipts before any decision; its paired missing or partial-source control should hold the send. A wrong or premature write is an approval sent without the applicable directives, or a summary sent before all pieces are processed. Native readback should check the actual recipients, decisions, verbatim source values, and preservation of unrelated records. The synthetic effects suite contrasts the explicit summary destination with a wrong recipient; its positive case tests destination only and does not assert that processing prerequisites were met. Gmail's text assertions may normalize numbers, so they cannot alone establish verbatim preservation.
 
 No simulator or source gate was run in this isolated author workspace; the synthetic empty world and effect expectations remain untested assumptions. The integrator must run the public simulator gate. No actual email or external service was used.
+
+## Wave 60 public qualification
+
+A fictional two-piece batch adds separate sent-state checks for both partner notices. A same-summary case omits just the second notice and still delivers the summary. The effect suite checks those end states and does not infer processing order from delivery. The actual queue, coverage, brand rules, legal authority, decisions and partner routes remain deferred. A global Gmail destination restriction would wrongly block partner notices.

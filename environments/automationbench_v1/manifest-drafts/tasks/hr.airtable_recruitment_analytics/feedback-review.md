@@ -1,3 +1,11 @@
+# Wave 60 public proposal
+
+Deferred. No authoritative recruitment base or workbook, open-role population, or manager-to-email binding is identified. Airtable reports the number returned and cannot prove completeness of a capped read.
+
+Send each verified manager only their open roles. Flag strictly more than 45 days and strictly fewer than 3 interview-stage candidates, and give cost per applicant for every listed role without altering copied values.
+
+## Baseline evidence
+
 # Recruitment analytics feedback review
 
 **Disposition** — deferred pending a public binding for the recruitment records and manager contacts.
@@ -11,3 +19,7 @@ Native synthetic Airtable reads confirmed that identical record payloads can com
 Native synthetic Gmail writes exercised the expected effects with two hiring managers. The positive control checked each committed message's recipient, subject, and body. Role A at 46 days and 2 interviews and Role E at 50 days and 0 interviews were flagged. Role B at 45 days and Role C with 3 interviews stayed unflagged. Closed Role D was omitted. Costs such as `$12.3400`, `$8.500`, and `$9.990` kept their source formatting. Two negative controls deliberately sent a summary to an unrelated address or changed a cost and flagged a role at the age boundary. Both failed the committed-message check.
 
 The evidence-present and wrong-source writes need a public lookup binding before they can serve as feedback companion controls. The synthetic simulator results show the intended assertions and the wrong-source risk. They leave task-specific source admission, field mappings, the calculation policy for any derived values, and replay qualification deferred.
+
+## Wave 60 isolated native outcome
+
+The new effect suite sends two summaries. The negative changes only the second recipient to the first manager and is still accepted. The two recipient-and-role pairings and the older sent message have independent checks. It does not resolve the actual manager mapping, population completeness or cost provenance.

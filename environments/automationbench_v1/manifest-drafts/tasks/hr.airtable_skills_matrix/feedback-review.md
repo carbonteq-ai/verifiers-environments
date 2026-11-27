@@ -1,3 +1,11 @@
+# Wave 60 public proposal
+
+Deferred. The completion workbook and certification table, time window and employee-skill join are unidentified. A single Airtable find hit cannot prove a unique match.
+
+Cross-reference Sheets and Airtable. Update certification status only for an employee and skill with a verified, recent successful completion. Preserve all unrelated entries and fields.
+
+## Baseline evidence
+
 # Airtable skills matrix feedback review
 
 **Disposition** Deferred. The public packet calls for updating each employee's certification for recently and successfully completed training. It supplies no workbook or worksheet identity, Airtable base or table, outcome field, definition of recent, or employee-and-training join key.
@@ -15,3 +23,7 @@ The source-present control read four completion rows, selected the one successfu
 The wrong-target control submitted an unknown record ID and confirmed that the Airtable tool returned success while the base remained unchanged. A native lookup for the employee with a conflicting training filter in `searchCriteria` returned the first employee hit, demonstrating that the filter did not narrow that lookup. The synthetic check verified the feedback validator's tool-role rejection independently.
 
 The scratch script `/tmp/automationbench-feedback-audit.UnWWCn/hr.airtable_skills_matrix-native-check.py` reproduces these checks with the pinned environment Python and the environment's `src` on `PYTHONPATH`. The script invents a composite key and time window for its synthetic records. Neither value establishes task policy.
+
+## Wave 60 isolated native outcome
+
+The new suite performs a native Airtable lookup after each accepted update. It verifies the certification on the successful synthetic training and preservation of a failed training as separate readbacks. This does not supply the actual join, time window or source authority.
