@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import urllib.parse
+from collections.abc import Mapping
 from typing import Any, Dict
 
 from automationbench.rubric.registry import AssertionRegistry, negative_assertion
@@ -235,20 +236,20 @@ def airtable_record_exists(world: WorldState, assertion: dict) -> bool:
             recorded = params.get("tableName", "")
             if urllib.parse.unquote(str(recorded)) != table_name and recorded != table_name:
                 continue
-        # Check fields match only if fields were recorded by the tool
+        if not fields:
+            return True
         record_fields = params.get("fields")
-        if fields and record_fields:
-            # Only verify fields if the tool recorded them
-            match = True
-            for key, value in fields.items():
-                actual = record_fields.get(key)
-                # Allow flexible type comparison (string "3" matches int 3)
-                if actual != value and str(actual) != str(value):
-                    match = False
-                    break
-            if not match:
-                continue
-        return True
+        if not isinstance(record_fields, Mapping):
+            continue
+        for key, expected in fields.items():
+            if key not in record_fields:
+                break
+            actual = record_fields[key]
+            # Allow flexible type comparison (string "3" matches int 3).
+            if actual != expected and str(actual) != str(expected):
+                break
+        else:
+            return True
 
     return False
 

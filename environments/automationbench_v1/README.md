@@ -97,6 +97,12 @@ AutomationBench fork commit `74bc7e6a61d106a2a4e8d6f37f633ce5fa6119bf`
 rejects attempts to set the Gmail `SENT` label during draft creation. The
 local candidate includes the matching native tool file.
 
+AutomationBench fork commit `b2ccd2d987f8a3675df60d49a7705dd5f48c6b34`
+requires Airtable write receipts to contain all fields requested by a
+field-specific assertion. The local candidate includes the matching native
+assertion file. This changes future scoring only when evidence lacked a
+requested field. Original capture and score records retain their revision.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;
