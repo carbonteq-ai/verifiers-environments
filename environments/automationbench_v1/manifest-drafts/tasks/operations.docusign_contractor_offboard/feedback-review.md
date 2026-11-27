@@ -47,3 +47,5 @@ The second 50-update audit shortened the stage wording after inspecting the exac
 The explicit send now verifies the earlier HR and Legal CC calls on the unique envelope. Each prior call carries the address and each linked successful native response returns the same envelope ID. Missing acknowledgments leave the send deferred. Uncertain attempts need inspection before retry.
 
 The native simulator accepts a send with Legal missing and accepts a later Legal addition. The late addition can make the final envelope equal to the correctly ordered case. Independent before-send readback confirms which recipients were already copied. The create-stage draft-status instruction and signer selection remain separate checks.
+
+The template create call now requires the explicit `status="created"` argument. Both an omitted status and an explicit `status="sent"` would immediately send the envelope before CCs are attached. Native cases contrast those effects with draft creation followed by acknowledged CC additions and the explicit send. Signer eligibility requires separate source qualification.

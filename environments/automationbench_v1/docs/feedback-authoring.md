@@ -187,6 +187,18 @@ A source can remain `observed` from an earlier valid read while its binding
 is `unavailable` after a newer incomplete result. The later write uses the
 binding outcome for current target readiness.
 
+Use `fixed_arguments` when the public request requires an exact write
+value. The model must supply the value explicitly, even when the native
+tool has a default. For example, `status: "created"` creates a draft
+DocuSign envelope for work that must happen before sending. Both fixed
+and source-backed arguments use the same public binding controls.
+Include fixed values in `expected_bound_arguments` even when a source
+binding is unresolved. Fixed values must not overlap another binding or handoff.
+
+Build synthetic initial states from the native world schema. A tool
+argument or display field can differ from its stored field name. For example,
+stored Salesforce accounts need `account_name`; search results display `Name`.
+
 Use `after_receipts` on a later write stage when the request requires an
 earlier write on that same record. Each requirement names an `id`,
 `from_tool`, `from_argument` for the earlier target, `argument` for the

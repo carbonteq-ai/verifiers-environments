@@ -245,6 +245,7 @@ class Write(StrictModel):
     after_actions: Annotated[tuple[ActionPrerequisite, ...], Field(max_length=4)] = ()
     binding: WriteBinding | None = None
     after_receipts: Annotated[tuple[ReceiptPrerequisite, ...], Field(max_length=8)] = ()
+    fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -266,6 +267,8 @@ class Write(StrictModel):
             data.pop("binding", None)
         if not self.after_receipts:
             data.pop("after_receipts", None)
+        if not self.fixed_arguments:
+            data.pop("fixed_arguments", None)
         return data
 
     @model_validator(mode="after")
@@ -285,6 +288,11 @@ class Write(StrictModel):
             handoff.argument for handoff in self.handoffs
         }:
             raise ValueError("a write argument cannot use both a binding and a handoff")
+        dynamic_arguments = {handoff.argument for handoff in self.handoffs}
+        if self.binding:
+            dynamic_arguments.update(self.binding.arguments)
+        if self.fixed_arguments.keys() & dynamic_arguments:
+            raise ValueError("a fixed write argument cannot also be a binding or handoff")
         if len({requirement.action for requirement in self.after_actions}) != len(
             self.after_actions
         ):
@@ -593,12 +601,20 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     for step in contract.writes:
         for tool in step.tools:
             action = validate(tool, write_kinds)
-            if step.handoffs or step.after_actions or step.binding or step.after_receipts:
+            if (
+                step.handoffs
+                or step.after_actions
+                or step.binding
+                or step.after_receipts
+                or step.fixed_arguments
+            ):
                 parameters = inspect.signature(action).parameters.keys() - {"world"}
                 if any(handoff.argument not in parameters for handoff in step.handoffs):
                     raise ValueError(f"{tool} declares an unknown handoff argument")
                 if step.binding and not step.binding.arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown binding argument")
+                if not step.fixed_arguments.keys() <= parameters:
+                    raise ValueError(f"{tool} declares an unknown fixed write argument")
                 if any(receipt.argument not in parameters for receipt in step.after_receipts):
                     raise ValueError(f"{tool} declares an unknown receipt target argument")
                 if any(

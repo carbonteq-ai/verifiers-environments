@@ -24,3 +24,9 @@ a missing channel argument, duplicate candidates, and stale or incomplete
 lookups. The native simulator contrasts the final Twitter and LinkedIn posts,
 including preservation of an existing post. Schedule and copy remain
 independent write checks.
+
+The schedule writer now also requires `method="schedule"`. The native tool
+accepts both `share_now` and an omitted method that defaults to `queue`, with no
+scheduled due time in either case. Independent simulator readback verified
+the requested fixture timestamp after the exact method correction. The mode
+check leaves the scheduled time and post content to their own qualification.
