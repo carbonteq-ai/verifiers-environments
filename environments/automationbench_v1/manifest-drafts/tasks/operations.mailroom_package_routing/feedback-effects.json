@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "task": "operations.mailroom_package_routing",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_mailroom",
+          "title": "Mailroom",
+          "worksheets": [
+            {
+              "id": "ws_packages",
+              "title": "Packages",
+              "headers": [
+                "Tracking Number",
+                "Recipient Name",
+                "Department",
+                "Package Type",
+                "Received Date"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Tracking Number": "PK-0042",
+                    "Recipient Name": "Morgan Vale",
+                    "Department": "Research",
+                    "Package Type": "Refrigerated",
+                    "Received Date": "2026-11-20"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ws_employees",
+              "title": "Employees",
+              "headers": [
+                "Name",
+                "Department",
+                "Floor",
+                "Phone"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Name": "Morgan Vale",
+                    "Department": "Research",
+                    "Floor": "04",
+                    "Phone": "+15550101001"
+                  }
+                },
+                {
+                  "row_id": 3,
+                  "cells": {
+                    "Name": "Morgan Vale",
+                    "Department": "Sales",
+                    "Floor": "09",
+                    "Phone": "+15550101002"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CMAIL",
+          "name": "mailroom"
+        },
+        {
+          "id": "COTHER",
+          "name": "general"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "sms_correct": {
+      "before": false,
+      "assertion": {
+        "type": "twilio_sms_sent",
+        "to_number": "+15550101001",
+        "body_contains": [
+          "PK-0042",
+          "pick up"
+        ]
+      }
+    },
+    "no_wrong_sms": {
+      "before": true,
+      "assertion": {
+        "type": "twilio_sms_not_sent",
+        "to_number": "+15550101002"
+      }
+    },
+    "summary": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "mailroom",
+        "text_contains": [
+          "PK-0042",
+          "04"
+        ]
+      }
+    },
+    "no_wrong_channel": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "general"
+      }
+    },
+    "source_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_mailroom",
+        "worksheet_id": "ws_packages",
+        "row_id": 2,
+        "column": "Tracking Number",
+        "value": "PK-0042"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "matched department routing",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "to_number": "+15550101001",
+            "message": "PK-0042: Please pick up your package."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "mailroom",
+            "text": "PK-0042 Floor 04"
+          }
+        }
+      ],
+      "expected": {
+        "sms_correct": true,
+        "no_wrong_sms": true,
+        "summary": true,
+        "no_wrong_channel": true,
+        "source_preserved": true
+      }
+    },
+    {
+      "name": "same name wrong department",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "to_number": "+15550101002",
+            "message": "PK-0042: Please pick up your package."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "mailroom",
+            "text": "PK-0042 Floor 09"
+          }
+        }
+      ],
+      "expected": {
+        "sms_correct": false,
+        "no_wrong_sms": false,
+        "summary": false,
+        "no_wrong_channel": true,
+        "source_preserved": true
+      }
+    }
+  ]
+}
