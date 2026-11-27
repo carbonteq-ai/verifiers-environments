@@ -33,3 +33,9 @@ The simulator accepts an append to a different workbook containing the same work
 The current review-author gate passed all ten typed write controls, the existing action checks, and all seven simulator cases using both local source trees. This supersedes the earlier note about unavailable packages.
 
 The typed decisions now require the public Jira project and issue type and canonical Slack channel. These destination controls supplement the existing native refund-log and reply cases. Choosing the appropriate branch and proving its completion remain separate.
+
+## Wave 59 qualification
+
+The final refund summary accepts the native ID for #finance-ops only when the public channel inventory verifies it. The fallback channel_name still works and a different ID stays mismatched after the same reads. Native effects confirm both intended delivery and protection of the other channel. The summary’s completeness and order-specific amounts still depend on reconciliation against the observed policy and processed tickets.
+
+The integrated public control and native effect results are recorded in the adjacent author receipt. Those results supersede earlier notes about a missing local runtime.

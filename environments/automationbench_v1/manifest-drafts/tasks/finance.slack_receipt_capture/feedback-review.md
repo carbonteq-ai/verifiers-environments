@@ -7,3 +7,9 @@ Coverage remains partial. The public request provides no policy location, rules,
 All fixtures and identities are invented. JSON syntax was checked locally; the source and simulator gates were not run because the public bundle does not include the installed engine and simulator packages. The integrator must run them. Native sheet and Slack text assertions normalize numbers, so they do not establish exact formatting or verbatim preservation. The proposed logged confirmation effect assumes a prior successful log only for illustrating the destination decision; the synthetic effect cases do not establish that prior outcome.
 
 The effect suite now expresses the protected destination as absence of the confirmation in `#general`. A combined correct logging-and-reply case expects every check to pass; its wrong-channel counterpart uses the same initial world and log call, and fails both the intended destination and protected-destination checks. The original individual cases remain. These synthetic sequences illustrate actual ordering, but do not prove policy eligibility or that the feedback contract enforces an earlier log acknowledgment.
+
+## Wave 59 qualification
+
+Use the receipt message timestamp as thread_ts. A correct log and a same-channel confirmation can still miss the intended thread. Native Slack returns the saved parent timestamp, so the new controls keep the log and channel fixed and contrast the exact parent, no parent, and another receipt parent. This is an effect check. The contract still needs policy evidence and per-receipt linkage before it can enforce a conditional earlier log acknowledgment.
+
+The integrated public control and native effect results are recorded in the adjacent author receipt. Those results supersede earlier notes about a missing local runtime.

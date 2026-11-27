@@ -9,3 +9,9 @@ The synthetic native suite retains the original void-target contrast and separat
 The inbox receipt does not establish the actual envelope, template, signer, amount, CRM opportunity or recipient. The fixture identities and amounts are invented. The companion does not structurally bind these values, prove the required void-before-resend ordering, ensure CRM changes or confirmation follow successful writes, or verify message contents. An `after_receipts` rule needs a supported linkage or fixed target that is not present in the packet; a co-proposed void would not be an earlier acknowledgment. These remain material gaps, along with the unspecified standard procedure. The source projection assumes a plain-text body and a complete exact search. No action is declared without observed target authority.
 
 The public decision and simulator gates were not run here because their `abce` and simulator dependencies are not available in this workspace; the integrator must run them. In particular, occurrence semantics and native fixture parsing remain untested beyond the standalone expectation check. A status read after an uncertain attempt may establish the actual state, but the public proposal does not encode a recovery path that clears an uncertain occurrence.
+
+## Wave 59 qualification
+
+The amount and description can be correct even when a third field changes. Public controls allow either native ID argument and hold a proposed stage change. The native pair uses opportunity_id, holds both requested changes constant, and detects the accepted stage mutation. They also verify the other opportunity’s amount. The public request does not establish the actual opportunity or the standard procedure, and the CRM update remains ungated on earlier DocuSign acknowledgments.
+
+The integrated public control and native effect results are recorded in the adjacent author receipt. Those results supersede earlier notes about a missing local runtime.

@@ -15,3 +15,7 @@ The public control and simulator runners could not be run here: the available Py
 Revision: The tag stage now declares a CSV collection-preservation check against the latest complete conversation read. With the same invented source receipt, `existing, high-effort` is expected to match, while the accepted `high-effort` replacement is expected to report `drops_values`. The next correction is to include the observed `existing` tag in the replacement. This check does not establish whether the customer qualifies or authorize a particular new tag. The existing native effects independently check the new tag, the original tag, and the unrelated conversation; both cases start from the same synthetic world. The native implementation ignores an exact empty tags string, so the check marks that form as a no-op; JSON-array strings and native list aliases are not qualified here.
 
 The standalone expectation checker passed for both effect cases. It checks fixture expectations only; source-control evaluation and simulator execution remain for the integrator, so the declared preservation statuses and actual native effects remain unverified by those runners.
+
+## Wave 59
+
+The new native pair compares the requested summary with and without a synthetic Report_Reference, preserving earlier discussion and existing tags. The packet does not expose the configuration layout. The effect requires the fixture reference in the message but does not establish a machine-readable source-to-text binding.

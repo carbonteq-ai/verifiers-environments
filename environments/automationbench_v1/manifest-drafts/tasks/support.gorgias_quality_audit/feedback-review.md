@@ -7,3 +7,9 @@ The synthetic effect suite retains the correct log append, wrong worksheet, and 
 This remains partial. Spreadsheet inventory does not establish the criteria, thresholds, expectations, log worksheet, coaching method, agent contact details, or full scorecard. The fixed spreadsheet check cannot verify worksheet choice or row contents; their correctness still depends on inspecting the actual spreadsheet and interpreting its criteria. The Slack destination and full scorecard, coaching recipients and content, and the meaning of ticket attribution remain outside structured checks. Native name or ID aliases for the same spreadsheet may be valid, but this conservative fixed argument asks for the public ID. No public trace establishes actual scores or recipients. The request does not establish an ordering between logging, coaching, and publication, so no write acknowledgment ordering is asserted.
 
 The JSON files were checked for syntax and the native tool and assertion source reviewed. The public controls and simulator were not run: the `abce` module is unavailable in this workspace. The integrator must independently run both gates; expected binding behavior and native fixture execution remain untested assumptions. No external service or real app action was used.
+
+## Wave 59 qualification
+
+Post the scorecard only to #quality-assurance. Slack accepts a name, the matching ID returned by a channel inventory, or the fallback channel_name. Controls keep ticket and workbook evidence fixed as they change the route. Native cases confirm receipt in the intended channel and lack of a copy in the unrelated channel. The criteria, coaching rules, destination log tab, and scorecard completeness still require task evidence.
+
+The integrated public control and native effect results are recorded in the adjacent author receipt. Those results supersede earlier notes about a missing local runtime.

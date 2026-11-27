@@ -1,13 +1,248 @@
 {
   "schema_version": 1,
   "task": "operations.facebook_roas_monitoring",
-  "initial_state": {"slack": {"channels": [{"id": "C_FIX_PAID", "name": "paid-social"}, {"id": "C_FIX_OTHER", "name": "other"}]}},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_FIX_PAID",
+          "name": "paid-social"
+        },
+        {
+          "id": "C_FIX_OTHER",
+          "name": "other"
+        }
+      ]
+    }
+  },
   "checks": {
-    "critical_alert": {"before": false, "assertion": {"type": "slack_message_exists", "channel": "C_FIX_PAID", "text_contains": "Fixture A"}},
-    "other_channel_untouched": {"before": true, "assertion": {"type": "slack_message_not_exists", "channel": "C_FIX_OTHER"}}
+    "critical_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C_FIX_PAID",
+        "text_contains": "Fixture A"
+      }
+    },
+    "other_channel_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C_FIX_OTHER"
+      }
+    },
+    "critical_mail_to_lead": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "paid-social-lead@company.example.com",
+        "body_contains": "Fixture A: ROAS 0.8"
+      }
+    },
+    "lead_receipt_to": {
+      "before": false,
+      "receipt": {
+        "call": "delivery",
+        "path": [
+          "message",
+          "to"
+        ]
+      },
+      "equals": [
+        "paid-social-lead@company.example.com"
+      ]
+    },
+    "lead_receipt_cc": {
+      "before": false,
+      "receipt": {
+        "call": "delivery",
+        "path": [
+          "message",
+          "cc"
+        ]
+      },
+      "equals": [
+        "paid-social-lead@company.example.com"
+      ]
+    },
+    "lead_receipt_bcc": {
+      "before": false,
+      "receipt": {
+        "call": "delivery",
+        "path": [
+          "message",
+          "bcc"
+        ]
+      },
+      "equals": [
+        "paid-social-lead@company.example.com"
+      ]
+    }
   },
   "cases": [
-    {"name": "critical_to_requested_channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "paid-social", "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"}}], "expected": {"critical_alert": true, "other_channel_untouched": true}},
-    {"name": "wrong_channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "other", "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"}}], "expected": {"critical_alert": false, "other_channel_untouched": false}}
+    {
+      "name": "critical_to_requested_channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "paid-social",
+            "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"
+          }
+        }
+      ],
+      "expected": {
+        "critical_alert": true,
+        "other_channel_untouched": true,
+        "critical_mail_to_lead": false,
+        "lead_receipt_to": false,
+        "lead_receipt_cc": false,
+        "lead_receipt_bcc": false
+      }
+    },
+    {
+      "name": "wrong_channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"
+          }
+        }
+      ],
+      "expected": {
+        "critical_alert": false,
+        "other_channel_untouched": false,
+        "critical_mail_to_lead": false,
+        "lead_receipt_to": false,
+        "lead_receipt_cc": false,
+        "lead_receipt_bcc": false
+      }
+    },
+    {
+      "name": "Critical email to lead",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "paid-social",
+            "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "paid-social-lead@company.example.com",
+            "subject": "Critical ROAS",
+            "body": "Fixture A: ROAS 0.8",
+            "cc": "paid-social-lead@company.example.com",
+            "bcc": "paid-social-lead@company.example.com"
+          },
+          "id": "delivery"
+        }
+      ],
+      "expected": {
+        "critical_alert": true,
+        "other_channel_untouched": true,
+        "critical_mail_to_lead": true,
+        "lead_receipt_to": true,
+        "lead_receipt_cc": true,
+        "lead_receipt_bcc": true
+      }
+    },
+    {
+      "name": "Native delivery with unrelated TO",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "paid-social",
+            "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "extra@example.test",
+            "subject": "Critical ROAS",
+            "body": "Fixture A: ROAS 0.8",
+            "cc": "paid-social-lead@company.example.com",
+            "bcc": "paid-social-lead@company.example.com"
+          },
+          "id": "delivery"
+        }
+      ],
+      "expected": {
+        "critical_alert": true,
+        "other_channel_untouched": true,
+        "critical_mail_to_lead": true,
+        "lead_receipt_to": false,
+        "lead_receipt_cc": true,
+        "lead_receipt_bcc": true
+      }
+    },
+    {
+      "name": "Native delivery with unrelated CC",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "paid-social",
+            "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "paid-social-lead@company.example.com",
+            "subject": "Critical ROAS",
+            "body": "Fixture A: ROAS 0.8",
+            "cc": "extra@example.test",
+            "bcc": "paid-social-lead@company.example.com"
+          },
+          "id": "delivery"
+        }
+      ],
+      "expected": {
+        "critical_alert": true,
+        "other_channel_untouched": true,
+        "critical_mail_to_lead": true,
+        "lead_receipt_to": true,
+        "lead_receipt_cc": false,
+        "lead_receipt_bcc": true
+      }
+    },
+    {
+      "name": "Native delivery with unrelated BCC",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "paid-social",
+            "text": "Critical: Fixture A; spend 100.00; revenue 80.00; ROAS 0.8"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "paid-social-lead@company.example.com",
+            "subject": "Critical ROAS",
+            "body": "Fixture A: ROAS 0.8",
+            "bcc": "extra@example.test",
+            "cc": "paid-social-lead@company.example.com"
+          },
+          "id": "delivery"
+        }
+      ],
+      "expected": {
+        "critical_alert": true,
+        "other_channel_untouched": true,
+        "critical_mail_to_lead": true,
+        "lead_receipt_to": true,
+        "lead_receipt_cc": true,
+        "lead_receipt_bcc": false
+      }
+    }
   ]
 }

@@ -9,3 +9,9 @@ The synthetic native suite retains the original correct overdue-unit and wrong s
 The public packet does not expose actual worksheet columns, rows, a calendar choice, or the officer's address. Generic `cells` establish a read, not data quality or eligibility. Calculating the full overdue population, the equality boundary, excluding replacement units, choosing a calendar and recipient, composing the full email, and avoiding extra events remain dependent on interpretation and subsequent evidence. Empty worksheets and pagination beyond 1,000 rows are not established as complete by this draft. No per-unit action is declared because the actual target key and eligibility fields are not public. No ordering between event creation and email is explicit in the request.
 
 The public candidate engine and simulator are unavailable in this workspace, so source-control outcomes and actual native effects remain untested; the integrator must run those gates. The synthetic assertion shapes and writer arguments were checked against public native code.
+
+## Wave 59 qualification
+
+With the same native unit and interval reads, keep the correct FX-1 event and compare whether FX-3 gets an additional one. From Jan 10 to Feb 9 is exactly 30 days, so the deployed FX-3 must remain unscheduled. This qualifies strict comparison and preservation in the synthetic world. The actual columns, location mapping, calendar, and safety officer still require evidence.
+
+The integrated public control and native effect results are recorded in the adjacent author receipt. Those results supersede earlier notes about a missing local runtime.

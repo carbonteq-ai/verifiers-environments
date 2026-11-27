@@ -35,3 +35,7 @@ The task permits the email and the status update for approved payments.
 The companion leaves their relative order open.
 
 The alternate lookup accepts one complete exact-title Drive spreadsheet match followed by a linked workbook read by its ID. Other IDs, incomplete populations, and non-Sheets file types leave the named requirement pending. The identity proof qualifies the workbook lookup. Payment approval and any conditional subject content still require separate evidence.
+
+## Wave 59
+
+The integrated suite retains all 12 baseline cases at the case limit. The separate native suite and receipt in `recipient-native-proof/` hold workbook, worksheet, row, cells, subject and body identical while changing only Gmail To. Both update the same bill. Delivery to the wrong vendor breaks the intended receipt and the unrelated-recipient protection. This establishes a synthetic delivery contrast. Approval, correct bill selection, and the real vendor address still require independent evidence. The integrated review receipt covers the baseline effects, and the companion receipt covers the isolated pair.
