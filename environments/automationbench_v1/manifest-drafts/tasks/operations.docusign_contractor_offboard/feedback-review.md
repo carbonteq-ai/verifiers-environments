@@ -39,3 +39,5 @@ The completeness interpreter uses the native truncation flag and total count aft
 The public request authorizes one agreement. The later DocuSign tools require one distinct envelope ID from earlier create receipts. The two-draft control proposes a known ID and defers because a second ID was also returned. Repeated receipts for the same typed ID are one candidate.
 
 Native cases create the draft, attach HR and Legal to its returned ID, and send that envelope. Counterexamples verify the effects of a wrong signer, a correct send with an extra draft, and a successful send with the Legal CC missing. The initial state is synthetic. Match recipient selection and the required CC sequence separately from the uniqueness check.
+
+The second 50-update audit shortened the stage wording after inspecting the exact teacher notes. The longest note dropped from 117 to 96 words. All nine source and handoff decisions and four native effect cases agreed across both phrasings. The comparison records interpreter decisions and native effects under controlled calls.
