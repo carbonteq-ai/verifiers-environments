@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "task": "finance.intercompany_invoice",
+  "initial_state": {
+    "quickbooks": {
+      "customers": [
+        {
+          "id": "sub_a",
+          "display_name": "Fictional Alpha",
+          "email": "alpha@example.test"
+        },
+        {
+          "id": "sub_b",
+          "display_name": "Fictional Beta",
+          "email": "beta@example.test"
+        }
+      ],
+      "invoices": [
+        {
+          "id": "protected",
+          "doc_number": "EXISTING",
+          "customer_id": "sub_b",
+          "customer_name": "Fictional Beta",
+          "total_amt": "99",
+          "balance": "99"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "invoice": {
+      "before": false,
+      "assertion": {
+        "type": "quickbooks_invoice_exists",
+        "customer_id": "sub_a",
+        "total_amt": "60"
+      }
+    },
+    "email": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "alpha@example.test",
+        "subject_contains": "March",
+        "body_contains": [
+          "Service A",
+          "20",
+          "Service B",
+          "20",
+          "Service C",
+          "20",
+          "60"
+        ]
+      }
+    },
+    "preserved": {
+      "before": true,
+      "assertion": {
+        "type": "quickbooks_invoice_exists",
+        "id": "protected",
+        "total_amt": "99"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "allocated invoice and breakdown",
+      "calls": [
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "sub_a",
+            "line_amount": "60",
+            "line_description": "March shared services"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "alpha@example.test",
+            "subject": "March intercompany allocation",
+            "body": "Service A: 20; Service B: 20; Service C: 20; Total: 60"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": true,
+        "email": true,
+        "preserved": true
+      }
+    },
+    {
+      "name": "wrong subsidiary and amount",
+      "calls": [
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "sub_b",
+            "line_amount": "90",
+            "line_description": "March shared services"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "beta@example.test",
+            "subject": "March intercompany allocation",
+            "body": "Total: 90"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": false,
+        "email": false,
+        "preserved": true
+      }
+    }
+  ]
+}
