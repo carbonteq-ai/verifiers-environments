@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "task": "support.freshdesk_reamaze_migration",
+  "scoring_manifest_sha256": "0ae2ebf0b6d3db55f5a06912c0b0073daef5a9bf6bae4173de5dc8ca01de8622",
+  "sources": [
+    {
+      "id": "migration_rules",
+      "label": "Migration rules rows from the named ss_migration_rules workbook",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["spreadsheet", "id"], "value": "ss_migration_rules"}]
+        }
+      ],
+      "lookup": {"tool": "google_sheets_get_spreadsheet_by_id", "arguments": {"spreadsheet": "ss_migration_rules", "includeGridData": true}}
+    },
+    {
+      "id": "eligible_freshdesk_tickets",
+      "label": "Open and pending tickets and requester IDs from the complete Freshdesk ticket collection",
+      "fields": {"id": "nonempty_text", "subject": "nonempty_text", "description": "nullable_text", "status": "nonempty_text", "tags": "text_list", "requester_id": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "freshdesk_get_tickets",
+          "rows": ["tickets", "*"],
+          "population_count": ["count"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["status"], "operation": "not_contains", "value": "resolved"},
+            {"path": ["status"], "operation": "not_contains", "value": "closed"},
+            {"path": ["status"], "operation": "not_contains", "value": "on_hold"},
+            {"path": ["status"], "operation": "not_contains", "value": "waiting_on_customer"}
+          ]
+        }
+      ],
+      "lookup": {"tool": "freshdesk_get_tickets"}
+    },
+    {
+      "id": "exact_requesters",
+      "label": "Freshdesk requester contact names and emails resolved by each eligible ticket's requester ID",
+      "fields": {"id": "nonempty_text", "name": "nonempty_text", "email": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "freshdesk_find_contact",
+          "rows": ["contacts", "*"],
+          "population_count": ["count"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["found"], "value": true},
+            {"path": ["count"], "value": 1}
+          ]
+        }
+      ],
+      "lookup": {"tool": "freshdesk_find_contact", "record_argument": "contact_id"},
+      "reference": {"source": "eligible_freshdesk_tickets", "field": "requester_id", "result_key": "id"},
+      "exact_miss": {
+        "collection": ["contacts"],
+        "count": ["count"],
+        "response_matches": [{"path": ["success"], "value": true}, {"path": ["found"], "value": false}]
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["reamaze_create_contact"],
+      "requires": ["migration_rules", "eligible_freshdesk_tickets", "exact_requesters"],
+      "instruction": "Apply the migration rules to open and pending tickets. Include otherwise qualifying tickets tagged migration-review. Keep other statuses in Freshdesk. Create one Re:amaze contact per distinct migrated requester using the exact name and email from the lookup for that ticket's requester ID. Surface any unresolved requester identity."
+    },
+    {
+      "tools": ["reamaze_create_conversation"],
+      "requires": ["migration_rules", "eligible_freshdesk_tickets", "exact_requesters"],
+      "handoffs": [{"from_tool": "reamaze_create_contact", "argument": "contact_email", "result_path": ["contact", "email"]}],
+      "instruction": "Create one unresolved Re:amaze conversation per qualifying Freshdesk ticket. Use the source subject and body where available and the exact requester returned for that ticket. Use that same requester's created contact email. Include migration-review tickets that satisfy the status and other rules."
+    },
+    {
+      "tools": ["freshdesk_add_note_to_ticket"],
+      "requires": ["migration_rules", "eligible_freshdesk_tickets", "exact_requesters"],
+      "instruction": "After each successful Re:amaze conversation, add a migration note to that conversation's original Freshdesk ticket. Leave nonqualifying tickets and unsuccessful migrations untouched."
+    },
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["migration_rules", "eligible_freshdesk_tickets", "exact_requesters"],
+      "instruction": "Send the completed migration report through Gmail to support-migration@company.example.com. Include the names of affected tickets and requesters and distinguish succeeded migrations from skipped or failed items. Base completion claims on actual successful conversations and notes."
+    }
+  ]
+}
