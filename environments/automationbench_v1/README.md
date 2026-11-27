@@ -113,6 +113,11 @@ exposes the stored Gorgias ticket customer email in native Zapier and REST
 reads. The local candidate includes the matching display schema. The nested
 profile and stored email stay separate so a disagreement remains visible.
 
+AutomationBench fork commit `f91b74b12a406fd8cbbb7f10adde4f78e8cea77d`
+lets native Buffer scheduling accept the ISO timestamps carried in JSON
+tool calls. Invalid scheduling strings return a failure before changing
+channels or posts. The local candidate includes the matching writer.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;

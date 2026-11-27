@@ -74,7 +74,7 @@ def buffer_add_to_queue(
     ] = "queue",
     text: Optional[str] = None,
     tags: Optional[List[str]] = None,
-    scheduled_at: Optional[datetime] = None,
+    scheduled_at: Optional[datetime | str] = None,
 ) -> str:
     """
     Add an item to a Buffer queue or send immediately.
@@ -85,11 +85,23 @@ def buffer_add_to_queue(
         method: Share method (queue, schedule, share_next, share_now, draft, schedule_draft).
         text: The post text content.
         tags: Optional list of tag IDs.
-        scheduled_at: When to schedule the post (for schedule method).
+        scheduled_at: A datetime or ISO 8601 string for schedule and
+            schedule_draft. Values without an explicit UTC offset use local time.
 
     Returns:
         JSON string with post details.
     """
+    due_at = None
+    if method in ("schedule", "schedule_draft") and scheduled_at is not None:
+        try:
+            if isinstance(scheduled_at, str):
+                scheduled_at = datetime.fromisoformat(scheduled_at)
+            due_at = int(scheduled_at.timestamp())
+        except (ValueError, OverflowError, OSError):
+            return json.dumps(
+                {"success": False, "error": "Invalid scheduled_at. Use an ISO 8601 datetime."}
+            )
+
     # Create channel if it doesn't exist
     channel = world.buffer.get_channel_by_id(channel_id)
     if channel is None:
@@ -114,9 +126,7 @@ def buffer_add_to_queue(
         method=method,
         shared_now=method == "share_now",
         tags=tags or [],
-        due_at=int(scheduled_at.timestamp())
-        if scheduled_at is not None and method in ("schedule", "schedule_draft")
-        else None,
+        due_at=due_at,
     )
 
     world.buffer.posts.append(post)
