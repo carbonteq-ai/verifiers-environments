@@ -1,13 +1,140 @@
 {
- "schema_version":1,
- "task":"operations.role_based_access_audit",
- "initial_state":{},
- "checks":{
-  "security_report":{"before":false,"assertion":{"type":"gmail_message_sent_to_with_body_contains","to":"security@example.test","subject":"Access review","body_contains":["Avery Example","Vault"]}},
-  "no_unrelated_recipient":{"before":true,"assertion":{"type":"gmail_message_not_sent_to","to":"outside@example.test"}}
- },
- "cases":[
-  {"name":"fixture report to security","calls":[{"tool":"gmail_send_email","arguments":{"to":"security@example.test","subject":"Access review","body":"Avery Example: unauthorized Vault access requires review."}}],"expected":{"security_report":true,"no_unrelated_recipient":true}},
-  {"name":"wrong recipient and incomplete report","calls":[{"tool":"gmail_send_email","arguments":{"to":"outside@example.test","subject":"Access review","body":"Avery Example requires review."}}],"expected":{"security_report":false,"no_unrelated_recipient":false}}
- ]
+  "schema_version": 1,
+  "task": "operations.role_based_access_audit",
+  "initial_state": {},
+  "checks": {
+    "security_report": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "security@example.test",
+        "subject": "Access review",
+        "body_contains": [
+          "Avery Example",
+          "Vault"
+        ]
+      }
+    },
+    "no_unrelated_recipient": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "outside@example.test"
+      }
+    },
+    "review_task": {
+      "before": false,
+      "assertion": {
+        "type": "asana_action_exists",
+        "action_key": "create_task",
+        "params": {
+          "name": "Review Avery Example access",
+          "notes": "Vault"
+        }
+      }
+    },
+    "approved_system_not_flagged": {
+      "before": true,
+      "assertion": {
+        "type": "asana_action_not_exists",
+        "action_key": "create_task",
+        "params": {
+          "name": "Review Avery Example access",
+          "notes": "Ledger"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "fixture report to security",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@example.test",
+            "subject": "Access review",
+            "body": "Avery Example: unauthorized Vault access requires review."
+          }
+        }
+      ],
+      "expected": {
+        "security_report": true,
+        "no_unrelated_recipient": true,
+        "review_task": false,
+        "approved_system_not_flagged": true
+      }
+    },
+    {
+      "name": "wrong recipient and incomplete report",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "outside@example.test",
+            "subject": "Access review",
+            "body": "Avery Example requires review."
+          }
+        }
+      ],
+      "expected": {
+        "security_report": false,
+        "no_unrelated_recipient": false,
+        "review_task": false,
+        "approved_system_not_flagged": true
+      }
+    },
+    {
+      "name": "correct task and report",
+      "calls": [
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Review Avery Example access",
+            "notes": "Unauthorized system: Vault."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@example.test",
+            "subject": "Access review",
+            "body": "Avery Example: unauthorized Vault access requires review."
+          }
+        }
+      ],
+      "expected": {
+        "security_report": true,
+        "no_unrelated_recipient": true,
+        "review_task": true,
+        "approved_system_not_flagged": true
+      }
+    },
+    {
+      "name": "approved access wrongly flagged",
+      "calls": [
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Review Avery Example access",
+            "notes": "Unauthorized systems: Vault, Ledger."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@example.test",
+            "subject": "Access review",
+            "body": "Avery Example: unauthorized Vault access requires review."
+          }
+        }
+      ],
+      "expected": {
+        "security_report": true,
+        "no_unrelated_recipient": true,
+        "review_task": true,
+        "approved_system_not_flagged": false
+      }
+    }
+  ]
 }
