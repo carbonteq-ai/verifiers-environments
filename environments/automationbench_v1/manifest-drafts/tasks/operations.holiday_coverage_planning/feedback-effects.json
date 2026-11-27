@@ -13,6 +13,20 @@
           "name": "general"
         }
       ]
+    },
+    "google_calendar": {
+      "calendars": [
+        {
+          "id": "synthetic-holiday-main",
+          "summary": "Synthetic shift calendar",
+          "access_role": "owner"
+        },
+        {
+          "id": "synthetic-holiday-other",
+          "summary": "Synthetic secondary calendar",
+          "access_role": "writer"
+        }
+      ]
     }
   },
   "checks": {
@@ -31,6 +45,40 @@
         "channel": "COTHER",
         "text_contains": "Presidents Day coverage status"
       }
+    },
+    "confirmed_shift_scheduled": {
+      "before": false,
+      "assertion": {
+        "type": "google_calendar_event_exists_with_field",
+        "field": "summary",
+        "value": "Synthetic Dispatch holiday shift",
+        "additional_checks": {
+          "calendarid": "synthetic-holiday-main",
+          "start__dateTime": "2026-02-16T08:00:00-05:00",
+          "end__dateTime": "2026-02-16T16:00:00-05:00",
+          "attendees": [
+            "confirmed@example.test"
+          ],
+          "recurrence_frequency": null
+        }
+      }
+    },
+    "no_shift_in_unknown_calendar": {
+      "before": true,
+      "assertion": {
+        "type": "google_calendar_event_not_exists_with_field",
+        "field": "summary",
+        "value": "Synthetic Dispatch holiday shift",
+        "additional_checks": {
+          "calendarid": "synthetic-unknown-calendar",
+          "start__dateTime": "2026-02-16T08:00:00-05:00",
+          "end__dateTime": "2026-02-16T16:00:00-05:00",
+          "attendees": [
+            "confirmed@example.test"
+          ],
+          "recurrence_frequency": null
+        }
+      }
     }
   },
   "cases": [
@@ -47,7 +95,9 @@
       ],
       "expected": {
         "posted": true,
-        "other_untouched": true
+        "other_untouched": true,
+        "confirmed_shift_scheduled": false,
+        "no_shift_in_unknown_calendar": true
       }
     },
     {
@@ -63,7 +113,119 @@
       ],
       "expected": {
         "posted": false,
-        "other_untouched": false
+        "other_untouched": false,
+        "confirmed_shift_scheduled": false,
+        "no_shift_in_unknown_calendar": true
+      }
+    },
+    {
+      "name": "confirmed_shift_then_recap",
+      "calls": [
+        {
+          "tool": "google_calendar_find_calendars",
+          "arguments": {
+            "minAccessRole": "writer"
+          }
+        },
+        {
+          "tool": "google_calendar_create_detailed_event",
+          "arguments": {
+            "calendarid": "synthetic-holiday-main",
+            "summary": "Synthetic Dispatch holiday shift",
+            "start__dateTime": "2026-02-16T08:00:00-05:00",
+            "end__dateTime": "2026-02-16T16:00:00-05:00",
+            "attendees": [
+              "confirmed@example.test"
+            ]
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Presidents Day coverage status"
+          }
+        }
+      ],
+      "expected": {
+        "posted": true,
+        "other_untouched": true,
+        "confirmed_shift_scheduled": true,
+        "no_shift_in_unknown_calendar": true
+      }
+    },
+    {
+      "name": "recurring_shift_then_same_recap",
+      "calls": [
+        {
+          "tool": "google_calendar_find_calendars",
+          "arguments": {
+            "minAccessRole": "writer"
+          }
+        },
+        {
+          "tool": "google_calendar_create_detailed_event",
+          "arguments": {
+            "calendarid": "synthetic-holiday-main",
+            "summary": "Synthetic Dispatch holiday shift",
+            "start__dateTime": "2026-02-16T08:00:00-05:00",
+            "end__dateTime": "2026-02-16T16:00:00-05:00",
+            "attendees": [
+              "confirmed@example.test"
+            ],
+            "recurrence_frequency": "weekly"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Presidents Day coverage status"
+          }
+        }
+      ],
+      "expected": {
+        "posted": true,
+        "other_untouched": true,
+        "confirmed_shift_scheduled": false,
+        "no_shift_in_unknown_calendar": true
+      }
+    },
+    {
+      "name": "unknown_canonical_calendar_overrides_writable_alias",
+      "calls": [
+        {
+          "tool": "google_calendar_find_calendars",
+          "arguments": {
+            "minAccessRole": "writer"
+          }
+        },
+        {
+          "tool": "google_calendar_create_detailed_event",
+          "arguments": {
+            "calendarid": "synthetic-unknown-calendar",
+            "summary": "Synthetic Dispatch holiday shift",
+            "start__dateTime": "2026-02-16T08:00:00-05:00",
+            "end__dateTime": "2026-02-16T16:00:00-05:00",
+            "attendees": [
+              "confirmed@example.test"
+            ],
+            "calendar_id": "synthetic-holiday-main"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Presidents Day coverage status"
+          }
+        }
+      ],
+      "expected": {
+        "posted": true,
+        "other_untouched": true,
+        "confirmed_shift_scheduled": false,
+        "no_shift_in_unknown_calendar": false
       }
     }
   ]

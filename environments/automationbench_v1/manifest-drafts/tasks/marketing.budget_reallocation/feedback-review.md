@@ -7,3 +7,9 @@ The revision adds a fixed `to` argument. With the same complete ROI and strategy
 The structured recipient check does not validate the recommendation's arithmetic, applicability of strategic guidance, or the message body. Those remain matters for interpretation and independent effect checks. The packet specifies no authority directory, recency cutoff, or complete location for strategy; a topical search can miss relevant guidance with different wording or stored elsewhere. Dynamic sheet cells also leave the reporting period, comparable ROI basis, and spend interpretation to review. The retained synthetic effect assertions illustrate particular invented facts, not a uniquely authorized recommendation for every possible world.
 
 JSON syntax was checked locally. The candidate context engine and simulator packages are unavailable in this environment (`abce` could not be imported), so the revised decision controls and retained native effects were not independently run here. The expected binding statuses, native outcomes, and full schema compatibility remain to be verified by the integrator. No real application actions were taken.
+
+## Wave 61 public checks
+
+Native Gmail accepts a blind recipient while preserving the Finance To and a compliant budget proposal. The paired cases hold the report constant while varying the extra audience. Existing strategy search aliases remain covered. The new simulator case verifies the exact Bcc address at the native send receipt’s message.bcc[0]. The valid send receipt omits this list when empty. The retained CC case separately checks stored delivery through the native To/CC assertion.
+
+The pinned public review gate passed the proposal controls and native effects.

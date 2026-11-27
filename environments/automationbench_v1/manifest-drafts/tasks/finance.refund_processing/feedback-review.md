@@ -7,3 +7,9 @@ Deferred. The user requires review of each pending request against the current r
 The synthetic effect cases illustrate a possible notification with the exact sample amount and a wrong-recipient send over the same invented world, preserving the original message. They do not establish that the sample is a pending or eligible case, authorize a notification, demonstrate a completed refund, or validate the real workflow. The native Gmail body assertion normalizes numbers, so it does not independently prove verbatim amount formatting; exact body comparison requires separate review. A source-present qualification would need an identified authoritative full case source and current policy, and a source-missing control must defer before a premature send or status update. Refund execution additionally requires an authorized native mutation and a receipt/readback capable of confirming it.
 
 The public bundle contains source code rather than an installed simulator environment in this workspace. The integrator must run the source and simulator gates; the effect suite is untested here. No real service or app action was used.
+
+## Wave 61 revision
+
+The permitted QuickBooks payment reader finds original payments by ID or by customer, including substring matches on customer names. Neither that response nor its empty result attests to a refund or proves that all pending cases have been reviewed. QuickBooks exposes no permitted refund mutation in this packet. Retain the defer and the baseline illustrative email tests. A positive notice fixture exercises email delivery only.
+
+The Wave 61 author checker accepted the defer record and passed all public synthetic native effects. Earlier validation notes describe the baseline author’s environment.

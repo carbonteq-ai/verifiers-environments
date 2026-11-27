@@ -7,3 +7,9 @@ Gmail now checks that each notice has a single To recipient and omits Cc and Bcc
 Native comparisons preserve the baseline checks and exercise the urgent priority cap, exact threshold boundary, unmatched source group, linked tier note text, scoped Gmail content, and complete recap. Accepted wrong calls demonstrate the effect of a third-party send, a cross-manager disclosure, and a post in the wrong channel. All records and addresses are synthetic.
 
 The source-group join, elapsed-hours test, worksheet hold semantics, computed priority and group, note wording, manager-to-ticket applicability, and reconciliation before the recap remain instruction checks. The simulator’s note assertion tests body content. The typed write check covers privacy.
+
+## Wave 61 public checks
+
+Freshdesk returns the committed status on the same update receipt used to authorize a note. A same-ticket update may still close the ticket. The note receipt guard now checks that the update preserved the open status, with separate same-ID open and closed prefixes.
+
+The pinned public review gate passed the proposal controls and native effects.

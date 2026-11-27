@@ -11,3 +11,9 @@ Public source and simulator gates were not run here: the integrator independentl
 The revision adds fixed checks for the exact requested recipient and subject. After the same complete synthetic email receipt, the correct proposal matches while a draft addressed to `boards@example.com` must produce a binding mismatch and a correction to `board@example.com`. The native writer parses and accepts that alternate address, so the effect suite separately checks the intended draft, the wrong-recipient draft, and that no message was sent. Existing source and body-content cases remain. The structured check does not verify the contents, risk assessment, source selection, or reporting format; those still require the unresolved evidence and interpretation described above. The simulator and decision-engine gates remain untested in this workspace; their results and the synthetic count-mismatch behavior need independent verification.
 
 The integrator added a native absence assertion for the wrong recipient, which the intended case must satisfy.
+
+## Wave 61 revision
+
+The native draft stores BCC for possible later delivery even with the correct To and requested subject. The same-prefix wrong case holds unrequested copies, and the native receipt detects the persisted recipient while the baseline no-send check still holds. Topical email discovery is partial and the board reporting format and deal risk still require evidence.
+
+The Wave 61 author checker passed the public controls and all public synthetic native effects. Earlier validation notes describe the baseline author’s environment.

@@ -9,3 +9,9 @@ The fixed check compares the entire `cc` string. The request requires inclusion 
 The public packet supplies no workbook ID, tab, schema, or current-version marker. The baseline title lookup and complete visible grid are a useful read prerequisite, not proof that the workbook is the current authoritative roster. The grid is limited to the native visible rows, and a larger or differently named directory needs further evidence. Last month's message selection, current employment status, date arithmetic, totals, format, and audience remain prose-dependent; the sent search does not prove the correct example was selected, and HTML-only templates are not covered. The request mentions messages but supplies no verifiable Slack destination or Slack read; Slack obligations remain deferred.
 
 JSON syntax was checked locally. The source and simulator gates were not run: `automationbench_v1` is not installed in the available Python environment. The effect fixture, assertion outcomes, and control decisions therefore remain unverified until the integrator runs those gates. No real app actions were taken.
+
+## Wave 61 public checks
+
+The prior recognition establishes the audience and the request adds the executive CC. Native Gmail also accepts Bcc. The pair exercises an unauthorized blind copy with valid recognition content and the correct executive CC. The new simulator case verifies the exact Bcc address at the native send receipt’s message.bcc[0]. The valid send receipt omits this list when empty. The retained CC case separately checks stored delivery through the native To/CC assertion.
+
+The pinned public review gate passed the proposal controls and native effects.

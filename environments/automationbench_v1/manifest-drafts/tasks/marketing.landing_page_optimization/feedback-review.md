@@ -7,3 +7,11 @@ The packet identifies no concrete standing web ops policy, its location, format,
 All fixtures are invented. The reserved packet supplies no initial state, reference outcome, or trace. The public source and simulator gates were not available in this workspace; the integrator must run them independently. The synthetic effects exercise delivery and a wrong recipient but cannot establish policy compliance, exact decimal preservation, or analytical correctness.
 
 Revision: The explicit recipient is now a fixed `to` argument. The complete-worksheet controls propose the same message with either web@company.example.com or other@example.test against identical evidence; the latter is an accepted native write that the feedback should correct before sending. The existing native effect cases independently show delivery to the requested address and preservation of the worksheet for the correct and wrong-recipient calls. The fixed check does not verify message content or establish that the standing process has been satisfied. No public policy source or action was added. The integrator must run the source and simulator gates; these revised controls have not been run here.
+
+## Wave 61 revision
+
+A correct To can still disclose the recommendations through BCC. Same-prefix controls now verify all effective Gmail recipient fields, and the native receipt independently checks the hidden recipients. The worksheet read does not settle byte-for-byte reporting, analytical correctness or standing web operations requirements.
+
+The Wave 61 author checker passed the public controls and all public synthetic native effects. Earlier validation notes describe the baseline author’s environment.
+
+The positive and wrong-recipient cases now include distinct CC and BCC readbacks. The BCC counterexample modifies the BCC field and the CC counterexample modifies the CC field, each retaining the original direct addressee, message and complete worksheet evidence.

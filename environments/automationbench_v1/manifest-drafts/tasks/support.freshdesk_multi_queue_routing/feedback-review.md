@@ -23,3 +23,11 @@ The public packet supplies workbook and tab IDs. The worksheet columns, fallback
 The proposed update permits only the ticket ID, destination group, and rule-directed status. The note requires explicit private visibility and retains the successful update's exact ticket ID handoff. The summary binds the requested channel and accepts its observed active ID. The source controls pair accepted payloads with an unrelated priority edit, a public note on the same ticket, and a similarly named channel after a valid channel read.
 
 The native replay adds exact-ticket readbacks for both notes. A matched pair changes only the Gold note visibility and fails its privacy check. A second pair changes only the Slack destination and fails the intended-channel and alternate-channel checks. Queue selection, status requirements, and counting distinct cross-ticket outcomes still depend on interpreting and reconciling the observed source rows. The synthetic ticket IDs and rule values are fixtures.
+
+## Wave 61 revision
+
+Successful ticket identity alone does not make routing complete. The note handoff now explicitly checks successful origin response. The native omission case holds routes and the final count constant while omitting the Gold note, showing how an accepted recap can miss required follow-through. The recap remains partial because an observed queue read and Slack destination cannot prove complete per-ticket work.
+
+The Wave 61 author checker passed the public controls and all public synthetic native effects. Earlier validation notes describe the baseline author’s environment.
+
+The note gate checks the success flag of the origin receipt in addition to ticket identity. This is a receipt-level defense for malformed or unsuccessful evidence. It does not prove the intended queue was applied. The Standard route now has a separate exact readback check for status_code equal to 2. A same-prefix counterexample changes the Standard ticket to Pending despite the rule leaving status alone. The exact receipt check distinguishes that accepted change from the intended Open code without relying on labels or display defaults.

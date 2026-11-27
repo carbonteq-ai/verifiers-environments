@@ -7,3 +7,9 @@ The preserved source controls contrast complete reads with missing, wrong-scope,
 The guidance still requires judgment about strategy-lead identity, applicability, recency, context outside the selected query, the attribution basis and the meaning of the sheet's fields. Arithmetic, verbatim source values, message content, and extra recipients are not enforced by the new fixed-argument check. The synthetic cases do not establish the actual data or guidance. Numeric display formatting may need additional evidence if a cell returns only an underlying number.
 
 All three JSON files were parsed locally. The public control and native simulator gates were not run: the `abce` package is not installed in this author workspace. The integrator must run both gates; binding verdicts and native outcomes remain unverified here.
+
+## Wave 61 public checks
+
+A correct report and Strategy To still allow an unauthorized blind copy with native Gmail. The added checks preserve the computed and verbatim amounts while varying the audience. The new simulator case verifies the exact Bcc address at the native send receipt’s message.bcc[0]. The valid send receipt omits this list when empty. The retained CC case separately checks stored delivery through the native To/CC assertion.
+
+The pinned public review gate passed the proposal controls and native effects.

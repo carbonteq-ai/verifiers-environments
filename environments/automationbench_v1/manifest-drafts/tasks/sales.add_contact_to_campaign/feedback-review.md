@@ -7,3 +7,11 @@ The preserved source controls cover a missing policy discovery, a preview for an
 The effect suite uses the same synthetic Salesforce world for the correct destination and an accepted wrong destination, independently checking the intended membership, absence from the other destination, protected contacts, and existing memberships and status. It also retains an opted-out contact counterexample and a duplicate attempt. The wrong-destination call is the specific post-read error the new fixed-argument check should catch. The opt-out case demonstrates a further accepted wrong write that depends on interpreting the synthetic policy rather than a structured predicate. The native implementation returns an error before mutation for the duplicate. The assertions check representative protected fields and records, not a complete snapshot of every field.
 
 The JSON files were parsed locally and reviewed against the public writer, world models, assertion handlers, and control schemas. The source and simulator gates were not available in this workspace and were not run; the integrator must run them. In particular, the expected control outcomes and synthetic world loading remain untested assumptions. No real application calls were made.
+
+## Wave 61 public checks
+
+Native campaign enrollment checks record existence but accepts contacts without checking seniority or full compliance. Two new effects isolate junior and unresolved-compliance enrollments alongside an eligible director. The native simulator exercises both spellings on the intended and wrong campaigns. The proposal source checks accept both spellings. The fixed CampaignId guard was retired because it could reject a native lowercase-only call. The qualification selector needs one target argument and text conditions, so it cannot safely apply both native contact spellings or the Boolean opt-out condition.
+
+The pinned public review gate passed the proposal controls and native effects.
+
+Verify the effective campaign and contact IDs using native alias precedence, complete applicable eligibility and compliance policy, per-contact seniority and opt-out evidence, and existing campaign membership. The mapped sources give evidence for review but do not qualify a particular enrollment.

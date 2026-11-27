@@ -13,3 +13,9 @@ JSON syntax was checked locally. The source-control and simulator gates were not
 The tag same-batch control now includes the same successful March-section lookup used by the placement control. This supplies the co-proposed create's own read prerequisite while leaving the create without an earlier acknowledgment; the expected tag handoff remains missing. This is a fixture correction, not a new ordering rule. The public diagnostic identified source case 16 but did not expose its actual decision details, so this explanation and the revised expected result remain unverified until the integrator reruns the gate.
 
 The integrator narrowed both handoffs to creation arguments containing the public Quarterly Safety Walk title marker. A Facilities task for an unrelated job no longer qualifies. The marker does not establish that a Quarterly Safety Walk title contains the area selected from the schedule. The source and native checks still cover that separately.
+
+## Wave 61 revision
+
+The native append accepts a blank object or blank cell for the exact log destination. The new populated-row check follows native cells, values, row, row_data and fields precedence. Its same-prefix controls confirm the values alias and hold a blank log. Native replay isolates the missing tracked details from the task creation, placement, and tag. This predicate cannot validate a nonblank owner or schedule calculation.
+
+The Wave 61 author checker passed the public controls and all public synthetic native effects. Earlier validation notes describe the baseline author’s environment.

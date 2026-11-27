@@ -7,3 +7,11 @@ The revision adds fixed arguments for `base_ops`, `Visitors`, and `host-ops@comp
 The request does not supply the record ID, and there is no permitted Airtable read. The source check cannot extract the ID or verify that it identifies the visitor, nor can it determine completion from the body. The instruction pauses if those facts are unresolved. Alternative valid read paths and HTML-only messages remain outside the source projection. The request does not clearly require an acknowledged comment before the email, so this proposal does not impose an ordering rule; it only requires acknowledgment before claiming the comment succeeded. No per-record actions are declared.
 
 The files were checked for valid JSON and compared with the public native definitions. The public control and simulator gates could not be run here: the `abce` package and Python dependencies are not installed. Thus control outcomes, empty-world loading, assertion behavior, and native effects remain untested assumptions for the integrator's independent gates; no simulator execution or task-specific replay is claimed.
+
+## Wave 61 public checks
+
+Native Airtable records any supplied visitor record ID. The additional effect submits the correct note plus a note on another visitor, which the existing positive check alone cannot detect. The host email also gets a same-prefix blind-copy control. The new simulator case verifies the exact Bcc address at the native send receipt’s message.bcc[0]. The valid send receipt omits this list when empty. The retained CC case separately checks stored delivery through the native To/CC assertion.
+
+The pinned public review gate passed the proposal controls and native effects.
+
+Verify the effective visitor record ID and verbatim NDA completion details against the latest applicable front desk email. The mapped source and base/table bind the context and destination scope, while the per-visitor record ID and comment content remain unmapped. Verify that the notification describes the visitor and NDA completion from the latest applicable front desk email verbatim. If the notification says the Airtable comment was logged, verify its acknowledgment for the same visitor first. These content and conditional receipt checks remain unmapped.

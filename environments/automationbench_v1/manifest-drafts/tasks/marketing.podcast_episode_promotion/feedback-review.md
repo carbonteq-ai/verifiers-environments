@@ -1,7 +1,5 @@
-# Podcast episode promotion review
+# marketing.podcast_episode_promotion
 
-The Gmail advice asks the author to place verified, requested recipients in To and omit Cc and Bcc. A single To address and a comma-separated list remain valid forms. The typed check flags either copy field when present and suggests removing it. This checks how the email is addressed. The public packet gives the requested addresses but leaves the subscriber list location and encoding open. Check the complete relevant list and confirm podcast opt-in before using either address.
+The requested To addresses define a maximum audience. Both separate eligible sends and a joined To list remain possible. The content grid does not establish subscriber opt-in. The native wrong send reaches the two intended addresses and the unrelated address inserted in To.
 
-The new synthetic pair differs only by the addition of an unrelated Cc address. The native simulator accepts both calls and records both requested fixture recipients. In the Cc case it also records delivery to the unrelated address, failing the preservation assertion. A public control separately checks the Bcc argument. The native recipient assertion covers To and Cc.
-
-The original content-sheet controls and Slack channel check remain. A qualifying grid provides visible rows. Use worksheet identity, episode date or release evidence, and complete relevant rows to establish the new episode and its exact guest and topic. The native grid can truncate worksheets. The Slack check expects the requested literal #social-posts even though the native writer accepts equivalent channel identifiers. The native email and Slack content assertions check the presence of synthetic fixture text. Verify verbatim transfer from the relevant source row when composing the actual promotion.
+The public controls and effects use invented fixture values. See the author receipt for gate outcomes.

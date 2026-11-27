@@ -9,3 +9,11 @@ The synthetic effect cases compare those same calls in a fresh shared fixture. S
 The fixed checks do not inspect individual properties inside the JSON string. Correct field contents and exactly one create still depend on the instruction and independent effect evaluation; a malformed or incomplete `fields_json` can be accepted by the native writer. A fixed raw JSON string would reject equivalent encodings. There is no allowed lookup to verify the existence or identity of the base and table independently. No action rule is warranted for this direct request.
 
 The integrator must run the public source and simulator gates. Local execution of `python3 -m abce.teacher.public_controls` could not start because the `abce` package is unavailable in this environment; the expected decision and effect outcomes are therefore untested assumptions here. The scoring digest is copied from the packet.
+
+## Wave 61 public checks
+
+One create is authorized. The native alias records repeated submissions as separate creates and responds with an ID under results[0]. A new occurrence check distinguishes a single proposal from duplicates. Effect cases distinguish the wrong role from an equivalent JSON encoding.
+
+The pinned public review gate passed the proposal controls and native effects.
+
+Verify that fields_json decodes to the requested Name, Email, Company, and Role before submitting; exact decoded field semantics remain unmapped. A prior native create acknowledgment identifies the recorded action and requires review before any retry. It does not establish field correctness.

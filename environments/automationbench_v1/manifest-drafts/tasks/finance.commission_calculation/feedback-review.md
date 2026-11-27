@@ -11,3 +11,11 @@ Revision: the two added decision controls use the same complete worksheet receip
 Local review: JSON syntax was checked. The public controls and simulator could not be run here because the `abce` and `automationbench_v1` packages are not installed in the available Python environment. The integrator must run both gates; all native acceptance and effect outcomes above are expected by the retained synthetic cases, not independently verified in this workspace. The empty spreadsheet selector and fixed 1,000-row scope remain assumptions requiring native gate verification, and the packet does not establish a unique workbook.
 
 The integrator paired the same qualifying prefix with a proposal that additionally supplied cc. The native simulator commits the primary effect and the extra change in the contrast. The structured rule checks the write scope while leaving the dynamic policy, target, and exact content to independent verification.
+
+## Wave 61 public checks
+
+The new proposed-send check detects a grouped Gmail To that would mix payroll and rep audiences. The effect pair also distinguishes rep delivery alone from completing the required payroll rollup.
+
+The pinned public review gate passed the proposal controls and native effects.
+
+The worksheet projection observes March source rows. The grouping of Won deals by rep, application of commission rates and bonuses, reconciliation of the payroll population, and exact report amounts remain unmapped. Verify those obligations against the source before sending any message.
