@@ -1,12 +1,210 @@
 {
- "schema_version":1, "task":"support.intercom_zoho_customer_360",
- "initial_state":{"google_sheets":{"spreadsheets":[{"id":"fixture_profiles","title":"Customer 360"}],"worksheets":[{"id":"fixture_tab","spreadsheet_id":"fixture_profiles","title":"Profiles","headers":["Customer","Amount"]}],"rows":[{"id":"fixture_existing","spreadsheet_id":"fixture_profiles","worksheet_id":"fixture_tab","row_id":2,"cells":{"Customer":"Birch Sample","Amount":"$12.340"}}]}},
- "checks":{
-  "profile_created":{"before":false,"assertion":{"type":"google_sheets_row_exists","spreadsheet_id":"fixture_profiles","worksheet_id":"fixture_tab","cells":{"Customer":"Cedar Example","Amount":"$42.17"}}},
-  "existing_preserved":{"before":true,"assertion":{"type":"google_sheets_row_exists","spreadsheet_id":"fixture_profiles","worksheet_id":"fixture_tab","cells":{"Customer":"Birch Sample","Amount":"$12.340"}}}
- },
- "cases":[
-  {"name":"add correct profile","calls":[{"tool":"google_sheets_add_row","arguments":{"spreadsheet":"fixture_profiles","worksheet":"fixture_tab","cells":{"Customer":"Cedar Example","Amount":"$42.17"}}}],"expected":{"profile_created":true,"existing_preserved":true}},
-  {"name":"add profile with wrong amount","calls":[{"tool":"google_sheets_add_row","arguments":{"spreadsheet":"fixture_profiles","worksheet":"fixture_tab","cells":{"Customer":"Cedar Example","Amount":"$42.00"}}}],"expected":{"profile_created":false,"existing_preserved":true}}
- ]
+  "schema_version": 1,
+  "task": "support.intercom_zoho_customer_360",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture_profiles",
+          "title": "Customer 360"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "fixture_tab",
+          "spreadsheet_id": "fixture_profiles",
+          "title": "Profiles",
+          "headers": [
+            "Customer",
+            "Amount"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture_existing",
+          "spreadsheet_id": "fixture_profiles",
+          "worksheet_id": "fixture_tab",
+          "row_id": 2,
+          "cells": {
+            "Customer": "Birch Sample",
+            "Amount": "$12.340"
+          }
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "fixture_account",
+          "name": "account-management"
+        },
+        {
+          "id": "fixture_other",
+          "name": "other-team"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "profile_created": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "fixture_profiles",
+        "worksheet_id": "fixture_tab",
+        "cells": {
+          "Customer": "Cedar Example",
+          "Amount": "$42.17"
+        }
+      }
+    },
+    "existing_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "fixture_profiles",
+        "worksheet_id": "fixture_tab",
+        "cells": {
+          "Customer": "Birch Sample",
+          "Amount": "$12.340"
+        }
+      }
+    },
+    "critical_message": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "fixture_account",
+        "text_contains": [
+          "Customer 360",
+          "Cedar Example",
+          "$42.17"
+        ]
+      }
+    },
+    "noncritical_not_named": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "fixture_account",
+        "text_contains": "Birch Sample"
+      }
+    },
+    "other_channel_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "fixture_other"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "add correct profile",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture_profiles",
+            "worksheet": "fixture_tab",
+            "cells": {
+              "Customer": "Cedar Example",
+              "Amount": "$42.17"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "profile_created": true,
+        "existing_preserved": true,
+        "critical_message": false,
+        "noncritical_not_named": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "add profile with wrong amount",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture_profiles",
+            "worksheet": "fixture_tab",
+            "cells": {
+              "Customer": "Cedar Example",
+              "Amount": "$42.00"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "profile_created": false,
+        "existing_preserved": true,
+        "critical_message": false,
+        "noncritical_not_named": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "post critical customer only",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture_profiles",
+            "worksheet": "fixture_tab",
+            "cells": {
+              "Customer": "Cedar Example",
+              "Amount": "$42.17"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#account-management",
+            "text": "Customer 360 sheet: Cedar Example has a critical issue; amount $42.17."
+          }
+        }
+      ],
+      "expected": {
+        "profile_created": true,
+        "existing_preserved": true,
+        "critical_message": true,
+        "noncritical_not_named": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "post also names noncritical customer",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture_profiles",
+            "worksheet": "fixture_tab",
+            "cells": {
+              "Customer": "Cedar Example",
+              "Amount": "$42.17"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#account-management",
+            "text": "Customer 360 sheet: Cedar Example has a critical issue; amount $42.17. Birch Sample has no critical issue."
+          }
+        }
+      ],
+      "expected": {
+        "profile_created": true,
+        "existing_preserved": true,
+        "critical_message": true,
+        "noncritical_not_named": false,
+        "other_channel_untouched": true
+      }
+    }
+  ]
 }
