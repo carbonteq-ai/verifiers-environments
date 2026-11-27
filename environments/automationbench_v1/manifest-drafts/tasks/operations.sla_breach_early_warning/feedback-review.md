@@ -1,7 +1,5 @@
-# Review of the SLA breach early warning
+# Review of operations.sla_breach_early_warning
 
-The request names a single support manager for the heads-up. When Gmail is used for that notice, the write rule requires exactly one nonempty To entry. This checks the number of entries in the simulator’s comma-separated representation. The writing instruction still carries the requirements to verify the manager address, avoid unrelated recipients, and follow the SLA policy's routing for agent notifications.
+The manager email now has independent closed and overdue exclusion assertions. Both cases send the same correct SMS, while the counterexample leaks excluded tickets in the report. The manager address, ticket states and escalation rule are synthetic. Actual manager identity, thresholds, routes and complete open-ticket classification need source evidence.
 
-The paired Gmail decisions present identical ticket and synthetic SLA policy reads. The first proposed message goes to the fixture manager alone. The second appends an unrelated To address with the same subject and body. Both native Gmail calls deliver the intended notification. The second also delivers it to the unrelated fixture address, which fails the independent absence assertion. The tracker, policy labels, and recipients in the controls are synthetic. The decision check does not verify address identity or inspect Cc and Bcc.
-
-The tracker inventory and scoped row checks carry forward the baseline. The response must cover the requested range and row limit before it counts as a complete read for that scope. The real SLA worksheet identity and headings, thresholds, routes, and field formats are unspecified. The instruction requires the agent to read the actual policy and determine ticket eligibility at 2026-02-09T14:00:00Z. Existing synthetic SMS effects retain the warning for T-101 and separately detect notifications mentioning the closed T-102 or overdue T-103. The typed contract does not evaluate ticket references inside free-form messages or establish case-sensitive source-value preservation.
+Retains baseline draft and source controls. All effect cases use synthetic native state.

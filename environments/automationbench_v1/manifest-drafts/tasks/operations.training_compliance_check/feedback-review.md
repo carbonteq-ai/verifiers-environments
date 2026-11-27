@@ -1,5 +1,5 @@
-Both writes require complete, scoped reads of training records and role requirements. The typed projections now require a nonblank employee, role, course name and course type wherever those fields are used. Completion dates and equivalent course values can be null so that an employee with an unfinished course can still be audited. Paired synthetic controls compare complete evidence with a blank requirement role for both writers. Additional controls cover null completion fields and a misaddressed report.
+# Review of operations.training_compliance_check
 
-Native synthetic effects check the stored Asana task name and notes as well as the Gmail destination and report text. A positive example lists the missing mandatory course and a paired example flags an optional course. A separate example misaddresses the report while preserving the correct task.
+The fixture pairs a missing mandatory course with a second employee whose equivalent completion lands on the deadline. One counterexample lists the compliant employee in the email. Another creates an Asana follow-up. Each keeps the other output correct. This tests synthetic outcomes; the retained source controls establish complete reads, while actual row interpretation, deduplication and complete employee coverage remain open.
 
-The typed checks establish source shape and the fixed report recipient. The role join, deadline comparison, equivalence rule, one task per employee and report completeness still require outcome validation. Asana destination discovery is unresolved because the packet names no workspace or project. The 1,000-row lookup has no paging strategy for larger populations.
+Retains baseline draft and source controls. All effect cases use synthetic native state.

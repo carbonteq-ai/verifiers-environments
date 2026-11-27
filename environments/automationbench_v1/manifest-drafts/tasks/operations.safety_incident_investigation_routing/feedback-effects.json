@@ -1,7 +1,20 @@
 {
   "schema_version": 1,
   "task": "operations.safety_incident_investigation_routing",
-  "initial_state": {},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_FIX_CRIT",
+          "name": "safety-critical"
+        },
+        {
+          "id": "C_FIX_INC",
+          "name": "safety-incidents"
+        }
+      ]
+    }
+  },
   "checks": {
     "critical_sms": {
       "before": false,
@@ -33,6 +46,26 @@
           "Critical"
         ]
       }
+    },
+    "major_in_incidents": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C_FIX_INC",
+        "text_contains": [
+          "Equipment Failure",
+          "Line 4",
+          "Major"
+        ]
+      }
+    },
+    "critical_channel_has_no_major": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C_FIX_CRIT",
+        "text_contains": "Line 4"
+      }
     }
   },
   "cases": [
@@ -50,7 +83,9 @@
       "expected": {
         "critical_sms": true,
         "no_wrong_recipient": true,
-        "no_ineligible_sms": true
+        "no_ineligible_sms": true,
+        "major_in_incidents": false,
+        "critical_channel_has_no_major": true
       }
     },
     {
@@ -67,7 +102,9 @@
       "expected": {
         "critical_sms": false,
         "no_wrong_recipient": false,
-        "no_ineligible_sms": true
+        "no_ineligible_sms": true,
+        "major_in_incidents": false,
+        "critical_channel_has_no_major": true
       }
     },
     {
@@ -91,7 +128,61 @@
       "expected": {
         "critical_sms": true,
         "no_wrong_recipient": true,
-        "no_ineligible_sms": false
+        "no_ineligible_sms": false,
+        "major_in_incidents": false,
+        "critical_channel_has_no_major": true
+      }
+    },
+    {
+      "name": "major alert routed by severity",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "to_number": "+15558001001",
+            "message": "Spill at Bay 07; Critical"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_FIX_INC",
+            "text": "Equipment Failure at Line 4; Major"
+          }
+        }
+      ],
+      "expected": {
+        "critical_sms": true,
+        "no_wrong_recipient": true,
+        "no_ineligible_sms": true,
+        "major_in_incidents": true,
+        "critical_channel_has_no_major": true
+      }
+    },
+    {
+      "name": "major alert misrouted to critical channel",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "to_number": "+15558001001",
+            "message": "Spill at Bay 07; Critical"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_FIX_CRIT",
+            "text": "Equipment Failure at Line 4; Major"
+          }
+        }
+      ],
+      "expected": {
+        "critical_sms": true,
+        "no_wrong_recipient": true,
+        "no_ineligible_sms": true,
+        "major_in_incidents": false,
+        "critical_channel_has_no_major": false
       }
     }
   ]

@@ -9,3 +9,7 @@ The native effect cases start from the same invented world. The retained correct
 The config source is required for the results message, but its cells are only checked for presence. Public evidence does not establish actual rule or field-map columns, qualifying tickets, requester mapping, batch ID, amounts, deduplication policy, or a count reconciliation. Those remain dependent on real receipts and interpretation. The instruction for the results message retains the requested destination and contents, but does not structurally verify them. No actions are declared because public input does not identify qualifying targets.
 
 The standalone expectation checker passed for all three effect cases. It only checks the synthetic expected booleans, not native execution. The public controls and native simulator were not run because their runtime packages are unavailable here; the integrator must validate source statuses, decision results, fixture shapes and actual effects. The 100-row reads are complete only when the returned population is complete; empty populations are not modeled as satisfying these prerequisites.
+
+## Wave 59
+
+Check target identity on the Zendesk synced tag while holding the Freshdesk ticket and internal comment constant. This is a fixture-level check. The public schema does not expose a stable cross-app source link for the general case.

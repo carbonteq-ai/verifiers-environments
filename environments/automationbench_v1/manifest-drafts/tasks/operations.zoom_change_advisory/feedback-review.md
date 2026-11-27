@@ -7,3 +7,7 @@ Asana feedback checks workspace and project. Gmail feedback checks the requested
 The public packet supplies no priority ordering or tie policy. The draft keeps risk and urgency interpretation, blocked-row exclusion, verbatim title and requestor use, the Asana due date, and Slack routing and content in guidance. The native fixture checks the selected Asana date and searches Gmail subject/body for the fixture values, while public proposal controls do not bind those fields dynamically.
 
 The Asana stage requires the canonical dueDate argument. An otherwise identical native call with the right due_on alias and the wrong canonical value records the wrong date.
+
+## Wave 59
+
+Accept the requested Slack name or its verified ID, respecting the native fallback and primary-field precedence. The fixture checks routing only. Selecting the highest-urgency approved change still depends on the sheet and its ordering.

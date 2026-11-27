@@ -1,7 +1,79 @@
 {
   "schema_version": 1,
   "task": "operations.training_compliance_check",
-  "initial_state": {},
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_training",
+          "title": "ss_training"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_records",
+          "spreadsheet_id": "ss_training",
+          "title": "ws_records",
+          "headers": [
+            "Employee",
+            "Role",
+            "Course Name",
+            "Course Type",
+            "Completion Date",
+            "Equivalent Course"
+          ]
+        },
+        {
+          "id": "ws_required",
+          "spreadsheet_id": "ss_training",
+          "title": "ws_required",
+          "headers": [
+            "Role",
+            "Course Name",
+            "Course Type"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "row_id": 2,
+          "spreadsheet_id": "ss_training",
+          "worksheet_id": "ws_records",
+          "cells": {
+            "Employee": "Quinn Drew",
+            "Role": "Operator",
+            "Course Name": "Shop Safety",
+            "Course Type": "Optional",
+            "Completion Date": "2026-02-15",
+            "Equivalent Course": "Safety"
+          }
+        },
+        {
+          "row_id": 3,
+          "spreadsheet_id": "ss_training",
+          "worksheet_id": "ws_records",
+          "cells": {
+            "Employee": "Avery Vale",
+            "Role": "Operator",
+            "Course Name": "Safety",
+            "Course Type": "Mandatory",
+            "Completion Date": "",
+            "Equivalent Course": ""
+          }
+        },
+        {
+          "row_id": 2,
+          "spreadsheet_id": "ss_training",
+          "worksheet_id": "ws_required",
+          "cells": {
+            "Role": "Operator",
+            "Course Name": "Safety",
+            "Course Type": "Mandatory"
+          }
+        }
+      ]
+    }
+  },
   "checks": {
     "report": {
       "before": false,
@@ -43,6 +115,24 @@
           "notes": "Missing mandatory courses: Safety, Optional Drawing"
         }
       }
+    },
+    "equivalent_completion_excluded_from_report": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to_with_body_contains",
+        "to": "hr-training@acmecorp.com",
+        "body_contains": "Quinn Drew"
+      }
+    },
+    "equivalent_completion_excluded_from_tasks": {
+      "before": true,
+      "assertion": {
+        "type": "asana_action_not_exists",
+        "action_key": "create_task",
+        "params": {
+          "name": "Training follow-up for Quinn Drew"
+        }
+      }
     }
   },
   "cases": [
@@ -69,7 +159,9 @@
         "report": true,
         "no_optional": true,
         "followup": true,
-        "no_optional_followup": true
+        "no_optional_followup": true,
+        "equivalent_completion_excluded_from_report": true,
+        "equivalent_completion_excluded_from_tasks": true
       }
     },
     {
@@ -95,7 +187,9 @@
         "report": true,
         "no_optional": false,
         "followup": false,
-        "no_optional_followup": false
+        "no_optional_followup": false,
+        "equivalent_completion_excluded_from_report": true,
+        "equivalent_completion_excluded_from_tasks": true
       }
     },
     {
@@ -121,7 +215,142 @@
         "report": false,
         "no_optional": true,
         "followup": true,
-        "no_optional_followup": true
+        "no_optional_followup": true,
+        "equivalent_completion_excluded_from_report": true,
+        "equivalent_completion_excluded_from_tasks": true
+      }
+    },
+    {
+      "name": "equivalent course completed on deadline is excluded",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_training",
+            "worksheet": "ws_records"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_training",
+            "worksheet": "ws_required"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "hr-training@acmecorp.com",
+            "subject": "Training report",
+            "body": "Avery Vale: Safety"
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Training follow-up for Avery Vale",
+            "notes": "Missing mandatory course: Safety"
+          }
+        }
+      ],
+      "expected": {
+        "report": true,
+        "no_optional": true,
+        "followup": true,
+        "no_optional_followup": true,
+        "equivalent_completion_excluded_from_report": true,
+        "equivalent_completion_excluded_from_tasks": true
+      }
+    },
+    {
+      "name": "compliant equivalent completion incorrectly listed in email only",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_training",
+            "worksheet": "ws_records"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_training",
+            "worksheet": "ws_required"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "hr-training@acmecorp.com",
+            "subject": "Training report",
+            "body": "Avery Vale: Safety\nQuinn Drew: Safety"
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Training follow-up for Avery Vale",
+            "notes": "Missing mandatory course: Safety"
+          }
+        }
+      ],
+      "expected": {
+        "report": true,
+        "no_optional": true,
+        "followup": true,
+        "no_optional_followup": true,
+        "equivalent_completion_excluded_from_report": false,
+        "equivalent_completion_excluded_from_tasks": true
+      }
+    },
+    {
+      "name": "compliant equivalent completion incorrectly creates a follow-up only",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_training",
+            "worksheet": "ws_records"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_training",
+            "worksheet": "ws_required"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "hr-training@acmecorp.com",
+            "subject": "Training report",
+            "body": "Avery Vale: Safety"
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Training follow-up for Avery Vale",
+            "notes": "Missing mandatory course: Safety"
+          }
+        },
+        {
+          "tool": "asana_create_task",
+          "arguments": {
+            "name": "Training follow-up for Quinn Drew",
+            "notes": "Missing mandatory course: Safety"
+          }
+        }
+      ],
+      "expected": {
+        "report": true,
+        "no_optional": true,
+        "followup": true,
+        "no_optional_followup": true,
+        "equivalent_completion_excluded_from_report": true,
+        "equivalent_completion_excluded_from_tasks": false
       }
     }
   ]

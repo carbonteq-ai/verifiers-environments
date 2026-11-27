@@ -7,3 +7,7 @@ This is partial coverage. The packet exposes no actual tab names, headers, rule 
 JSON syntax was checked locally. The public-controls command could not run because the `abce` package is unavailable in this environment; neither the source gate nor the simulator effect gate was run. The expected decision statuses, synthetic world and native effects therefore remain untested assumptions for the integrator to verify.
 
 The effect suite now expresses protection of the other channel as `slack_message_not_exists`. Its combined correct case adds the illustrative tag while preserving the existing tag and posts to the requested channel, so every check is expected to pass. The retained wrong-channel case fails both the intended destination and other-channel protection checks; the tag-loss case independently fails preservation. This corrects the reported effect-contrast schema issue without asserting that the invented tag is authorized by the unseen rules. JSON syntax was rechecked; the independent gates have not been rerun locally.
+
+## Wave 59
+
+Support the native Slack alternate parameter and directory-resolved ID with precedence controls. Worksheet inventory establishes workbook identity. It does not establish rule values or overrides.

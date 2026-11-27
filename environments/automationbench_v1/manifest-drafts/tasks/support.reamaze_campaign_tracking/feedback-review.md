@@ -1,7 +1,5 @@
-# Re:amaze campaign tracking
+# support.reamaze_campaign_tracking
 
-The attribution writes require the rules from `ss_campaigns/ws_rules` and the conversation population. The Sheets read qualifies when it uses explicit empty filters and lookup selectors and returns a complete population. The controls accept a larger row limit and reject a complete result whose population was filtered. The Re:amaze guard checks that a proposed CSV replacement retains the target conversation’s observed tags. Restricting the write to `conversation_id` and `tags` also excludes the alternate replacement field and unrelated edits.
+Synthetic replay adds one attribution record or submits the same row twice, with identical tag and Slack outcomes. The row-count assertion distinguishes the duplicate while separately protecting prior attribution. The real tracking worksheet and deduplication identity require discovery.
 
-The Slack write binds the destination to the ID of the unique active `#marketing-ops` channel after checking the full returned channel count. The public controls exercise the verified ID, literal and fallback arguments, the unrelated ID, and missing, absent, ambiguous, and partial channel evidence. In native replay, changing only the destination moves the message into the unrelated channel. Submitting the literal name with the same reads and tag update fails because Slack's name lookup finds an earlier archived same-name channel. The verified active ID succeeds. The native controls also verify tag replacement while protecting the unrelated conversation, campaign rule, and preexisting Slack history.
-
-The request identifies the rules worksheet and leaves the tracking destination, columns, and duplicate policy to discovery. The tracking check, campaign interpretation, per-conversation eligibility, and Slack summary content remain instruction-level. The simulator’s sample attribution and summary use fictional data.
+Baseline source and effect cases are retained. All example data is synthetic.
