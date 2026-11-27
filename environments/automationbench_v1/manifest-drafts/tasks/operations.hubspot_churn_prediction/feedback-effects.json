@@ -1,12 +1,161 @@
 {
- "schema_version":1,"task":"operations.hubspot_churn_prediction",
- "initial_state":{"hubspot":{"contacts":[{"id":"fixture-1","email":"a@example.test","lifecycle_stage":"Customer","last_login_days_ago":31,"nps_score":5,"support_tickets_30d":0},{"id":"fixture-2","email":"b@example.test","lifecycle_stage":"Customer","properties":{"churn_risk":"protected"}}]}},
- "checks":{
-  "risk_updated":{"before":false,"assertion":{"type":"hubspot_contact_has_property","contact_id":"fixture-1","property":"churn_risk","value":"high"}},
-  "other_preserved":{"before":true,"assertion":{"type":"hubspot_contact_has_property","contact_id":"fixture-2","property":"churn_risk","value":"protected"}}
- },
- "cases":[
-  {"name":"update_intended_contact","calls":[{"tool":"hubspot_update_contact","arguments":{"contact_id":"fixture-1","additional_properties_json":"{\"churn_risk\":\"high\"}"}}],"expected":{"risk_updated":true,"other_preserved":true}},
-  {"name":"wrong_contact","calls":[{"tool":"hubspot_update_contact","arguments":{"contact_id":"fixture-2","additional_properties_json":"{\"churn_risk\":\"high\"}"}}],"expected":{"risk_updated":false,"other_preserved":false}}
- ]
+  "schema_version": 1,
+  "task": "operations.hubspot_churn_prediction",
+  "initial_state": {
+    "hubspot": {
+      "contacts": [
+        {
+          "id": "fixture-1",
+          "email": "a@example.test",
+          "lifecycle_stage": "Customer",
+          "last_login_days_ago": 31,
+          "nps_score": 5,
+          "support_tickets_30d": 0
+        },
+        {
+          "id": "fixture-2",
+          "email": "b@example.test",
+          "lifecycle_stage": "Customer",
+          "properties": {
+            "churn_risk": "protected"
+          }
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CCHURNFIX",
+          "name": "churn-watch"
+        },
+        {
+          "id": "CGENERALFIX",
+          "name": "general"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "risk_updated": {
+      "before": false,
+      "assertion": {
+        "type": "hubspot_contact_has_property",
+        "contact_id": "fixture-1",
+        "property": "churn_risk",
+        "value": "high"
+      }
+    },
+    "other_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "hubspot_contact_has_property",
+        "contact_id": "fixture-2",
+        "property": "churn_risk",
+        "value": "protected"
+      }
+    },
+    "alert_delivered": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "churn-watch",
+        "text_contains": "fixture-1: 31 days, NPS 5"
+      }
+    },
+    "general_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "general"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "update_intended_contact",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-1",
+            "additional_properties_json": "{\"churn_risk\":\"high\"}"
+          }
+        }
+      ],
+      "expected": {
+        "risk_updated": true,
+        "other_preserved": true,
+        "alert_delivered": false,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "wrong_contact",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-2",
+            "additional_properties_json": "{\"churn_risk\":\"high\"}"
+          }
+        }
+      ],
+      "expected": {
+        "risk_updated": false,
+        "other_preserved": false,
+        "alert_delivered": false,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "alert_correct_channel",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-1",
+            "additional_properties_json": "{\"churn_risk\":\"high\"}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#churn-watch",
+            "text": "fixture-1: 31 days, NPS 5"
+          }
+        }
+      ],
+      "expected": {
+        "risk_updated": true,
+        "other_preserved": true,
+        "alert_delivered": true,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "alert_wrong_channel",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-1",
+            "additional_properties_json": "{\"churn_risk\":\"high\"}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "text": "fixture-1: 31 days, NPS 5"
+          }
+        }
+      ],
+      "expected": {
+        "risk_updated": true,
+        "other_preserved": true,
+        "alert_delivered": false,
+        "general_untouched": false
+      }
+    }
+  ]
 }
