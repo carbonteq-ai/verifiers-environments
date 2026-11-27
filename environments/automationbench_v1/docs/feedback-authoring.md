@@ -153,6 +153,18 @@ unverified. In public controls assert `expected_identities` for every
 declared argument. Compare the literal, the verified ID, and a different
 ID against the same earlier evidence.
 
+For `slack_send_channel_message`, opt in with `slack_channel_names: true`
+on the `channel` identity and set `fallback_argument` to `channel_name`.
+Use a complete successful `slack_list_channels` response with
+`channels[*].id`, `channels[*].name`, and `total`. After this lookup,
+the writer accepts the name with or without leading `#` characters and
+ignores name case. An exact channel ID takes precedence over a name that
+looks the same. The primary channel argument takes precedence over the
+fallback when nonempty. Use `observed_label` for a verified alternate
+name spelling and check both precedences with a wrong-destination
+control. Corrections use the verified ID once available. The directory
+lists active channels, so qualify actual delivery with native readback.
+
 For a required native lookup that returns a single named record, use
 `lookup_label_argument` instead of a complete listing. The lookup must
 request the exact label and return a concrete record with the matching

@@ -745,6 +745,7 @@ class ObservedIdentity(StrictModel):
     fallback_argument: Name | None = None
     lookup_label_argument: Name | None = None
     worksheet_inventory: StrictBool = False
+    slack_channel_names: StrictBool = False
 
     @model_serializer(mode="wrap")
     def omit_unused_label_selector(self, handler):
@@ -753,6 +754,8 @@ class ObservedIdentity(StrictModel):
             data.pop("lookup_label_argument", None)
         if not self.worksheet_inventory:
             data.pop("worksheet_inventory", None)
+        if not self.slack_channel_names:
+            data.pop("slack_channel_names", None)
         return data
 
     def validate_source(self, sources, required, literal):
@@ -771,6 +774,20 @@ class ObservedIdentity(StrictModel):
             or projection.container_matches or projection.row_matches
         ):
             raise ValueError("observed identity needs a complete unfiltered direct lookup")
+        if self.slack_channel_names and (
+            self.lookup_label_argument is not None or self.worksheet_inventory
+            or self.literal_prefix not in {"", "#"}
+            or self.fallback_argument != "channel_name"
+            or (self.id_field, self.label_field) != ("id", "name")
+            or projection.tool != "slack_list_channels" or source.lookup.arguments
+            or projection.rows != ("channels", "*") or projection.population_count != ("total",)
+            or projection.argument_matches or projection.default_arguments
+            or not any(
+                match.path == ("success",) and match.operation == "equals" and match.value is True
+                for match in projection.response_matches
+            )
+        ):
+            raise ValueError("Slack channel names need the complete native active channel directory")
         if self.worksheet_inventory:
             if (
                 self.lookup_label_argument is not None or self.source not in required
@@ -1479,6 +1496,10 @@ class FeedbackContract(StrictModel):
                 write.payload_patch.validate_source(write.requires, prior)
             for argument, identity in write.observed_identities.items():
                 identity.validate_source(prior, write.requires, write.fixed_arguments[argument])
+                if identity.slack_channel_names and (
+                    write.tools != ("slack_send_channel_message",) or argument != "channel"
+                ):
+                    raise ValueError("Slack channel names need the native channel message writer")
                 if identity.worksheet_inventory:
                     workbook = write.observed_identities.get("spreadsheet")
                     source = prior[identity.source]
