@@ -1,0 +1,8 @@
+# Review
+
+The move and log depend on the latest Ops message and identification of the final file and destination folder. The synthetic present controls contain a full message and Drive search results; missing controls contain no reads. The effect suite contrasts the intended move and log with a plausible move of another file, and checks that no move of the other file was recorded.
+
+The search receipts are evidence of candidates, not proof that the final version or folder is unique. Drive search can return partial matches, and its default limit can truncate results; population counts help detect incomplete collections but do not establish semantic identity. The email query assumes the exact phrase occurs in the relevant message; a differently worded later email may be missed. A full body may be absent in some native responses. These assumptions need qualification against actual receipts. The interpreter cannot determine latest topical relevance, select the correct candidate, establish that a move preceded the Notion entry, or verify the move's committed state from these source declarations. The instruction calls for those checks, but they remain deferred obligations. The allowed folder tool creates a folder and does not establish an existing destination. No action is declared because the request authorizes one semantically selected file, not every search result.
+
+Native effect checks inspect action records; they do not prove the file's current parent or preservation of other Drive state. The synthetic examples are invented and are not evidence of the actual account. The integrator must independently run source and simulator gates; no native simulator environment has been established in this workspace.
+
