@@ -1,65 +1,13 @@
-# Airtable expense approval feedback review
+# Review: Airtable expense approvals
 
-**Partial public proposal.** The unclassified packet establishes the required
-Airtable decisions and submitter notices. The base and table identifiers,
-tracker field schema, and authoritative policy location remain unresolved.
-This draft records one possible read of a plain-text Gmail policy candidate.
-Its typed requirements are insufficient to qualify either write on the task.
+The revision retains the baseline policy-candidate source and both write stages. It makes the next notice decision explicit: use the submitter address on the confirmed request and report its recorded outcome. The source-present and source-missing controls retain the baseline distinction between full policy text and metadata, and between a policy candidate and a submission email. These checks establish only that a candidate exists, not that it is authoritative or current.
 
-## Evidence and actions
+The new paired decision controls use the same invented policy, tracker read, update acknowledgment and subsequent tracker read. One notice goes to the observed submitter; the other sends the same outcome to a different person. The latter is an accepted wrong write the feedback should catch even after the reads succeed. The current contract cannot bind the recipient to the invented tracker field without asserting an actual base, table and field schema that the packet does not provide. Consequently both controls have the same source status; recipient correction and notice content still depend on interpreting the instruction, not on a structured decision check. The synthetic acknowledgment is not proof of the committed record: the native update handler generates an action ID and can report success even for an unknown row. The subsequent read is necessary evidence, and order and linkage still require interpretation.
 
-- **Airtable decisions.** To justify an approval or rejection, read the pending
-  requests from the correct tracker and the current applicable rules. Compare
-  the observed request details and supporting documentation with those rules.
-  Update only pending requests and record a specific policy-based reason for
-  each rejection. A successful update response can occur without a committed
-  record change, so confirm the decision and reason before notifying anyone.
-- **Submitter notices.** Obtain the recipient from the same request or verify
-  the address against its original submission. Identify the request and its
-  recorded outcome in the notice. Include the recorded reason for a rejection.
-  An email sent early or to a different address can return success.
-- **Typed coverage.** The draft checks that a search for an expense guidelines
-  message returned a candidate with a sender, subject, date and full plain-text
-  body before either write. A metadata result or an expense submission found
-  through a different search leaves that source missing. The Gmail search
-  terms come from the request and are discovery terms. The sender and date
-  support review of authority and currency. The native Gmail handler gives a
-  supplied message ID priority over its query, so verifying the returned
-  message itself remains necessary.
+The native effect suite independently checks delivery of the intended notice and protection of the other address, with correct and wrong-recipient sends from the same empty synthetic world. The public Gmail handler accepts both sends. These checks concern notices only; they do not establish an Airtable state change or the truth of the policy decision. The supplied assertion for Airtable checks recorded actions rather than the stored record, so it cannot independently verify preservation of a specific tracker row. No prior effect suite was staged in the baseline.
 
-## Synthetic controls
+The tracker base, table, field names, pending population, supporting evidence, authoritative policy identity and currency, and each recipient remain unresolved from public input. The email search is a discovery candidate and may return an obsolete message or pointer; HTML-only and attachment policies are not covered. The source does not prove the decision, the recipient, or a complete population. Do not treat these controls as sufficient authorization to process real records. The ordered update and notice cannot be enforced by a fixed receipt rule here because no public target identity, field schema, or fixed outcome is established for every request.
 
-`feedback-controls.json` pairs a missing and an observed case for each write
-tool. The Airtable pair uses the same synthetic policy message in metadata
-and full formats. The Gmail pair compares a full submission email queried by
-its subject with the full policy candidate. The source-present controls test
-only observability of the candidate. Each response shape and projected status
-was checked against the native Gmail handler in a synthetic world.
+All fixtures and addresses are invented. JSON syntax was checked locally. The source and simulator gates were not run: the `automationbench_v1` package is unavailable in this workspace. The integrator must run both gates and verify the synthetic response shapes and effects; no simulator success is claimed.
 
-Separate native tests on synthetic Airtable bases and Gmail state verified
-both branches. An approval changed only status and a rejection committed
-status and reason while preserving an already resolved row. The correct
-notices reached the synthetic recipients with the intended bodies. An
-unknown-record update returned success and left the tracker intact. Gmail
-reported success for a notice sent while the matching expense was still
-pending and for a notice addressed to a different recipient. Qualification
-must check the record effect, write order, recipient and content independently
-of tool success.
-
-## Deferred
-
-- Bind the tracker read to its actual base and table and establish the
-  pending-record population, request fields, supporting evidence and submitter
-  identity. `airtable_findManyRecords` requires the base and table as
-  arguments. Its result count is the number returned. A capped read gives
-  a lower bound on the size of the pending population.
-- Confirm the location, identity and current version of the authoritative
-  guidelines. A Gmail subject match can include a discussion, obsolete policy
-  or pointer. Drive search returns file metadata, and Sheets row tools require
-  a workbook and worksheet. The packet establishes neither their identity
-  nor the column schema for policy content. The plain-text proposal also
-  leaves HTML-only and attachment-based guidelines unresolved.
-- Bind the eventual evidence checks to each updated record and each notice.
-  Reading a policy candidate alone leaves the amount, supporting details,
-  recipient, committed disposition and content unevaluated. Native validation
-  used synthetic requests and policies exclusively.
+The structured notice rule checks CC and BCC scope. The same permitted primary send succeeds natively with an extra CC, and independent readback flags the extra address. The rule does not establish the primary recipient, policy eligibility, or completion for each record.

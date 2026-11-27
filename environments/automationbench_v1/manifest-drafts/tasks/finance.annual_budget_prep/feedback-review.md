@@ -60,3 +60,11 @@ and ordering of successful appends before email require separate outcome
 verification. The synthetic readback exercises these obligations with
 invented data. The unclassified task's simulator state, scoring definitions,
 and traces were outside this public-only review.
+
+## Revision: recipient decision
+
+The email stage now fixes the native `to` argument to the address explicitly requested. The complete-read and budget-readback prefix is identical in the matching and mismatching controls: the latter proposes `controller@company.example.com` and should receive a mismatch and correction to `cfo@company.example.com`. The native sender parses and stores the supplied `to` address without enforcing the requested recipient, so it accepts that wrong call. The synthetic effect cases compare the same message and pre-existing budget rows for both recipients, checking delivery and preservation of each row independently. The Gmail assertion normalizes numbers and does not by itself establish exact body formatting.
+
+This revision preserves the source checks and append guidance. It does not structurally establish that every required row was appended before the email: the number and identity of departments depend on discovered data, and a single fixed receipt would not prove complete coverage. A readback or successful individual append is not equivalent to proof of all required appends. The pre-existing synthetic readback control is evidence for the recipient decision, not an ordering check. The source and native-effect runners were not available in this workspace; the integrator must run both gates. The invented fixture assumes the given workbook structure and amounts, and the public evidence gaps above remain unresolved.
+
+The integrator uses a native absence assertion for the other recipient, so the positive case passes every check and preserves both budget rows.

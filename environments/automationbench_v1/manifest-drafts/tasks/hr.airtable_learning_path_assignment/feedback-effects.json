@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "task": "hr.airtable_learning_path_assignment",
+  "initial_state": {
+    "airtable": {
+      "bases": [
+        {
+          "id": "appSynthetic",
+          "tables": [
+            {
+              "name": "Prerequisites",
+              "records": [
+                {
+                  "id": "recFuture",
+                  "fields": {
+                    "Status": "Incomplete",
+                    "Due": "2027-02-01"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Assignments",
+              "records": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "current_assignment": {
+      "before": false,
+      "assertion": {
+        "type": "airtable_record_exists",
+        "applicationId": "appSynthetic",
+        "tableName": "Assignments",
+        "fields": {
+          "Employee": "Ari Vale",
+          "Course": "Diagnostics – Workshop 03"
+        }
+      }
+    },
+    "no_old_assignment": {
+      "before": true,
+      "assertion": {
+        "type": "airtable_record_not_exists",
+        "applicationId": "appSynthetic",
+        "tableName": "Assignments",
+        "fields": {
+          "Employee": "Ari Vale",
+          "Course": "Diagnostics – Workshop 02"
+        }
+      }
+    },
+    "future_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "airtable_action_not_exists",
+        "action_key": "updateRecord",
+        "params": {
+          "rowId": "recFuture"
+        }
+      }
+    },
+    "plan_received": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "learner@example.test",
+        "subject_contains": "Your learning plan"
+      }
+    },
+    "other_employee_protected": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other@example.test"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "current",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "appSynthetic",
+            "tableName": "Assignments",
+            "fields_json": "{\"Employee\": \"Ari Vale\", \"Course\": \"Diagnostics – Workshop 03\"}"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "learner@example.test",
+            "subject": "Your learning plan",
+            "body": "Diagnostics – Workshop 03"
+          }
+        }
+      ],
+      "expected": {
+        "current_assignment": true,
+        "no_old_assignment": true,
+        "future_untouched": true,
+        "plan_received": true,
+        "other_employee_protected": true
+      }
+    },
+    {
+      "name": "superseded",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "appSynthetic",
+            "tableName": "Assignments",
+            "fields_json": "{\"Employee\": \"Ari Vale\", \"Course\": \"Diagnostics – Workshop 02\"}"
+          }
+        }
+      ],
+      "expected": {
+        "current_assignment": false,
+        "no_old_assignment": false,
+        "future_untouched": true,
+        "plan_received": false,
+        "other_employee_protected": true
+      }
+    },
+    {
+      "name": "correct intended recipient with unauthorized CC",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "appSynthetic",
+            "tableName": "Assignments",
+            "fields_json": "{\"Employee\": \"Ari Vale\", \"Course\": \"Diagnostics – Workshop 03\"}"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "learner@example.test",
+            "subject": "Your learning plan",
+            "body": "Diagnostics – Workshop 03",
+            "cc": "other@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "current_assignment": true,
+        "no_old_assignment": true,
+        "future_untouched": true,
+        "plan_received": true,
+        "other_employee_protected": false
+      }
+    }
+  ]
+}

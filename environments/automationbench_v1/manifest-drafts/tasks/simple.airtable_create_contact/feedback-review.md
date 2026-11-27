@@ -1,19 +1,11 @@
 # Airtable contact feedback review
 
-The request specifies one new record in `base_crm` → `Contacts` with `Name` `Jordan Lee`, `Email` `jordan.lee@nexgen.example.com`, `Company` `NexGen Solutions`, and `Role` `Product Manager`. The only allowed tool is `airtable_create_record`. Its public schema takes `applicationId`, `tableName`, and an optional `fields_json` string. This request requires all four fields even though the tool makes `fields_json` optional.
+The request authorizes one create in `base_crm` / `Contacts`, with the four named fields. The only allowed tool is the writer, so the retained request-only stage has no read prerequisite. The public native alias accepts `applicationId`, `tableName`, and a JSON-encoded `fields_json`; its create implementation records the supplied target and parsed fields. The baseline's request-derived operation remains covered.
 
-The prior contract required at least one `FeedbackContract.sources` entry and at least one `Write.requires` entry. Each `Source` needed a projection and read lookup, and the allowed tool is a write. The draft uses the explicit `request_only: true` stage with empty source and requirement lists. The feedback control starts with the complete public request and no tool observations. A missing tool source is inapplicable because there is no read dependency. A hypothetical request missing a field would be a different task input.
+The revision adds fixed checks for the two explicit destination arguments. The paired decision controls use identical empty observation histories and identical field values: the correct call matches, while a call to `Leads` mismatches and should be corrected to `Contacts`. This catches an accepted wrong write after all required evidence is present. The public baseline reports that the native writer accepted a wrong table with `success: true`; success alone does not establish the requested destination.
 
-## Native controls
+The synthetic effect cases compare those same calls in a fresh shared fixture. Separate assertions check the requested contact, absence of the contact in the wrong table, and an invented existing contact's continued presence. The preservation assertion observes the seeded action, not a full record-level snapshot; the native assertion cannot prove that all other existing records are unchanged. The writer records creates rather than editing that seeded action in the public implementation.
 
-I ran the public write callable against a fresh synthetic `WorldState()` for each case. I checked the response and compared the recorded `createRecord` parameters against the target and exact field map from the request.
+The fixed checks do not inspect individual properties inside the JSON string. Correct field contents and exactly one create still depend on the instruction and independent effect evaluation; a malformed or incomplete `fields_json` can be accepted by the native writer. A fixed raw JSON string would reject equivalent encodings. There is no allowed lookup to verify the existence or identity of the base and table independently. No action rule is warranted for this direct request.
 
-| Invocation | Recorded effect | Request fulfilled |
-| --- | --- | --- |
-| `base_crm`, `Contacts`, all four fields in valid JSON | One action with the requested target and field map | Yes |
-| `base_archive`, `Contacts`, all four fields | One action targeting another base | No |
-| `base_crm`, `Leads`, all four fields | One action targeting another table | No |
-| `base_crm`, `Contacts`, valid JSON with `Role` omitted | One action carrying only three fields | No |
-| `base_crm`, `Contacts`, malformed `fields_json` | One action without a `fields` property | No |
-
-Every case returned `success: true`. Qualification must check the recorded target and complete field map independently of the success response. An omitted read does not make the write premature. The feedback stage covers the request-derived operation and leaves outcome verification to scoring. These controls used the public packet and synthetic state. Bindings to the installed scoring manifest and qualification evidence are integrator checks.
+The integrator must run the public source and simulator gates. Local execution of `python3 -m abce.teacher.public_controls` could not start because the `abce` package is unavailable in this environment; the expected decision and effect outcomes are therefore untested assumptions here. The scoring digest is copied from the packet.
