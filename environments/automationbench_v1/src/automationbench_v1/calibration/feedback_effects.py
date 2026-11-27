@@ -7,11 +7,12 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from automationbench.rubric.registry import AssertionRegistry
 
 from ..capture import canonical_json, collect_local_evidence
+from ..feedback_identity import ResultPath, result_identity
 from ..limited_tools import AutomationBenchLimitedToolset, AutomationBenchLimitedToolsetConfig
 from ..simulation import simulated_setup, world_clock_base
 from ..tools import AutomationBenchState
@@ -30,12 +31,11 @@ class NativeCheck(EffectModel):
 
 
 StepName = Annotated[str, Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")]
-ResultPathElement = str | Annotated[StrictInt, Field(ge=0)]
 
 
 class ResultArgument(EffectModel):
     call: StepName
-    path: Annotated[tuple[ResultPathElement, ...], Field(min_length=1, max_length=8)]
+    path: ResultPath
 
 
 class SimulatorCall(EffectModel):
@@ -95,19 +95,6 @@ class EffectSuite(EffectModel):
 def observations(state: dict, checks: dict[str, NativeCheck]) -> dict[str, bool]:
     world = load_world(state)
     return {name: AssertionRegistry.check(world, check.assertion) for name, check in checks.items()}
-
-
-def result_identity(payload: object, path: tuple[ResultPathElement, ...]) -> str | int | None:
-    value = payload
-    for segment in path:
-        array_index = type(segment) is int and isinstance(value, list) and 0 <= segment < len(value)
-        object_field = isinstance(segment, str) and isinstance(value, dict) and segment in value
-        if not (array_index or object_field):
-            return None
-        value = value[segment]
-    if type(value) is int or isinstance(value, str) and value.strip():
-        return value
-    return None
 
 
 def bound_arguments(

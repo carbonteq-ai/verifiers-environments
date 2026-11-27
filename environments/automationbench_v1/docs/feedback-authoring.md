@@ -100,6 +100,21 @@ Use `release --worker <worker> --claim <token> --task <task> --reason <reason>`
 to reassign an abandoned task while retaining its history. Use `show` to
 inspect the wave state.
 
+When a write must use an ID returned by an earlier writer, give the later
+stage a `handoffs` entry with `from_tool`, `result_path`, and `argument`.
+The producing tool must belong to an earlier stage. The path contains exact
+object keys and integer array positions. For a task created in an earlier
+`asana_create_task` call, point the later writer's `task` argument at the
+actual task ID field in the create response. A result from the current
+assistant tool batch is too late. A matching result proves ID provenance.
+Use the task instruction and native effect checks to establish that the ID
+is the one intended for this action when several earlier creates exist.
+
+For a handoff control, supply `write_arguments` and `expected_handoffs`
+keyed by the bound argument. Exercise `matched`, `missing`, and `mismatch`
+where possible, and `ambiguous` if several earlier IDs leave the intended
+target uncertain. A passing handoff still requires native effect readback.
+
 Place synthetic prefixes in `feedback-controls.json`. Each case names a
 mapped writer, earlier tool calls and responses, and the full expected set of
 scoped source statuses. Include paired source-missing and source-present

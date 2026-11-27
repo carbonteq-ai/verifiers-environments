@@ -85,7 +85,7 @@ def test_request_only_must_be_explicit_and_have_no_read_prerequisites():
         FeedbackContract.model_validate({**base, "writes": [write]})
     direct = FeedbackContract.model_validate({**base, "writes": [{**write, "request_only": True}]})
     assert direct.model_dump()["writes"][0]["request_only"] is True
-    with pytest.raises(ValueError, match="cannot declare read prerequisites"):
+    with pytest.raises(ValueError, match="cannot declare evidence prerequisites"):
         FeedbackContract.model_validate(
             {
                 **base,

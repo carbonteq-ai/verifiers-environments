@@ -18,6 +18,7 @@ from pydantic import (
 )
 
 from .contracts.loader import _decode, canonical_contract_digest, load_task_contract
+from .feedback_identity import ResultPath
 
 Name = Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z_0-9]*$")]
 TaskName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")]
@@ -153,11 +154,18 @@ class Source(StrictModel):
         return self
 
 
+class WriteHandoff(StrictModel):
+    from_tool: Name
+    result_path: ResultPath
+    argument: Name
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
     instruction: Text
     request_only: Literal[True] | None = None
+    handoffs: Annotated[tuple[WriteHandoff, ...], Field(max_length=4)] = ()
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -171,14 +179,18 @@ class Write(StrictModel):
         data = handler(self)
         if self.request_only is None:
             data.pop("request_only", None)
+        if not self.handoffs:
+            data.pop("handoffs", None)
         return data
 
     @model_validator(mode="after")
     def evidence_mode(self):
-        if self.request_only and self.requires:
-            raise ValueError("a request-only write cannot declare read prerequisites")
-        if not self.request_only and not self.requires:
-            raise ValueError("a write without read prerequisites must explicitly use request_only")
+        if self.request_only and (self.requires or self.handoffs):
+            raise ValueError("a request-only write cannot declare evidence prerequisites")
+        if not self.request_only and not (self.requires or self.handoffs):
+            raise ValueError("a write without evidence prerequisites must explicitly use request_only")
+        if len({handoff.argument for handoff in self.handoffs}) != len(self.handoffs):
+            raise ValueError("a write argument can require only one handoff")
         return self
 
 
@@ -228,6 +240,8 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"{write.tools} references unknown or duplicate sources")
             if len(set(write.tools)) != len(write.tools) or used_tools.intersection(write.tools):
                 raise ValueError(f"write tools must belong to one feedback stage: {write.tools}")
+            if any(handoff.from_tool not in used_tools for handoff in write.handoffs):
+                raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
             used_tools.update(write.tools)
         return self
 
@@ -285,7 +299,11 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
             validate(projection.tool, read_kinds)
     for step in contract.writes:
         for tool in step.tools:
-            validate(tool, {"write", "write_bulk"})
+            action = validate(tool, {"write", "write_bulk"})
+            if step.handoffs:
+                parameters = inspect.signature(action).parameters.keys() - {"world"}
+                if any(handoff.argument not in parameters for handoff in step.handoffs):
+                    raise ValueError(f"{tool} declares an unknown handoff argument")
 
 
 @lru_cache(maxsize=128)
