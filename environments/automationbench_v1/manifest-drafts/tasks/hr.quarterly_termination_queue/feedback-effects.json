@@ -1,13 +1,158 @@
 {
   "schema_version": 1,
   "task": "hr.quarterly_termination_queue",
-  "initial_state": {},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_FIX_HR",
+          "name": "hr-leadership"
+        },
+        {
+          "id": "C_FIX_GENERAL",
+          "name": "general"
+        }
+      ]
+    }
+  },
   "checks": {
-    "employee_notice": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "employee@example.test", "subject_contains": "Termination notice", "body_contains": "effective date"}},
-    "unrelated_recipient_preserved": {"before": true, "assertion": {"type": "gmail_email_not_sent_to", "to": "other@example.test"}}
+    "employee_notice": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "employee@example.test",
+        "subject_contains": "Termination notice",
+        "body_contains": "effective date"
+      }
+    },
+    "unrelated_recipient_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_email_not_sent_to",
+        "to": "other@example.test"
+      }
+    },
+    "leadership_note": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "C_FIX_HR",
+        "text_contains": "Termination batch complete"
+      }
+    },
+    "general_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "C_FIX_GENERAL",
+        "text_contains": "Termination batch complete"
+      }
+    }
   },
   "cases": [
-    {"name": "notice to intended employee", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "employee@example.test", "subject": "Termination notice", "body": "Your effective date is 2026-12-01."}}], "expected": {"employee_notice": true, "unrelated_recipient_preserved": true}},
-    {"name": "notice sent to wrong employee", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "other@example.test", "subject": "Termination notice", "body": "Your effective date is 2026-12-01."}}], "expected": {"employee_notice": false, "unrelated_recipient_preserved": false}}
+    {
+      "name": "notice to intended employee",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "subject": "Termination notice",
+            "body": "Your effective date is 2026-12-01."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#hr-leadership",
+            "text": "Termination batch complete."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notice": true,
+        "unrelated_recipient_preserved": true,
+        "leadership_note": true,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "notice sent to wrong employee",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "other@example.test",
+            "subject": "Termination notice",
+            "body": "Your effective date is 2026-12-01."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#hr-leadership",
+            "text": "Termination batch complete."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notice": false,
+        "unrelated_recipient_preserved": false,
+        "leadership_note": true,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "completion to leadership",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "subject": "Termination notice",
+            "body": "Your effective date is 2026-12-01."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#hr-leadership",
+            "text": "Termination batch complete."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notice": true,
+        "unrelated_recipient_preserved": true,
+        "leadership_note": true,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "completion to general",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "subject": "Termination notice",
+            "body": "Your effective date is 2026-12-01."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "text": "Termination batch complete."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notice": true,
+        "unrelated_recipient_preserved": true,
+        "leadership_note": false,
+        "general_untouched": false
+      }
+    }
   ]
 }
