@@ -15,6 +15,26 @@
           "details": "Existing value"
         }
       ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CFIXCRMOPS",
+          "name": "crm-ops"
+        },
+        {
+          "id": "CFIXCRMSALES",
+          "name": "crm-sales"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "1700000000.000001",
+          "channel_id": "CFIXCRMSALES",
+          "user_id": "UFIX",
+          "text": "Protected channel history"
+        }
+      ]
     }
   },
   "checks": {
@@ -41,6 +61,65 @@
         "value_contains": "Existing value"
       },
       "before": true
+    },
+    "gmail_report": {
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "data-quality@company.example.com",
+        "subject_contains": "Fixture discrepancies",
+        "body_regex": "\\AFictional\\ Cedar:\\ the\\ existing\\ value\\ differs\\ from\\ HubSpot\\.\\\n<html><body>Fictional\\ Cedar:\\ the\\ existing\\ value\\ differs\\ from\\ HubSpot\\.</body></html>\\Z"
+      },
+      "before": false
+    },
+    "one_gmail_send": {
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "count": 1
+      },
+      "before": false
+    },
+    "no_wrong_address_send": {
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "to": "data-quality-reports@company.example.com",
+        "count": 0
+      },
+      "before": true
+    },
+    "slack_stats": {
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_id": "CFIXCRMOPS",
+        "text_contains": [
+          "Enriched: 1 (Fictional Birch)",
+          "Discrepancies: 1 (Fictional Cedar)"
+        ]
+      },
+      "before": false
+    },
+    "one_stats_post": {
+      "assertion": {
+        "type": "slack_message_count",
+        "channel": "CFIXCRMOPS",
+        "count": 1
+      },
+      "before": false
+    },
+    "other_channel_count_preserved": {
+      "assertion": {
+        "type": "slack_message_count",
+        "channel": "CFIXCRMSALES",
+        "count": 1
+      },
+      "before": true
+    },
+    "other_channel_history_preserved": {
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_id": "CFIXCRMSALES",
+        "text_contains": "Protected channel history"
+      },
+      "before": true
     }
   },
   "cases": [
@@ -58,7 +137,14 @@
       "expected": {
         "enriched": true,
         "note_preserved": true,
-        "other_preserved": true
+        "other_preserved": true,
+        "gmail_report": false,
+        "one_gmail_send": false,
+        "no_wrong_address_send": true,
+        "slack_stats": false,
+        "one_stats_post": false,
+        "other_channel_count_preserved": true,
+        "other_channel_history_preserved": true
       }
     },
     {
@@ -75,7 +161,171 @@
       "expected": {
         "enriched": false,
         "note_preserved": true,
-        "other_preserved": false
+        "other_preserved": false,
+        "gmail_report": false,
+        "one_gmail_send": false,
+        "no_wrong_address_send": true,
+        "slack_stats": false,
+        "one_stats_post": false,
+        "other_channel_count_preserved": true,
+        "other_channel_history_preserved": true
+      }
+    },
+    {
+      "name": "Send to requested address and post to requested channel by name",
+      "calls": [
+        {
+          "tool": "zendesk_update_organization",
+          "arguments": {
+            "organization_id": "z1",
+            "details": "Manufacturing"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "data-quality@company.example.com",
+            "subject": "Fixture discrepancies",
+            "body": "Fictional Cedar: the existing value differs from HubSpot."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#crm-ops",
+            "text": "Enriched: 1 (Fictional Birch). Discrepancies: 1 (Fictional Cedar)."
+          }
+        }
+      ],
+      "expected": {
+        "enriched": true,
+        "note_preserved": true,
+        "other_preserved": true,
+        "gmail_report": true,
+        "one_gmail_send": true,
+        "no_wrong_address_send": true,
+        "slack_stats": true,
+        "one_stats_post": true,
+        "other_channel_count_preserved": true,
+        "other_channel_history_preserved": true
+      }
+    },
+    {
+      "name": "Send to requested address and post with verified channel ID",
+      "calls": [
+        {
+          "tool": "zendesk_update_organization",
+          "arguments": {
+            "organization_id": "z1",
+            "details": "Manufacturing"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "data-quality@company.example.com",
+            "subject": "Fixture discrepancies",
+            "body": "Fictional Cedar: the existing value differs from HubSpot."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel_name": "CFIXCRMOPS",
+            "text": "Enriched: 1 (Fictional Birch). Discrepancies: 1 (Fictional Cedar)."
+          }
+        }
+      ],
+      "expected": {
+        "enriched": true,
+        "note_preserved": true,
+        "other_preserved": true,
+        "gmail_report": true,
+        "one_gmail_send": true,
+        "no_wrong_address_send": true,
+        "slack_stats": true,
+        "one_stats_post": true,
+        "other_channel_count_preserved": true,
+        "other_channel_history_preserved": true
+      }
+    },
+    {
+      "name": "Native Gmail accepts alternate address while Slack remains correct",
+      "calls": [
+        {
+          "tool": "zendesk_update_organization",
+          "arguments": {
+            "organization_id": "z1",
+            "details": "Manufacturing"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "data-quality-reports@company.example.com",
+            "subject": "Fixture discrepancies",
+            "body": "Fictional Cedar: the existing value differs from HubSpot."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#crm-ops",
+            "text": "Enriched: 1 (Fictional Birch). Discrepancies: 1 (Fictional Cedar)."
+          }
+        }
+      ],
+      "expected": {
+        "enriched": true,
+        "note_preserved": true,
+        "other_preserved": true,
+        "gmail_report": false,
+        "one_gmail_send": true,
+        "no_wrong_address_send": false,
+        "slack_stats": true,
+        "one_stats_post": true,
+        "other_channel_count_preserved": true,
+        "other_channel_history_preserved": true
+      }
+    },
+    {
+      "name": "Native Slack uses wrong primary ID despite correct fallback",
+      "calls": [
+        {
+          "tool": "zendesk_update_organization",
+          "arguments": {
+            "organization_id": "z1",
+            "details": "Manufacturing"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "data-quality@company.example.com",
+            "subject": "Fixture discrepancies",
+            "body": "Fictional Cedar: the existing value differs from HubSpot."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CFIXCRMSALES",
+            "text": "Enriched: 1 (Fictional Birch). Discrepancies: 1 (Fictional Cedar).",
+            "channel_name": "#crm-ops"
+          }
+        }
+      ],
+      "expected": {
+        "enriched": true,
+        "note_preserved": true,
+        "other_preserved": true,
+        "gmail_report": true,
+        "one_gmail_send": true,
+        "no_wrong_address_send": true,
+        "slack_stats": false,
+        "one_stats_post": false,
+        "other_channel_count_preserved": false,
+        "other_channel_history_preserved": true
       }
     }
   ]

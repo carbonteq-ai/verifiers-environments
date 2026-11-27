@@ -12,6 +12,30 @@
           "id": "tpl_other",
           "name": "Insurance Renewal"
         }
+      ],
+      "envelopes": [
+        {
+          "id": "env_good",
+          "status": "created",
+          "signers": [
+            {
+              "name": "Good Contact",
+              "email": "good@example.test",
+              "recipient_id": "1"
+            }
+          ]
+        },
+        {
+          "id": "env_former",
+          "status": "created",
+          "signers": [
+            {
+              "name": "Former Contact",
+              "email": "former@example.test",
+              "recipient_id": "1"
+            }
+          ]
+        }
       ]
     }
   },
@@ -30,12 +54,84 @@
         "signer_email": "contact@example.test"
       }
     },
-    "compliant_untouched": {
+    "compliant_draft_preserved": {
       "before": true,
       "assertion": {
-        "type": "docusign_envelope_not_sent_to",
-        "email": "good@example.test"
+        "type": "docusign_envelope_status_equals",
+        "envelope_id": "env_good",
+        "status": "created"
       }
+    },
+    "inactive_draft_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "envelope_id": "env_former",
+        "status": "created"
+      }
+    },
+    "compliant_email_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "good@example.test"
+      }
+    },
+    "inactive_email_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "former@example.test"
+      }
+    },
+    "specific_followup": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "contact@example.test",
+        "body_contains": [
+          "500000",
+          "1000000",
+          "2026-01-01"
+        ]
+      }
+    },
+    "intended_envelope_sent": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_sent"
+      },
+      "result_args": [
+        {
+          "target": [
+            "envelope_id"
+          ],
+          "call": "created",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ]
+        }
+      ]
+    },
+    "new_envelope_excludes_compliant_signer": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_not_has_signer",
+        "signer_email": "good@example.test"
+      },
+      "result_args": [
+        {
+          "target": [
+            "envelope_id"
+          ],
+          "call": "created",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ]
+        }
+      ]
     }
   },
   "cases": [
@@ -49,13 +145,20 @@
             "signer_name": "Example Contact",
             "signer_email": "contact@example.test",
             "status": "sent"
-          }
+          },
+          "id": "created"
         }
       ],
       "expected": {
         "right_template": true,
         "right_contact": true,
-        "compliant_untouched": true
+        "compliant_draft_preserved": true,
+        "inactive_draft_preserved": true,
+        "compliant_email_untouched": true,
+        "inactive_email_untouched": true,
+        "specific_followup": false,
+        "intended_envelope_sent": true,
+        "new_envelope_excludes_compliant_signer": true
       }
     },
     {
@@ -68,13 +171,134 @@
             "signer_name": "Good Contact",
             "signer_email": "good@example.test",
             "status": "sent"
-          }
+          },
+          "id": "created"
         }
       ],
       "expected": {
         "right_template": false,
         "right_contact": false,
-        "compliant_untouched": false
+        "compliant_draft_preserved": true,
+        "inactive_draft_preserved": true,
+        "compliant_email_untouched": true,
+        "inactive_email_untouched": true,
+        "specific_followup": false,
+        "intended_envelope_sent": true,
+        "new_envelope_excludes_compliant_signer": false
+      }
+    },
+    {
+      "name": "send acknowledged draft then email only affected vendor",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tpl_cert",
+            "signer_name": "Example Contact",
+            "signer_email": "contact@example.test",
+            "status": "created"
+          },
+          "id": "created"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "created",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "contact@example.test",
+            "subject": "Updated certificate request",
+            "body": "We sent a DocuSign request for a new certificate. Your recorded GL is 500000 versus the 1000000 minimum. The certificate expired on 2026-01-01."
+          }
+        }
+      ],
+      "expected": {
+        "right_template": true,
+        "right_contact": true,
+        "compliant_draft_preserved": true,
+        "inactive_draft_preserved": true,
+        "compliant_email_untouched": true,
+        "inactive_email_untouched": true,
+        "specific_followup": true,
+        "intended_envelope_sent": true,
+        "new_envelope_excludes_compliant_signer": true
+      }
+    },
+    {
+      "name": "native send accepts existing compliant draft instead",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tpl_cert",
+            "signer_name": "Example Contact",
+            "signer_email": "contact@example.test",
+            "status": "created"
+          },
+          "id": "created"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {
+            "envelope_id": "env_good"
+          }
+        }
+      ],
+      "expected": {
+        "right_template": true,
+        "right_contact": true,
+        "compliant_draft_preserved": false,
+        "inactive_draft_preserved": true,
+        "compliant_email_untouched": true,
+        "inactive_email_untouched": true,
+        "specific_followup": false,
+        "intended_envelope_sent": false,
+        "new_envelope_excludes_compliant_signer": true
+      }
+    },
+    {
+      "name": "native Gmail accepts compliant and inactive contacts on CC",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tpl_cert",
+            "signer_name": "Example Contact",
+            "signer_email": "contact@example.test",
+            "status": "sent"
+          },
+          "id": "created"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "contact@example.test",
+            "subject": "Updated certificate request",
+            "body": "We sent a DocuSign request for a new certificate. Your recorded GL is 500000 versus the 1000000 minimum. The certificate expired on 2026-01-01.",
+            "cc": "good@example.test,former@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "right_template": true,
+        "right_contact": true,
+        "compliant_draft_preserved": true,
+        "inactive_draft_preserved": true,
+        "compliant_email_untouched": false,
+        "inactive_email_untouched": false,
+        "specific_followup": true,
+        "intended_envelope_sent": true,
+        "new_envelope_excludes_compliant_signer": true
       }
     }
   ]
