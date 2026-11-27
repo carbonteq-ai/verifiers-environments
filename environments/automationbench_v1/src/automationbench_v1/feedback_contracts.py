@@ -1571,8 +1571,11 @@ class FeedbackContract(StrictModel):
                 coverage = prerequisite.coverage
                 if coverage and (
                     stage := write if coverage.tool in write.tools else used_writes.get(coverage.tool)
-                ) and stage.unavailable_evidence:
-                    raise ValueError("action coverage cannot require a writer held for unavailable evidence")
+                ):
+                    if stage.unavailable_evidence:
+                        raise ValueError("action coverage cannot require a writer held for unavailable evidence")
+                    if stage.unmapped_evidence:
+                        raise ValueError("action coverage cannot require a writer with unmapped evidence")
                 if (
                     coverage
                     and coverage.tool not in used_writes
@@ -1593,6 +1596,11 @@ class FeedbackContract(StrictModel):
                 for call in action.calls
             ):
                 raise ValueError("an action cannot propose a writer held for unavailable evidence")
+            if any(
+                call.tool in used_writes and used_writes[call.tool].unmapped_evidence
+                for call in action.calls
+            ):
+                raise ValueError("an action cannot propose a writer with unmapped evidence")
             action_sources = {action.source, *action.requires}
             if action.rule:
                 action_sources.add(action.rule.source)
