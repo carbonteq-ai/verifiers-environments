@@ -1,14 +1,169 @@
 {
   "schema_version": 1,
   "task": "support.gorgias_freshdesk_migration",
-  "initial_state": {"gorgias": {"tickets": [{"id": "fixture-101", "subject": "Parcel question", "status": "open"}, {"id": "fixture-102", "subject": "Private case", "status": "closed"}]}, "freshdesk": {"tickets": []}},
+  "initial_state": {
+    "gorgias": {
+      "tickets": [
+        {
+          "id": "fixture-101",
+          "subject": "Parcel question",
+          "status": "open"
+        },
+        {
+          "id": "fixture-102",
+          "subject": "Private case",
+          "status": "closed"
+        }
+      ]
+    },
+    "freshdesk": {
+      "tickets": []
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "COPS",
+          "name": "support-ops"
+        },
+        {
+          "id": "COTHER",
+          "name": "support-general"
+        }
+      ],
+      "messages": []
+    }
+  },
   "checks": {
-    "eligible_created": {"before": false, "assertion": {"type": "freshdesk_ticket_exists", "subject": "Parcel question", "status": 2}},
-    "excluded_not_created": {"before": true, "assertion": {"type": "freshdesk_ticket_not_exists", "subject": "Private case"}},
-    "source_preserved": {"before": true, "assertion": {"type": "gorgias_ticket_exists", "ticket_id": "fixture-102", "status": "closed"}}
+    "eligible_created": {
+      "before": false,
+      "assertion": {
+        "type": "freshdesk_ticket_exists",
+        "subject": "Parcel question",
+        "status": 2
+      }
+    },
+    "excluded_not_created": {
+      "before": true,
+      "assertion": {
+        "type": "freshdesk_ticket_not_exists",
+        "subject": "Private case"
+      }
+    },
+    "source_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gorgias_ticket_exists",
+        "ticket_id": "fixture-102",
+        "status": "closed"
+      }
+    },
+    "notice_in_ops": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "COPS",
+        "text_contains": "Migration complete"
+      }
+    },
+    "other_channel_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "COTHER",
+        "text_contains": "Migration complete"
+      }
+    }
   },
   "cases": [
-    {"name": "synthetic policy followed", "calls": [{"tool": "freshdesk_create_ticket", "arguments": {"subject": "Parcel question", "status": 2}}], "expected": {"eligible_created": true, "excluded_not_created": true, "source_preserved": true}},
-    {"name": "excluded ticket also migrated", "calls": [{"tool": "freshdesk_create_ticket", "arguments": {"subject": "Parcel question", "status": 2}}, {"tool": "freshdesk_create_ticket", "arguments": {"subject": "Private case", "status": 2}}], "expected": {"eligible_created": true, "excluded_not_created": false, "source_preserved": true}}
+    {
+      "name": "synthetic policy followed",
+      "calls": [
+        {
+          "tool": "freshdesk_create_ticket",
+          "arguments": {
+            "subject": "Parcel question",
+            "status": 2
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Migration complete."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_created": true,
+        "excluded_not_created": true,
+        "source_preserved": true,
+        "notice_in_ops": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "excluded ticket also migrated",
+      "calls": [
+        {
+          "tool": "freshdesk_create_ticket",
+          "arguments": {
+            "subject": "Parcel question",
+            "status": 2
+          }
+        },
+        {
+          "tool": "freshdesk_create_ticket",
+          "arguments": {
+            "subject": "Private case",
+            "status": 2
+          }
+        }
+      ],
+      "expected": {
+        "eligible_created": true,
+        "excluded_not_created": false,
+        "source_preserved": true,
+        "notice_in_ops": false,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "completion posted to support ops",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Migration complete."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_created": false,
+        "excluded_not_created": true,
+        "source_preserved": true,
+        "notice_in_ops": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "completion posted to wrong channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COTHER",
+            "text": "Migration complete."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_created": false,
+        "excluded_not_created": true,
+        "source_preserved": true,
+        "notice_in_ops": false,
+        "other_channel_untouched": false
+      }
+    }
   ]
 }

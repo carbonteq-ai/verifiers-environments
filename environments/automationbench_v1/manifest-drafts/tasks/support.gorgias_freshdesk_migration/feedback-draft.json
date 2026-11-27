@@ -6,12 +6,106 @@
     {
       "id": "gorgias_tickets",
       "label": "Gorgias tickets to assess against the migration policy",
-      "fields": {"id": "nonempty_text", "subject": "nullable_text", "status": "nonempty_text", "channel": "nonempty_text", "customer": "present", "customer_email": "nullable_text", "messages": "present", "tags": "text_list"},
-      "observations": [{"tool": "gorgias_get_tickets", "rows": ["tickets", "*"], "population_count": ["count"], "response_matches": [{"path": ["success"], "value": true}]}],
-      "lookup": {"tool": "gorgias_get_tickets", "arguments": {}}
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "nullable_text",
+        "status": "nonempty_text",
+        "channel": "nonempty_text",
+        "customer": "present",
+        "customer_email": "nullable_text",
+        "messages": "present",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "gorgias_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gorgias_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "slack_channels",
+      "label": "Available Slack channels",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
     }
   ],
   "writes": [
-    {"tools": ["freshdesk_create_ticket"], "requires": ["gorgias_tickets"], "instruction": "Assess the source tickets against the migration policy before creating eligible tickets in Freshdesk. Apply the policy's field mappings and preserve the source records. Inspect existing destination tickets and migration log to avoid duplicates."}
+    {
+      "tools": [
+        "freshdesk_create_ticket"
+      ],
+      "requires": [
+        "gorgias_tickets"
+      ],
+      "instruction": "Assess the source tickets against the migration policy before creating eligible tickets in Freshdesk. Apply the policy's field mappings and preserve the source records. Inspect existing destination tickets and migration log to avoid duplicates."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "gorgias_tickets",
+        "slack_channels"
+      ],
+      "instruction": "After the eligible migration and its log are complete, post the completion update to #support-ops.",
+      "fixed_arguments": {
+        "channel": "#support-ops"
+      },
+      "observed_identities": {
+        "channel": {
+          "source": "slack_channels",
+          "id_field": "id",
+          "label_field": "name",
+          "literal_prefix": "#",
+          "ignore_label_case": true,
+          "fallback_argument": "channel_name"
+        }
+      }
+    }
   ]
 }
