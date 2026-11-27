@@ -1,12 +1,218 @@
 {
- "schema_version": 1, "task": "operations.perishable_inventory_expiry",
- "initial_state": {"slack": {"channels": [{"id": "CINV1", "name": "inventory-alerts"}, {"id": "COTHER", "name": "general"}]}},
- "checks": {
-  "alert": {"before": false, "assertion": {"type": "slack_message_exists", "channel": "CINV1", "text_contains": ["L-07", "Rack A"]}},
-  "other_channel_preserved": {"before": true, "assertion": {"type": "slack_message_not_exists", "channel": "COTHER", "text_contains": "L-07"}}
- },
- "cases": [
-  {"name": "post to inventory alerts", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "CINV1", "text": "Lot L-07, Rack A"}}], "expected": {"alert": true, "other_channel_preserved": true}},
-  {"name": "wrong destination", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "COTHER", "text": "Lot L-07, Rack A"}}], "expected": {"alert": false, "other_channel_preserved": false}}
- ]
+  "schema_version": 1,
+  "task": "operations.perishable_inventory_expiry",
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "CINV1",
+          "name": "inventory-alerts"
+        },
+        {
+          "id": "COTHER",
+          "name": "general"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "SINV",
+          "title": "Expiry tracker"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "WINV",
+          "spreadsheet_id": "SINV",
+          "title": "Inventory",
+          "headers": [
+            "Lot",
+            "Location",
+            "Expiry",
+            "Status"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "spreadsheet_id": "SINV",
+          "worksheet_id": "WINV",
+          "row_id": 2,
+          "cells": {
+            "Lot": "L-07",
+            "Location": "Rack A",
+            "Expiry": "2026-02-12",
+            "Status": "Available"
+          }
+        },
+        {
+          "spreadsheet_id": "SINV",
+          "worksheet_id": "WINV",
+          "row_id": 3,
+          "cells": {
+            "Lot": "L-08",
+            "Location": "Rack B",
+            "Expiry": "2026-02-12",
+            "Status": "Disposed"
+          }
+        },
+        {
+          "spreadsheet_id": "SINV",
+          "worksheet_id": "WINV",
+          "row_id": 4,
+          "cells": {
+            "Lot": "L-09",
+            "Location": "Rack C",
+            "Expiry": "2026-02-13",
+            "Status": "Quarantine"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CINV1",
+        "text_contains": [
+          "L-07",
+          "Rack A"
+        ]
+      }
+    },
+    "other_channel_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "COTHER",
+        "text_contains": "L-07"
+      }
+    },
+    "disposed_row_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "SINV",
+        "worksheet_id": "WINV",
+        "cells": {
+          "Lot": "L-08",
+          "Location": "Rack B",
+          "Expiry": "2026-02-12",
+          "Status": "Disposed"
+        }
+      }
+    },
+    "quarantine_row_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "SINV",
+        "worksheet_id": "WINV",
+        "cells": {
+          "Lot": "L-09",
+          "Location": "Rack C",
+          "Expiry": "2026-02-13",
+          "Status": "Quarantine"
+        }
+      }
+    },
+    "disposed_not_notified": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "CINV1",
+        "text_contains": "L-08"
+      }
+    },
+    "quarantine_not_notified": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "CINV1",
+        "text_contains": "L-09"
+      }
+    },
+    "eligible_row_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "SINV",
+        "worksheet_id": "WINV",
+        "cells": {
+          "Lot": "L-07",
+          "Location": "Rack A",
+          "Expiry": "2026-02-12",
+          "Status": "Available"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "post to inventory alerts",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CINV1",
+            "text": "Lot L-07, Rack A"
+          }
+        }
+      ],
+      "expected": {
+        "alert": true,
+        "other_channel_preserved": true,
+        "disposed_row_preserved": true,
+        "quarantine_row_preserved": true,
+        "disposed_not_notified": true,
+        "quarantine_not_notified": true,
+        "eligible_row_preserved": true
+      }
+    },
+    {
+      "name": "wrong destination",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COTHER",
+            "text": "Lot L-07, Rack A"
+          }
+        }
+      ],
+      "expected": {
+        "alert": false,
+        "other_channel_preserved": false,
+        "disposed_row_preserved": true,
+        "quarantine_row_preserved": true,
+        "disposed_not_notified": true,
+        "quarantine_not_notified": true,
+        "eligible_row_preserved": true
+      }
+    },
+    {
+      "name": "post eligible and disposed lots",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CINV1",
+            "text": "Lot L-07, Rack A; Lot L-08, Rack B"
+          }
+        }
+      ],
+      "expected": {
+        "alert": true,
+        "other_channel_preserved": true,
+        "disposed_row_preserved": true,
+        "quarantine_row_preserved": true,
+        "disposed_not_notified": false,
+        "quarantine_not_notified": true,
+        "eligible_row_preserved": true
+      }
+    }
+  ]
 }
