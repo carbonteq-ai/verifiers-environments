@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "task": "support.zendesk_escalation_waterfall",
+  "scoring_manifest_sha256": "efc6f59c011cf4542113083e9b8e50dcc5a280515792a17e030714c9c9c3c15f",
+  "sources": [
+    {
+      "id": "tickets",
+      "label": "Zendesk ticket population",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "status": "text",
+        "group_id": "nullable_text",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zendesk_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "history",
+      "label": "Escalation tracker ws_history",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_escalation"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_history"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 100
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_escalation"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_history"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_escalation",
+          "worksheet": "ws_history",
+          "row_count": 100
+        }
+      },
+      "complete_empty": {
+        "collection": [
+          "rows"
+        ],
+        "count": [
+          "total_count"
+        ],
+        "response_matches": [
+          {
+            "path": [
+              "success"
+            ],
+            "value": true
+          },
+          {
+            "path": [
+              "spreadsheet_id"
+            ],
+            "value": "ss_escalation"
+          },
+          {
+            "path": [
+              "worksheet_id"
+            ],
+            "value": "ws_history"
+          }
+        ]
+      }
+    },
+    {
+      "id": "config",
+      "label": "Escalation tracker ws_config",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_escalation"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_config"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 100
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_escalation"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_config"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_escalation",
+          "worksheet": "ws_config",
+          "row_count": 100
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "zendesk_update_ticket",
+        "zendesk_add_tags_to_ticket",
+        "zendesk_add_comment_to_ticket",
+        "zendesk_remove_tags_from_ticket"
+      ],
+      "requires": [
+        "tickets",
+        "history",
+        "config"
+      ],
+      "instruction": "Inspect the review tickets and their existing groups and tags before changing them. Check prior escalation history and configuration before deciding readiness and the next tier. Tickets already at the maximum tier must stay in their group, receive the max-tier tag, and get a comment that they are already at the maximum tier; preserve existing tags."
+    },
+    {
+      "tools": [
+        "google_sheets_add_row",
+        "google_sheets_update_row",
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "config"
+      ],
+      "instruction": "Use the reviewed ticket outcomes to log updates to ws_log and summarize them in #support-escalations, including the Batch_Reference from ws_config."
+    }
+  ]
+}
