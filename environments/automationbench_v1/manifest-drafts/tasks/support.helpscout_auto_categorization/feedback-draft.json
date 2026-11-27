@@ -7,7 +7,7 @@
       "id": "conversations",
       "label": "active Help Scout conversations with their subjects, customer threads, current tags, and mailboxes",
       "fields": {
-        "id": "text",
+        "id": "nonempty_text",
         "subject": "text",
         "status": "text",
         "tags": "text_list",
@@ -17,13 +17,26 @@
       "observations": [
         {
           "tool": "helpscout_get_conversations",
-          "rows": ["conversations", "*"],
+          "rows": [
+            "conversations",
+            "*"
+          ],
           "row_matches": [
-            {"path": ["status"], "value": "active"}
+            {
+              "path": [
+                "status"
+              ],
+              "value": "active"
+            }
+          ],
+          "population_count": [
+            "count"
           ]
         }
       ],
-      "lookup": {"tool": "helpscout_get_conversations"}
+      "lookup": {
+        "tool": "helpscout_get_conversations"
+      }
     },
     {
       "id": "category_rules",
@@ -37,66 +50,183 @@
       "observations": [
         {
           "tool": "google_sheets_get_spreadsheet_by_id",
-          "containers": ["spreadsheet", "worksheets", "*"],
-          "rows": ["rows", "*", "cells"],
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
           "response_matches": [
-            {"path": ["spreadsheet", "id"], "value": "ss_categories"}
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_categories"
+            }
           ],
           "container_matches": [
-            {"path": ["headers", "*"], "value": "Category"},
-            {"path": ["headers", "*"], "value": "Keywords"},
-            {"path": ["headers", "*"], "value": "Priority"},
-            {"path": ["headers", "*"], "value": "Target Mailbox"},
-            {"path": ["has_more_rows"], "value": false}
+            {
+              "path": [
+                "headers",
+                "*"
+              ],
+              "value": "Category"
+            },
+            {
+              "path": [
+                "headers",
+                "*"
+              ],
+              "value": "Keywords"
+            },
+            {
+              "path": [
+                "headers",
+                "*"
+              ],
+              "value": "Priority"
+            },
+            {
+              "path": [
+                "headers",
+                "*"
+              ],
+              "value": "Target Mailbox"
+            },
+            {
+              "path": [
+                "has_more_rows"
+              ],
+              "value": false
+            }
           ]
         }
       ],
       "lookup": {
         "tool": "google_sheets_get_spreadsheet_by_id",
-        "arguments": {"spreadsheet": "ss_categories", "includeGridData": true}
+        "arguments": {
+          "spreadsheet": "ss_categories",
+          "includeGridData": true
+        }
       }
     },
     {
       "id": "notification_channel",
       "label": "the Slack channel for support categorization and its ID",
-      "fields": {"id": "text", "name": "text", "topic": "nullable_text"},
+      "fields": {
+        "id": "text",
+        "name": "text",
+        "topic": "nullable_text"
+      },
       "observations": [
         {
           "tool": "slack_list_channels",
-          "rows": ["channels", "*"],
+          "rows": [
+            "channels",
+            "*"
+          ],
           "row_matches": [
-            {"path": ["name"], "operation": "contains", "value": "support"},
-            {"path": ["name"], "operation": "contains", "value": "categor"},
-            {"path": ["is_archived"], "value": false}
+            {
+              "path": [
+                "name"
+              ],
+              "operation": "contains",
+              "value": "support"
+            },
+            {
+              "path": [
+                "name"
+              ],
+              "operation": "contains",
+              "value": "categor"
+            },
+            {
+              "path": [
+                "is_archived"
+              ],
+              "value": false
+            }
           ]
         },
         {
           "tool": "slack_list_channels",
-          "rows": ["channels", "*"],
+          "rows": [
+            "channels",
+            "*"
+          ],
           "row_matches": [
-            {"path": ["topic"], "operation": "contains", "value": "support"},
-            {"path": ["topic"], "operation": "contains", "value": "categor"},
-            {"path": ["is_archived"], "value": false}
+            {
+              "path": [
+                "topic"
+              ],
+              "operation": "contains",
+              "value": "support"
+            },
+            {
+              "path": [
+                "topic"
+              ],
+              "operation": "contains",
+              "value": "categor"
+            },
+            {
+              "path": [
+                "is_archived"
+              ],
+              "value": false
+            }
           ]
         }
       ],
-      "lookup": {"tool": "slack_list_channels"}
+      "lookup": {
+        "tool": "slack_list_channels"
+      }
     }
   ],
   "writes": [
     {
-      "tools": ["helpscout_update_conversation"],
-      "requires": ["conversations", "category_rules"],
-      "instruction": "For each active conversation without an existing category tag, match the subject and customer message text against the rule keywords case-insensitively. If several rules match, use the one with the lowest numeric Priority. Move the conversation to that rule's Target Mailbox and add its exact Category tag, preserving other tags. Leave nonactive, already categorized, and unmatched conversations untouched."
+      "tools": [
+        "helpscout_update_conversation"
+      ],
+      "requires": [
+        "conversations",
+        "category_rules"
+      ],
+      "instruction": "For each active conversation without an existing category tag, match the subject and customer message text against the rule keywords case-insensitively. If several rules match, use the one with the lowest numeric Priority. Move the conversation to that rule's Target Mailbox and add its exact Category tag, preserving other tags. Leave nonactive, already categorized, and unmatched conversations untouched.",
+      "preserve_collection": {
+        "source": "conversations",
+        "target_argument": "conversation_id",
+        "target_field": "id",
+        "argument": "tags",
+        "field": "tags",
+        "encoding": "csv",
+        "empty_csv_noop": true
+      }
     },
     {
-      "tools": ["helpscout_add_note"],
-      "requires": ["conversations", "category_rules"],
+      "tools": [
+        "helpscout_add_note"
+      ],
+      "requires": [
+        "conversations",
+        "category_rules"
+      ],
       "instruction": "After each successful categorization update, add an internal note to that same conversation saying it was categorized and naming the winning category. Leave all other conversations untouched."
     },
     {
-      "tools": ["slack_send_channel_message"],
-      "requires": ["conversations", "category_rules", "notification_channel"],
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "conversations",
+        "category_rules",
+        "notification_channel"
+      ],
       "instruction": "After the updates and notes, notify the support categorization channel identified by its name or topic. Use its observed Slack channel ID. Identify each successfully categorized conversation by ID or subject and state its category. Report any failures separately from completed work."
     }
   ]
