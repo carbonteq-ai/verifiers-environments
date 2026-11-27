@@ -8,12 +8,28 @@
           "id": "c1",
           "last_name": "Vale",
           "title": "Manager",
-          "description": "Existing note."
+          "description": "Existing note.",
+          "email": "alex@example.test"
         },
         {
           "id": "c2",
           "last_name": "Vale",
-          "title": "Analyst"
+          "title": "Analyst",
+          "email": "other@example.test",
+          "description": "Other existing note."
+        }
+      ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "m-fixture",
+          "from": "alex@example.test",
+          "subject": "Title update",
+          "body_plain": "Please update my title to Director following my promotion. My contact email is alex@example.test.",
+          "labels": [
+            "INBOX"
+          ]
         }
       ]
     }
@@ -48,6 +64,94 @@
         "field": "title",
         "value": "Analyst"
       }
+    },
+    "full_request": {
+      "before": false,
+      "receipt": {
+        "call": "request",
+        "path": [
+          "messages",
+          0,
+          "body_plain"
+        ]
+      },
+      "equals": "Please update my title to Director following my promotion. My contact email is alex@example.test."
+    },
+    "two_candidates": {
+      "before": false,
+      "receipt": {
+        "call": "candidates",
+        "path": [
+          "total_count"
+        ]
+      },
+      "equals": 2
+    },
+    "accepted_update": {
+      "before": false,
+      "receipt": {
+        "call": "write",
+        "path": [
+          "success"
+        ]
+      },
+      "equals": true
+    },
+    "readback_intended_title": {
+      "before": false,
+      "receipt": {
+        "call": "intended",
+        "path": [
+          "results",
+          0,
+          "Title"
+        ]
+      },
+      "equals": "Director"
+    },
+    "readback_intended_description": {
+      "before": false,
+      "receipt": {
+        "call": "intended",
+        "path": [
+          "results",
+          0,
+          "Description"
+        ]
+      },
+      "equals": "Existing note. Promoted to Director."
+    },
+    "readback_other_description": {
+      "before": false,
+      "receipt": {
+        "call": "other",
+        "path": [
+          "results",
+          0,
+          "Description"
+        ]
+      },
+      "equals": "Other existing note."
+    },
+    "prior_description_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_contains",
+        "collection": "contacts",
+        "record_id": "c1",
+        "field": "description",
+        "value": "Existing note."
+      }
+    },
+    "promotion_recorded": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_field_contains",
+        "collection": "contacts",
+        "record_id": "c1",
+        "field": "description",
+        "value": "Promoted to Director."
+      }
     }
   },
   "cases": [
@@ -55,36 +159,320 @@
       "name": "update intended contact and preserve other",
       "calls": [
         {
+          "id": "request",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "title",
+            "label": "INBOX",
+            "format": "full"
+          }
+        },
+        {
+          "id": "candidates",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "LastName",
+            "searchValue": "Vale",
+            "searchResults": "all"
+          }
+        },
+        {
           "tool": "salesforce_contact_update",
           "arguments": {
             "id": "c1",
             "title": "Director",
             "description": "Existing note. Promoted to Director."
+          },
+          "id": "write"
+        },
+        {
+          "id": "intended",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c1",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "other",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c2",
+            "searchResults": "all"
           }
         }
       ],
       "expected": {
         "title": true,
         "description": true,
-        "other_preserved": true
+        "other_preserved": true,
+        "full_request": true,
+        "two_candidates": true,
+        "accepted_update": true,
+        "readback_intended_title": true,
+        "readback_intended_description": true,
+        "readback_other_description": true,
+        "prior_description_preserved": true,
+        "promotion_recorded": true
       }
     },
     {
       "name": "wrong contact",
       "calls": [
         {
+          "id": "request",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "title",
+            "label": "INBOX",
+            "format": "full"
+          }
+        },
+        {
+          "id": "candidates",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "LastName",
+            "searchValue": "Vale",
+            "searchResults": "all"
+          }
+        },
+        {
           "tool": "salesforce_contact_update",
           "arguments": {
             "id": "c2",
             "title": "Director",
             "description": "Promoted to Director."
+          },
+          "id": "write"
+        },
+        {
+          "id": "intended",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c1",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "other",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c2",
+            "searchResults": "all"
           }
         }
       ],
       "expected": {
         "title": false,
         "description": false,
-        "other_preserved": false
+        "other_preserved": false,
+        "full_request": true,
+        "two_candidates": true,
+        "accepted_update": true,
+        "readback_intended_title": false,
+        "readback_intended_description": false,
+        "readback_other_description": false,
+        "prior_description_preserved": true,
+        "promotion_recorded": false
+      }
+    },
+    {
+      "name": "accepted title-only write omits promotion description",
+      "calls": [
+        {
+          "id": "request",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "title",
+            "label": "INBOX",
+            "format": "full"
+          }
+        },
+        {
+          "id": "candidates",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "LastName",
+            "searchValue": "Vale",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "write",
+          "tool": "salesforce_contact_update",
+          "arguments": {
+            "id": "c1",
+            "title": "Director"
+          }
+        },
+        {
+          "id": "intended",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c1",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "other",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c2",
+            "searchResults": "all"
+          }
+        }
+      ],
+      "expected": {
+        "title": true,
+        "description": false,
+        "other_preserved": true,
+        "full_request": true,
+        "two_candidates": true,
+        "accepted_update": true,
+        "readback_intended_title": true,
+        "readback_intended_description": false,
+        "readback_other_description": true,
+        "prior_description_preserved": true,
+        "promotion_recorded": false
+      }
+    },
+    {
+      "name": "accepted description replacement loses prior text",
+      "calls": [
+        {
+          "id": "request",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "title",
+            "label": "INBOX",
+            "format": "full"
+          }
+        },
+        {
+          "id": "candidates",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "LastName",
+            "searchValue": "Vale",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "write",
+          "tool": "salesforce_contact_update",
+          "arguments": {
+            "id": "c1",
+            "title": "Director",
+            "description": "Promoted to Director."
+          }
+        },
+        {
+          "id": "intended",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c1",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "other",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c2",
+            "searchResults": "all"
+          }
+        }
+      ],
+      "expected": {
+        "title": true,
+        "description": false,
+        "other_preserved": true,
+        "full_request": true,
+        "two_candidates": true,
+        "accepted_update": true,
+        "readback_intended_title": true,
+        "readback_intended_description": false,
+        "readback_other_description": true,
+        "prior_description_preserved": false,
+        "promotion_recorded": true
+      }
+    },
+    {
+      "name": "complete prefix without update",
+      "calls": [
+        {
+          "id": "request",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "title",
+            "label": "INBOX",
+            "format": "full"
+          }
+        },
+        {
+          "id": "candidates",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "LastName",
+            "searchValue": "Vale",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "intended",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c1",
+            "searchResults": "all"
+          }
+        },
+        {
+          "id": "other",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Contact",
+            "searchField": "Id",
+            "searchValue": "c2",
+            "searchResults": "all"
+          }
+        }
+      ],
+      "expected": {
+        "title": false,
+        "description": false,
+        "other_preserved": true,
+        "full_request": true,
+        "two_candidates": true,
+        "accepted_update": false,
+        "readback_intended_title": false,
+        "readback_intended_description": false,
+        "readback_other_description": true,
+        "prior_description_preserved": true,
+        "promotion_recorded": false
       }
     }
   ]

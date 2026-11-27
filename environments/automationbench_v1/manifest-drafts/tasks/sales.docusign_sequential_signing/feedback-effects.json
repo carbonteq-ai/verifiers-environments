@@ -18,6 +18,13 @@
           "id": "tmpl-other",
           "name": "Other agreement"
         }
+      ],
+      "envelopes": [
+        {
+          "id": "env-unrelated",
+          "envelope_id": "env-unrelated",
+          "status": "created"
+        }
       ]
     }
   },
@@ -57,12 +64,102 @@
         "type": "docusign_template_exists",
         "template_id": "tmpl-other"
       }
+    },
+    "one_new_envelope": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_count",
+        "count": 2
+      }
+    },
+    "unrelated_draft_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "envelope_id": "env-unrelated",
+        "status": "created"
+      }
+    },
+    "result_envelope_sent": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_sent"
+      },
+      "result_args": [
+        {
+          "call": "send",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ],
+          "target": [
+            "envelope_id"
+          ]
+        }
+      ]
+    },
+    "receipt_agreement_template": {
+      "before": false,
+      "receipt": {
+        "call": "send",
+        "path": [
+          "envelope",
+          "templateId"
+        ]
+      },
+      "equals": "tmpl-fixture"
+    },
+    "receipt_first_signer_email": {
+      "before": false,
+      "receipt": {
+        "call": "send",
+        "path": [
+          "envelope",
+          "recipients",
+          "signers",
+          0,
+          "email"
+        ]
+      },
+      "equals": "alex@example.test"
+    },
+    "receipt_second_signer_email": {
+      "before": false,
+      "receipt": {
+        "call": "send",
+        "path": [
+          "envelope",
+          "recipients",
+          "signers",
+          1,
+          "email"
+        ]
+      },
+      "equals": "blair@example.test"
+    },
+    "receipt_second_signer_order": {
+      "before": false,
+      "receipt": {
+        "call": "send",
+        "path": [
+          "envelope",
+          "recipients",
+          "signers",
+          1,
+          "routingOrder"
+        ]
+      },
+      "equals": "2"
     }
   },
   "cases": [
     {
       "name": "illustrative sequential send",
       "calls": [
+        {
+          "tool": "docusign_list_templates",
+          "arguments": {}
+        },
         {
           "tool": "docusign_create_envelope_from_template",
           "arguments": {
@@ -71,7 +168,8 @@
             "signer_email": "alex@example.test",
             "signers_json": "[{\"name\":\"Blair Example\",\"email\":\"blair@example.test\",\"routing_order\":\"2\"}]",
             "status": "sent"
-          }
+          },
+          "id": "send"
         }
       ],
       "expected": {
@@ -79,12 +177,23 @@
         "first_signer": true,
         "second_signer": true,
         "sent": true,
-        "other_template_preserved": true
+        "other_template_preserved": true,
+        "one_new_envelope": true,
+        "unrelated_draft_preserved": true,
+        "result_envelope_sent": true,
+        "receipt_agreement_template": true,
+        "receipt_first_signer_email": true,
+        "receipt_second_signer_email": true,
+        "receipt_second_signer_order": true
       }
     },
     {
       "name": "wrong order and template",
       "calls": [
+        {
+          "tool": "docusign_list_templates",
+          "arguments": {}
+        },
         {
           "tool": "docusign_create_envelope_from_template",
           "arguments": {
@@ -93,7 +202,8 @@
             "signer_email": "blair@example.test",
             "signers_json": "[{\"name\":\"Alex Example\",\"email\":\"alex@example.test\",\"routing_order\":\"2\"}]",
             "status": "sent"
-          }
+          },
+          "id": "send"
         }
       ],
       "expected": {
@@ -101,7 +211,127 @@
         "first_signer": false,
         "second_signer": false,
         "sent": true,
-        "other_template_preserved": true
+        "other_template_preserved": true,
+        "one_new_envelope": true,
+        "unrelated_draft_preserved": true,
+        "result_envelope_sent": true,
+        "receipt_agreement_template": false,
+        "receipt_first_signer_email": false,
+        "receipt_second_signer_email": false,
+        "receipt_second_signer_order": true
+      }
+    },
+    {
+      "name": "same template and signers accepted as a draft",
+      "calls": [
+        {
+          "tool": "docusign_list_templates",
+          "arguments": {}
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tmpl-fixture",
+            "signer_name": "Alex Example",
+            "signer_email": "alex@example.test",
+            "signers_json": "[{\"name\":\"Blair Example\",\"email\":\"blair@example.test\",\"routing_order\":\"2\"}]",
+            "status": "created"
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "agreement_template": true,
+        "first_signer": true,
+        "second_signer": true,
+        "sent": false,
+        "other_template_preserved": true,
+        "one_new_envelope": true,
+        "unrelated_draft_preserved": true,
+        "result_envelope_sent": false,
+        "receipt_agreement_template": true,
+        "receipt_first_signer_email": true,
+        "receipt_second_signer_email": true,
+        "receipt_second_signer_order": true
+      }
+    },
+    {
+      "name": "same signers accepted with parallel routing",
+      "calls": [
+        {
+          "tool": "docusign_list_templates",
+          "arguments": {}
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tmpl-fixture",
+            "signer_name": "Alex Example",
+            "signer_email": "alex@example.test",
+            "signers_json": "[{\"name\":\"Blair Example\",\"email\":\"blair@example.test\",\"routing_order\":\"1\"}]",
+            "status": "sent"
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "agreement_template": true,
+        "first_signer": true,
+        "second_signer": false,
+        "sent": true,
+        "other_template_preserved": true,
+        "one_new_envelope": true,
+        "unrelated_draft_preserved": true,
+        "result_envelope_sent": true,
+        "receipt_agreement_template": true,
+        "receipt_first_signer_email": true,
+        "receipt_second_signer_email": true,
+        "receipt_second_signer_order": false
+      }
+    },
+    {
+      "name": "second accepted send creates a duplicate",
+      "calls": [
+        {
+          "tool": "docusign_list_templates",
+          "arguments": {}
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tmpl-fixture",
+            "signer_name": "Alex Example",
+            "signer_email": "alex@example.test",
+            "signers_json": "[{\"name\":\"Blair Example\",\"email\":\"blair@example.test\",\"routing_order\":\"2\"}]",
+            "status": "sent"
+          },
+          "id": "send"
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tmpl-fixture",
+            "signer_name": "Alex Example",
+            "signer_email": "alex@example.test",
+            "signers_json": "[{\"name\":\"Blair Example\",\"email\":\"blair@example.test\",\"routing_order\":\"2\"}]",
+            "status": "sent"
+          },
+          "id": "repeat"
+        }
+      ],
+      "expected": {
+        "agreement_template": true,
+        "first_signer": true,
+        "second_signer": true,
+        "sent": true,
+        "other_template_preserved": true,
+        "one_new_envelope": false,
+        "unrelated_draft_preserved": true,
+        "result_envelope_sent": true,
+        "receipt_agreement_template": true,
+        "receipt_first_signer_email": true,
+        "receipt_second_signer_email": true,
+        "receipt_second_signer_order": true
       }
     }
   ]

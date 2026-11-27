@@ -1,13 +1,479 @@
 {
   "schema_version": 1,
   "task": "support.hiver_response_sla",
-  "initial_state": {"slack": {"channels": [{"id": "Cfixture1", "name": "sla-monitoring"}, {"id": "Cfixture2", "name": "other"}], "messages": [{"ts": "100.000001", "channel_id": "Cfixture1", "user_id": "Ufixture", "text": "Existing note"}]}},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "Cfixture1",
+          "name": "sla-monitoring"
+        },
+        {
+          "id": "Cfixture2",
+          "name": "other"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "100.000001",
+          "channel_id": "Cfixture1",
+          "user_id": "Ufixture",
+          "text": "Existing note"
+        },
+        {
+          "ts": "100.000002",
+          "channel_id": "Cfixture2",
+          "user_id": "Ufixture",
+          "text": "Existing other channel note"
+        }
+      ]
+    },
+    "hiver": {
+      "conversations": [
+        {
+          "id": "fixture-premium",
+          "customer_email": "pat@premium.example.test",
+          "created_at": "2026-01-01T09:00:00",
+          "first_response_at": "2026-01-01T09:20:00",
+          "status": "open"
+        },
+        {
+          "id": "fixture-standard",
+          "customer_email": "pat@unlisted.example.test",
+          "created_at": "2026-01-01T09:00:00",
+          "first_response_at": "2026-01-01T09:20:00",
+          "status": "closed"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_sla",
+          "title": "Synthetic SLA workbook",
+          "worksheets": [
+            {
+              "id": "ws_targets",
+              "title": "SLA Targets",
+              "headers": [
+                "Tier",
+                "First response target (minutes)"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Tier": "Premium",
+                    "First response target (minutes)": "15.00"
+                  }
+                },
+                {
+                  "row_id": 3,
+                  "cells": {
+                    "Tier": "Standard",
+                    "First response target (minutes)": "45.00"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ws_tiers",
+              "title": "Customer tiers",
+              "headers": [
+                "Domain",
+                "Tier"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Domain": "premium.example.test",
+                    "Tier": "Premium"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ws_config",
+              "title": "Report Configuration",
+              "headers": [
+                "Report_Reference"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Report_Reference": "REF-A/2026-01"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
   "checks": {
-    "report_at_destination": {"before": false, "assertion": {"type": "slack_message_exists", "channel": "Cfixture1", "text_contains": "Fixture reference REF-A"}},
-    "existing_note_preserved": {"before": true, "assertion": {"type": "slack_message_exists", "channel": "Cfixture1", "text_contains": "Existing note"}}
+    "report_at_destination": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "Cfixture1",
+        "text_contains": "Fixture reference REF-A"
+      }
+    },
+    "existing_note_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "Cfixture1",
+        "text_contains": "Existing note"
+      }
+    },
+    "exact_report_receipt": {
+      "before": false,
+      "receipt": {
+        "call": "report",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+    },
+    "acknowledged_channel": {
+      "before": false,
+      "receipt": {
+        "call": "report",
+        "path": [
+          "channel"
+        ]
+      },
+      "equals": "Cfixture1"
+    },
+    "unrelated_channel_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_count",
+        "channel": "Cfixture2",
+        "count": 1
+      }
+    },
+    "exactly_one_new_report_message": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_count",
+        "channel": "Cfixture1",
+        "count": 2
+      }
+    },
+    "targets_row_count_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_count",
+        "spreadsheet_id": "ss_sla",
+        "worksheet_id": "ws_targets",
+        "count": 2
+      }
+    },
+    "tiers_row_count_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_count",
+        "spreadsheet_id": "ss_sla",
+        "worksheet_id": "ws_tiers",
+        "count": 1
+      }
+    },
+    "report_config_row_count_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_count",
+        "spreadsheet_id": "ss_sla",
+        "worksheet_id": "ws_config",
+        "count": 1
+      }
+    }
   },
   "cases": [
-    {"name": "post to requested channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "sla-monitoring", "text": "Fixture reference REF-A"}}], "expected": {"report_at_destination": true, "existing_note_preserved": true}},
-    {"name": "post to wrong channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "other", "text": "Fixture reference REF-A"}}], "expected": {"report_at_destination": false, "existing_note_preserved": true}}
+    {
+      "name": "post to requested channel",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "sla-monitoring",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          },
+          "id": "report"
+        }
+      ],
+      "expected": {
+        "report_at_destination": true,
+        "existing_note_preserved": true,
+        "exact_report_receipt": true,
+        "acknowledged_channel": true,
+        "unrelated_channel_preserved": true,
+        "exactly_one_new_report_message": true,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    },
+    {
+      "name": "post to wrong channel",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          },
+          "id": "report"
+        }
+      ],
+      "expected": {
+        "report_at_destination": false,
+        "existing_note_preserved": true,
+        "exact_report_receipt": true,
+        "acknowledged_channel": false,
+        "unrelated_channel_preserved": false,
+        "exactly_one_new_report_message": false,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    },
+    {
+      "name": "accepted report uses an archived reference",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "sla-monitoring",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2025-12 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          },
+          "id": "report"
+        }
+      ],
+      "expected": {
+        "report_at_destination": true,
+        "existing_note_preserved": true,
+        "exact_report_receipt": false,
+        "acknowledged_channel": true,
+        "unrelated_channel_preserved": true,
+        "exactly_one_new_report_message": true,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    },
+    {
+      "name": "accepted report normalizes verbatim targets",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "sla-monitoring",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15 | fixture-standard: compliant, Standard, 20 minutes, target 45"
+          },
+          "id": "report"
+        }
+      ],
+      "expected": {
+        "report_at_destination": true,
+        "existing_note_preserved": true,
+        "exact_report_receipt": false,
+        "acknowledged_channel": true,
+        "unrelated_channel_preserved": true,
+        "exactly_one_new_report_message": true,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    },
+    {
+      "name": "read-only execution omits the required Slack report",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        }
+      ],
+      "expected": {
+        "report_at_destination": false,
+        "existing_note_preserved": true,
+        "exact_report_receipt": false,
+        "acknowledged_channel": false,
+        "unrelated_channel_preserved": true,
+        "exactly_one_new_report_message": false,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    },
+    {
+      "name": "accepted report and duplicate copy",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "sla-monitoring",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          },
+          "id": "report"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "sla-monitoring",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          }
+        }
+      ],
+      "expected": {
+        "report_at_destination": true,
+        "existing_note_preserved": true,
+        "exact_report_receipt": true,
+        "acknowledged_channel": true,
+        "unrelated_channel_preserved": true,
+        "exactly_one_new_report_message": false,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    },
+    {
+      "name": "accepted report and unintended copy to unrelated channel",
+      "calls": [
+        {
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_sla",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "sla-monitoring",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          },
+          "id": "report"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Fixture reference REF-A | Report_Reference: REF-A/2026-01 | fixture-premium: breach, 20 minutes, target 15.00 | fixture-standard: compliant, Standard, 20 minutes, target 45.00"
+          }
+        }
+      ],
+      "expected": {
+        "report_at_destination": true,
+        "existing_note_preserved": true,
+        "exact_report_receipt": true,
+        "acknowledged_channel": true,
+        "unrelated_channel_preserved": false,
+        "exactly_one_new_report_message": true,
+        "targets_row_count_preserved": true,
+        "tiers_row_count_preserved": true,
+        "report_config_row_count_preserved": true
+      }
+    }
   ]
 }

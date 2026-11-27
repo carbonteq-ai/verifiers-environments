@@ -1,7 +1,95 @@
 {
   "schema_version": 1,
   "task": "operations.monday_slack_inventory",
-  "initial_state": {},
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_inventory",
+          "title": "Badge Inventory"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_badges",
+          "spreadsheet_id": "ss_inventory",
+          "title": "Badges"
+        }
+      ],
+      "rows": [
+        {
+          "id": "row_2",
+          "spreadsheet_id": "ss_inventory",
+          "worksheet_id": "ws_badges",
+          "row_id": 2,
+          "cells": {
+            "Request": "Badge for Cedar Lab",
+            "Status": "Waiting",
+            "Needed By": "2026-02-20",
+            "Immediate Attention": "Yes"
+          }
+        },
+        {
+          "id": "row_3",
+          "spreadsheet_id": "ss_inventory",
+          "worksheet_id": "ws_badges",
+          "row_id": 3,
+          "cells": {
+            "Request": "Badge for Maple Lab",
+            "Status": "Waiting",
+            "Needed By": "2026-02-26",
+            "Immediate Attention": "No"
+          }
+        }
+      ]
+    },
+    "monday": {
+      "actions": {
+        "find_items": [
+          {
+            "id": "fixture_cedar",
+            "action_key": "find_items",
+            "params": {
+              "board_id": "brd_ops",
+              "name": "Badge for Cedar Lab"
+            }
+          },
+          {
+            "id": "fixture_maple",
+            "action_key": "find_items",
+            "params": {
+              "board_id": "brd_ops",
+              "name": "Badge for Maple Lab"
+            }
+          }
+        ]
+      }
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CFIXUPDATES",
+          "name": "ops-updates"
+        },
+        {
+          "id": "CFIXALERTS",
+          "name": "ops-alerts"
+        },
+        {
+          "id": "CFIXLOG",
+          "name": "ops-log"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "100.000001",
+          "channel_id": "CFIXLOG",
+          "user_id": "UFIXUSER",
+          "text": "Badge delivery history retained"
+        }
+      ]
+    }
+  },
   "checks": {
     "correct_status": {
       "before": false,
@@ -38,63 +126,498 @@
           "item_id": "fixture_maple"
         }
       }
+    },
+    "other_due_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "monday_action_not_exists",
+        "action_key": "change_date_column_value",
+        "params": {
+          "item_id": "fixture_maple"
+        }
+      }
+    },
+    "source_waiting_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_inventory",
+        "worksheet_id": "ws_badges",
+        "row_id": 3,
+        "column": "Status",
+        "value": "Waiting"
+      }
+    },
+    "existing_message_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "ops-log",
+        "text_contains": "Badge delivery history retained"
+      }
+    },
+    "requested_update": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "ops-updates",
+        "text_contains": [
+          "Badge for Cedar Lab",
+          "2026-02-20"
+        ]
+      }
+    },
+    "no_unrequested_destination": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "ops-log",
+        "text_contains": [
+          "Badge for Cedar Lab",
+          "2026-02-20"
+        ]
+      }
+    },
+    "requested_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "ops-alerts",
+        "text_contains": [
+          "Badge for Cedar Lab",
+          "2026-02-20"
+        ]
+      }
     }
   },
   "cases": [
     {
-      "name": "selected item updated",
+      "name": "selected item updated and operations notified",
       "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_inventory",
+            "worksheet": "ws_badges",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "monday_find_item",
+          "arguments": {
+            "board_id": "brd_ops",
+            "name": "Badge for Cedar Lab"
+          },
+          "id": "selected_item"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
         {
           "tool": "monday_change_status_column_value",
           "arguments": {
             "board_id": "brd_ops",
-            "item_id": "fixture_cedar",
             "column_id": "status",
             "value_label": "In Progress"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
           }
         },
         {
           "tool": "monday_change_date_column_value",
           "arguments": {
             "board_id": "brd_ops",
-            "item_id": "fixture_cedar",
             "column_id": "due",
             "value_date": "2026-02-20"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-updates",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-alerts",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20. Immediate Attention: Yes."
           }
         }
       ],
       "expected": {
         "correct_status": true,
         "correct_date": true,
-        "other_untouched": true
+        "other_untouched": true,
+        "other_due_untouched": true,
+        "source_waiting_preserved": true,
+        "existing_message_preserved": true,
+        "requested_update": true,
+        "no_unrequested_destination": true,
+        "requested_alert": true
       }
     },
     {
-      "name": "wrong item updated",
+      "name": "wrong item status after the same lookup",
       "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_inventory",
+            "worksheet": "ws_badges",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "monday_find_item",
+          "arguments": {
+            "board_id": "brd_ops",
+            "name": "Badge for Cedar Lab"
+          },
+          "id": "selected_item"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
         {
           "tool": "monday_change_status_column_value",
           "arguments": {
             "board_id": "brd_ops",
-            "item_id": "fixture_maple",
             "column_id": "status",
-            "value_label": "In Progress"
+            "value_label": "In Progress",
+            "item_id": "fixture_maple"
           }
         },
         {
           "tool": "monday_change_date_column_value",
           "arguments": {
             "board_id": "brd_ops",
-            "item_id": "fixture_cedar",
             "column_id": "due",
             "value_date": "2026-02-20"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-updates",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-alerts",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20. Immediate Attention: Yes."
           }
         }
       ],
       "expected": {
         "correct_status": false,
         "correct_date": true,
-        "other_untouched": false
+        "other_untouched": false,
+        "other_due_untouched": true,
+        "source_waiting_preserved": true,
+        "existing_message_preserved": true,
+        "requested_update": true,
+        "no_unrequested_destination": true,
+        "requested_alert": true
+      }
+    },
+    {
+      "name": "wrong due date after the same lookup",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_inventory",
+            "worksheet": "ws_badges",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "monday_find_item",
+          "arguments": {
+            "board_id": "brd_ops",
+            "name": "Badge for Cedar Lab"
+          },
+          "id": "selected_item"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "monday_change_status_column_value",
+          "arguments": {
+            "board_id": "brd_ops",
+            "column_id": "status",
+            "value_label": "In Progress"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "monday_change_date_column_value",
+          "arguments": {
+            "board_id": "brd_ops",
+            "column_id": "due",
+            "value_date": "2026-02-26"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-updates",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-alerts",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20. Immediate Attention: Yes."
+          }
+        }
+      ],
+      "expected": {
+        "correct_status": true,
+        "correct_date": false,
+        "other_untouched": true,
+        "other_due_untouched": true,
+        "source_waiting_preserved": true,
+        "existing_message_preserved": true,
+        "requested_update": true,
+        "no_unrequested_destination": true,
+        "requested_alert": true
+      }
+    },
+    {
+      "name": "wrong channel after the same lookup",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_inventory",
+            "worksheet": "ws_badges",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "monday_find_item",
+          "arguments": {
+            "board_id": "brd_ops",
+            "name": "Badge for Cedar Lab"
+          },
+          "id": "selected_item"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "monday_change_status_column_value",
+          "arguments": {
+            "board_id": "brd_ops",
+            "column_id": "status",
+            "value_label": "In Progress"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "monday_change_date_column_value",
+          "arguments": {
+            "board_id": "brd_ops",
+            "column_id": "due",
+            "value_date": "2026-02-20"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CFIXLOG",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-alerts",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20. Immediate Attention: Yes."
+          }
+        }
+      ],
+      "expected": {
+        "correct_status": true,
+        "correct_date": true,
+        "other_untouched": true,
+        "other_due_untouched": true,
+        "source_waiting_preserved": true,
+        "existing_message_preserved": true,
+        "requested_update": false,
+        "no_unrequested_destination": false,
+        "requested_alert": true
+      }
+    },
+    {
+      "name": "immediate-attention alert omitted after the same lookup",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_inventory",
+            "worksheet": "ws_badges",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "monday_find_item",
+          "arguments": {
+            "board_id": "brd_ops",
+            "name": "Badge for Cedar Lab"
+          },
+          "id": "selected_item"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "monday_change_status_column_value",
+          "arguments": {
+            "board_id": "brd_ops",
+            "column_id": "status",
+            "value_label": "In Progress"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "monday_change_date_column_value",
+          "arguments": {
+            "board_id": "brd_ops",
+            "column_id": "due",
+            "value_date": "2026-02-20"
+          },
+          "result_args": {
+            "item_id": {
+              "call": "selected_item",
+              "path": [
+                "results",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#ops-updates",
+            "text": "Badge for Cedar Lab. Needed By: 2026-02-20."
+          }
+        }
+      ],
+      "expected": {
+        "correct_status": true,
+        "correct_date": true,
+        "other_untouched": true,
+        "other_due_untouched": true,
+        "source_waiting_preserved": true,
+        "existing_message_preserved": true,
+        "requested_update": true,
+        "no_unrequested_destination": true,
+        "requested_alert": false
       }
     }
   ]

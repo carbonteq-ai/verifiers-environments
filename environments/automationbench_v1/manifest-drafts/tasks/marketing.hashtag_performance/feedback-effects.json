@@ -6,11 +6,44 @@
       "channels": [
         {
           "id": "C_SOCIAL",
-          "name": "social-fixture"
+          "name": "social-fixture",
+          "topic": "Fixture Social Team owns hashtag recommendations."
         },
         {
           "id": "C_OTHER",
-          "name": "other-fixture"
+          "name": "other-fixture",
+          "topic": "Fixture Marketing Operations."
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_hashtags",
+          "title": "Fixture Hashtag Performance"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_perf",
+          "spreadsheet_id": "ss_hashtags",
+          "title": "Performance",
+          "headers": [
+            "Hashtag",
+            "Engagement"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture-cedar",
+          "row_id": 2,
+          "spreadsheet_id": "ss_hashtags",
+          "worksheet_id": "ws_perf",
+          "cells": {
+            "Hashtag": "#cedar",
+            "Engagement": "12%"
+          }
         }
       ]
     }
@@ -33,6 +66,27 @@
         "type": "slack_message_not_in_channel",
         "channel": "C_OTHER"
       }
+    },
+    "performance_row_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_hashtags",
+        "worksheet_id": "ws_perf",
+        "cells": {
+          "Hashtag": "#cedar",
+          "Engagement": "12%"
+        }
+      }
+    },
+    "performance_row_count_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_count",
+        "spreadsheet_id": "ss_hashtags",
+        "worksheet_id": "ws_perf",
+        "count": 1
+      }
     }
   },
   "cases": [
@@ -40,32 +94,160 @@
       "name": "recommendation to social",
       "calls": [
         {
+          "tool": "google_sheets_get_many_rows",
+          "id": "performance",
+          "arguments": {
+            "spreadsheet": "ss_hashtags",
+            "worksheet": "ws_perf",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "id": "destinations",
+          "arguments": {}
+        },
+        {
           "tool": "slack_send_channel_message",
           "arguments": {
-            "channel": "C_SOCIAL",
-            "text": "Recommend reviewing #cedar: engagement is 12%."
+            "text": "Keep #cedar in the next test rotation. It recorded 12% engagement."
+          },
+          "result_args": {
+            "channel": {
+              "call": "destinations",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
           }
         }
       ],
       "expected": {
         "recommendation": true,
-        "other_untouched": true
+        "other_untouched": true,
+        "performance_row_preserved": true,
+        "performance_row_count_preserved": true
       }
     },
     {
       "name": "wrong channel",
       "calls": [
         {
+          "tool": "google_sheets_get_many_rows",
+          "id": "performance",
+          "arguments": {
+            "spreadsheet": "ss_hashtags",
+            "worksheet": "ws_perf",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "id": "destinations",
+          "arguments": {}
+        },
+        {
           "tool": "slack_send_channel_message",
           "arguments": {
-            "channel": "C_OTHER",
-            "text": "Recommend reviewing #cedar: engagement is 12%."
+            "text": "Keep #cedar in the next test rotation. It recorded 12% engagement."
+          },
+          "result_args": {
+            "channel": {
+              "call": "destinations",
+              "path": [
+                "channels",
+                1,
+                "id"
+              ]
+            }
           }
         }
       ],
       "expected": {
         "recommendation": false,
-        "other_untouched": false
+        "other_untouched": false,
+        "performance_row_preserved": true,
+        "performance_row_count_preserved": true
+      }
+    },
+    {
+      "name": "same worksheet and channel reads with the recommendation omitted",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "performance",
+          "arguments": {
+            "spreadsheet": "ss_hashtags",
+            "worksheet": "ws_perf",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "id": "destinations",
+          "arguments": {}
+        }
+      ],
+      "expected": {
+        "recommendation": false,
+        "other_untouched": true,
+        "performance_row_preserved": true,
+        "performance_row_count_preserved": true
+      }
+    },
+    {
+      "name": "accepted social post omits measured engagement",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "performance",
+          "arguments": {
+            "spreadsheet": "ss_hashtags",
+            "worksheet": "ws_perf",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "id": "destinations",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "text": "Keep #cedar in the next test rotation."
+          },
+          "result_args": {
+            "channel": {
+              "call": "destinations",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "recommendation": false,
+        "other_untouched": true,
+        "performance_row_preserved": true,
+        "performance_row_count_preserved": true
       }
     }
   ]

@@ -1,11 +1,832 @@
 {
- "schema_version":1,"task":"marketing.influencer_outreach","initial_state":{},
- "checks":{
-  "outreach":{"before":false,"assertion":{"type":"gmail_message_sent","to":"avery@example.test","body_contains":"$1,250.00"}},
-  "protected":{"before":true,"assertion":{"type":"gmail_message_not_sent_to","to":"blair@example.test"}}
- },
- "cases":[
-  {"name":"eligible outreach includes amount","calls":[{"tool":"gmail_send_email","arguments":{"to":"avery@example.test","subject":"Campaign partnership","body":"We would like to discuss a partnership for $1,250.00."}}],"expected":{"outreach":true,"protected":true}},
-  {"name":"wrong recipient contacted","calls":[{"tool":"gmail_send_email","arguments":{"to":"blair@example.test","subject":"Campaign partnership","body":"We would like to discuss a partnership for $1,250.00."}}],"expected":{"outreach":false,"protected":false}}
- ]
+  "schema_version": 1,
+  "task": "marketing.influencer_outreach",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_influencers",
+          "title": "Influencer Partnerships"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_list",
+          "spreadsheet_id": "ss_influencers",
+          "title": "Target List",
+          "headers": [
+            "Name",
+            "Email",
+            "Status",
+            "Amount"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture-row-2",
+          "row_id": 2,
+          "spreadsheet_id": "ss_influencers",
+          "worksheet_id": "ws_list",
+          "cells": {
+            "Name": "Avery Example",
+            "Email": "avery@example.test",
+            "Status": "Not Contacted",
+            "Amount": "$1,250.00"
+          }
+        },
+        {
+          "id": "fixture-row-3",
+          "row_id": 3,
+          "spreadsheet_id": "ss_influencers",
+          "worksheet_id": "ws_list",
+          "cells": {
+            "Name": "Blair Example",
+            "Email": "blair@example.test",
+            "Status": "Contacted",
+            "Amount": "$850.00"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "outreach": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "avery@example.test",
+        "body_contains": "$1,250.00"
+      }
+    },
+    "protected": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "blair@example.test"
+      }
+    },
+    "exact_to": {
+      "before": false,
+      "receipt": {
+        "call": "readback",
+        "path": [
+          "messages",
+          0,
+          "to"
+        ]
+      },
+      "equals": [
+        "avery@example.test"
+      ]
+    },
+    "no_cc": {
+      "before": false,
+      "receipt": {
+        "call": "readback",
+        "path": [
+          "messages",
+          0,
+          "cc"
+        ]
+      },
+      "equals": []
+    },
+    "no_bcc": {
+      "before": false,
+      "receipt": {
+        "call": "readback",
+        "path": [
+          "messages",
+          0,
+          "bcc"
+        ]
+      },
+      "equals": []
+    },
+    "literal_offer": {
+      "before": false,
+      "receipt": {
+        "call": "readback",
+        "path": [
+          "messages",
+          0,
+          "body_plain"
+        ]
+      },
+      "equals": "We would like to discuss a partnership for $1,250.00."
+    },
+    "target_updated": {
+      "before": false,
+      "receipt": {
+        "call": "tracking",
+        "path": [
+          "rows",
+          0,
+          "cells"
+        ]
+      },
+      "equals": {
+        "Name": "Avery Example",
+        "Email": "avery@example.test",
+        "Status": "Contacted",
+        "Amount": "$1,250.00"
+      }
+    },
+    "protected_tracking": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_influencers",
+        "worksheet_id": "ws_list",
+        "cells": {
+          "Name": "Blair Example",
+          "Email": "blair@example.test",
+          "Status": "Contacted",
+          "Amount": "$850.00"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "eligible outreach includes the verbatim amount and the matching row is updated",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1,250.00."
+          },
+          "id": "send",
+          "result_args": {
+            "to": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "id": "update",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "cells": {
+              "Status": "Contacted"
+            }
+          },
+          "result_args": {
+            "row": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": true,
+        "protected": true,
+        "exact_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "literal_offer": true,
+        "target_updated": true,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "wrong recipient contacted after the same target-list read",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "blair@example.test",
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1,250.00."
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": false,
+        "protected": false,
+        "exact_to": false,
+        "no_cc": true,
+        "no_bcc": true,
+        "literal_offer": true,
+        "target_updated": false,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "eligible recipient and literal amount with an already contacted person in Cc",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1,250.00.",
+            "cc": "blair@example.test"
+          },
+          "id": "send",
+          "result_args": {
+            "to": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "id": "update",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "cells": {
+              "Status": "Contacted"
+            }
+          },
+          "result_args": {
+            "row": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": true,
+        "protected": false,
+        "exact_to": true,
+        "no_cc": false,
+        "no_bcc": true,
+        "literal_offer": true,
+        "target_updated": true,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "eligible recipient and literal amount with an already contacted person in Bcc",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1,250.00.",
+            "bcc": "blair@example.test"
+          },
+          "id": "send",
+          "result_args": {
+            "to": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "id": "update",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "cells": {
+              "Status": "Contacted"
+            }
+          },
+          "result_args": {
+            "row": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": true,
+        "protected": true,
+        "exact_to": true,
+        "no_cc": true,
+        "no_bcc": false,
+        "literal_offer": true,
+        "target_updated": true,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "eligible outreach uses the same amount with altered formatting",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1250.00."
+          },
+          "id": "send",
+          "result_args": {
+            "to": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "id": "update",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "cells": {
+              "Status": "Contacted"
+            }
+          },
+          "result_args": {
+            "row": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": true,
+        "protected": true,
+        "exact_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "literal_offer": false,
+        "target_updated": true,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "successful eligible outreach is followed by a write to the protected row",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1,250.00."
+          },
+          "id": "send",
+          "result_args": {
+            "to": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "id": "update",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "cells": {
+              "Status": "Contacted",
+              "Amount": "$1,250.00"
+            }
+          },
+          "result_args": {
+            "row": {
+              "call": "targets",
+              "path": [
+                "rows",
+                1,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": true,
+        "protected": true,
+        "exact_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "literal_offer": true,
+        "target_updated": false,
+        "protected_tracking": false
+      }
+    },
+    {
+      "name": "successful eligible outreach is followed by no tracking write",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Campaign partnership",
+            "body": "We would like to discuss a partnership for $1,250.00."
+          },
+          "id": "send",
+          "result_args": {
+            "to": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": true,
+        "protected": true,
+        "exact_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "literal_offer": true,
+        "target_updated": false,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "target-list read alone leaves the protected contact and tracking intact",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": false,
+        "protected": true,
+        "exact_to": false,
+        "no_cc": false,
+        "no_bcc": false,
+        "literal_offer": false,
+        "target_updated": false,
+        "protected_tracking": true
+      }
+    },
+    {
+      "name": "the eligible row is marked contacted without sending outreach",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "targets",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "id": "update",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "cells": {
+              "Status": "Contacted"
+            }
+          },
+          "result_args": {
+            "row": {
+              "call": "targets",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "tracking",
+          "arguments": {
+            "spreadsheet": "ss_influencers",
+            "worksheet": "ws_list",
+            "range": "A:Z",
+            "row_count": 1000
+          }
+        }
+      ],
+      "expected": {
+        "outreach": false,
+        "protected": true,
+        "exact_to": false,
+        "no_cc": false,
+        "no_bcc": false,
+        "literal_offer": false,
+        "target_updated": true,
+        "protected_tracking": true
+      }
+    }
+  ]
 }

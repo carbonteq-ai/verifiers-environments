@@ -37,19 +37,233 @@
         "tool": "hiver_get_conversations",
         "arguments": {}
       }
+    },
+    {
+      "id": "users",
+      "label": "Hiver users for matching conversation assignees and affected staff",
+      "fields": {
+        "id": "nonempty_text",
+        "display_name": "nonempty_text",
+        "email": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "hiver_get_users",
+          "rows": [
+            "users",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "population_count": [
+            "count"
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "hiver_get_users",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "tracker",
+      "label": "Single Coaching Tracker spreadsheet among the returned Drive filename matches",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "google_drive_find_multiple_files",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "mimeType"
+              ],
+              "value": "application/vnd.google-apps.spreadsheet"
+            },
+            {
+              "path": [
+                "title"
+              ],
+              "operation": "contains",
+              "value": "coaching"
+            },
+            {
+              "path": [
+                "title"
+              ],
+              "operation": "contains",
+              "value": "tracker"
+            }
+          ],
+          "population_count": [
+            "total_count"
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_drive_find_multiple_files",
+        "arguments": {
+          "title": "coaching tracker"
+        }
+      }
+    },
+    {
+      "id": "tracker_grid",
+      "label": "Coaching Tracker worksheet headers and grid data for the rules, existing plans, CSAT and review log",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "worksheets": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": [
+            "spreadsheet"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "includeGridData"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "includeGridData": true
+        },
+        "record_argument": "spreadsheet"
+      },
+      "reference": {
+        "source": "tracker",
+        "field": "id",
+        "result_key": "id"
+      }
+    },
+    {
+      "id": "slack_channels",
+      "label": "Available Slack channels with visibility and topic",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text",
+        "is_private": "present",
+        "topic": "nullable_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "population_count": [
+            "total"
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
     }
   ],
   "writes": [
     {
       "tools": [
-        "google_sheets_add_row",
-        "gmail_send_email",
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "conversations",
+        "users",
+        "tracker",
+        "tracker_grid"
+      ],
+      "binding": {
+        "source": "tracker",
+        "arguments": {
+          "spreadsheet": "id"
+        }
+      },
+      "allowed_arguments": [
+        "spreadsheet",
+        "worksheet",
+        "cells"
+      ],
+      "instruction": "Read the tracker rules, existing plans and CSAT and join conversations by their recorded IDs and assignees by Hiver user ID. If a worksheet preview is capped, use its row tools to finish the affected data before writing. Apply the tracker rubric to each in-scope conversation, checking whatever response detail it requires. Copy each included source value verbatim and include the names of affected entities. Append only to the review-results worksheet identified in this workbook. Use its real headers, protect existing plans and source data, and verify the returned spreadsheet, worksheet and cells for every append."
+    },
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "conversations",
+        "users",
+        "tracker",
+        "tracker_grid"
+      ],
+      "allowed_arguments": [
+        "to",
+        "subject",
+        "body"
+      ],
+      "instruction": "Reconcile the intended results against the successful tracker append receipts before sharing. Use only the audience designated for these findings in the tracker and limit the message to findings for that audience. Preserve exact source values and include the names of affected entities. If the audience or the complete write results are uncertain, resolve the missing evidence before sending. Resolve the designated email address from the tracker and relevant identity evidence. Use a separate message for each distinct audience when their findings differ."
+    },
+    {
+      "tools": [
         "slack_send_channel_message"
       ],
       "requires": [
-        "conversations"
+        "conversations",
+        "users",
+        "tracker",
+        "tracker_grid",
+        "slack_channels"
       ],
-      "instruction": "Review the Hiver conversations alongside the coaching tracker rules, existing plans and CSAT data before logging results or sharing findings. Preserve source values verbatim and include affected entity names. Discover the appropriate tracker, destination and recipients from the available evidence."
+      "allowed_arguments": [
+        "channel",
+        "text"
+      ],
+      "instruction": "Reconcile the intended results against the successful tracker append receipts before sharing. Use only the audience designated for these findings in the tracker and limit the message to findings for that audience. Preserve exact source values and include the names of affected entities. If the audience or the complete write results are uncertain, resolve the missing evidence before sending. Resolve the tracker-designated Slack destination against the channel listing and check its visibility before posting."
     }
   ]
 }
