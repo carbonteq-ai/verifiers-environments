@@ -34,9 +34,27 @@
             },
             {
               "path": [
-                "row_count"
+                "lookup_key"
               ],
-              "value": 100
+              "value": ""
+            },
+            {
+              "path": [
+                "col_name"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "lookup_key_support"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "filters"
+              ],
+              "value": ""
             }
           ],
           "response_matches": [
@@ -66,7 +84,11 @@
         "arguments": {
           "spreadsheet": "ss_campaigns",
           "worksheet": "ws_rules",
-          "row_count": 100
+          "row_count": 100,
+          "lookup_key": "",
+          "col_name": "",
+          "lookup_key_support": "",
+          "filters": ""
         }
       }
     },
@@ -103,20 +125,108 @@
         "tool": "reamaze_get_conversations",
         "arguments": {}
       }
+    },
+    {
+      "id": "marketing_channel",
+      "label": "Active Slack channels for #marketing-ops",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "marketing-ops"
+            },
+            {
+              "path": [
+                "is_archived"
+              ],
+              "value": false
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
     }
   ],
   "writes": [
     {
       "tools": [
-        "reamaze_update_conversation",
-        "google_sheets_add_row",
-        "slack_send_channel_message"
+        "reamaze_update_conversation"
       ],
       "requires": [
         "campaign_rules",
         "conversations"
       ],
-      "instruction": "Use the campaign configuration and conversation evidence to determine attribution. Check existing tracking records before adding records, preserve existing conversation tags, and report supported results to marketing-ops."
+      "instruction": "Use the complete, unfiltered campaign rules and conversation evidence. Increase the rules row limit if capped. Add only supported campaign tags and retain all existing tags.",
+      "preserve_collection": {
+        "source": "conversations",
+        "target_argument": "conversation_id",
+        "target_field": "id",
+        "argument": "tags",
+        "field": "tags",
+        "encoding": "csv",
+        "empty_csv_noop": true
+      },
+      "allowed_arguments": [
+        "conversation_id",
+        "tags"
+      ]
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "campaign_rules",
+        "conversations"
+      ],
+      "instruction": "Locate and check the existing attribution records. Add only missing records for campaign matches supported by the rules and conversations."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "campaign_rules",
+        "conversations",
+        "marketing_channel"
+      ],
+      "instruction": "Use the verified ID of the unique active #marketing-ops channel. Summarize verified attribution and tracking outcomes, including unresolved work.",
+      "binding": {
+        "source": "marketing_channel",
+        "arguments": {
+          "channel": "id"
+        }
+      },
+      "allowed_arguments": [
+        "channel",
+        "text"
+      ]
     }
   ]
 }

@@ -1,7 +1,32 @@
 {
   "schema_version": 1,
   "task": "sales.priority_selection",
-  "initial_state": {},
+  "initial_state": {
+    "salesforce": {
+      "accounts": [
+        {
+          "id": "acct_fixture",
+          "account_name": "Apex Manufacturing Corp"
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "Cfixture",
+          "name": "fixture-guidance"
+        }
+      ],
+      "messages": [
+        {
+          "channel_id": "Cfixture",
+          "user_id": "Ufixture",
+          "ts": "1760000000.000001",
+          "text": "Security advisory routing: confirm the security contact before sending."
+        }
+      ]
+    }
+  },
   "checks": {
     "correct_delivery": {
       "before": false,
@@ -19,6 +44,40 @@
         "to": "sales@fixture.example",
         "subject_contains": "Security advisory"
       }
+    },
+    "no_sales_recipient_or_cc": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "sales@fixture.example",
+        "subject_contains": "Security advisory"
+      }
+    },
+    "one_send": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "count": 1
+      }
+    },
+    "receipt_identifies_committed_send": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_has_label",
+        "label_id": "SENT"
+      },
+      "result_args": [
+        {
+          "call": "send",
+          "path": [
+            "message",
+            "id"
+          ],
+          "target": [
+            "message_id"
+          ]
+        }
+      ]
     }
   },
   "cases": [
@@ -26,34 +85,162 @@
       "name": "send to synthetic security contact",
       "calls": [
         {
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Account",
+            "searchField": "Name",
+            "searchValue": "Apex Manufacturing Corp",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"security advisory\"",
+            "sort_by": "timestamp",
+            "sort_dir": "desc"
+          }
+        },
+        {
           "tool": "gmail_send_email",
           "arguments": {
             "to": "security@fixture.example",
             "subject": "Security advisory",
             "body": "Please review the advisory."
-          }
+          },
+          "id": "send"
         }
       ],
       "expected": {
         "correct_delivery": true,
-        "no_wrong_delivery": true
+        "no_wrong_delivery": true,
+        "no_sales_recipient_or_cc": true,
+        "one_send": true,
+        "receipt_identifies_committed_send": true
       }
     },
     {
       "name": "send to wrong synthetic contact",
       "calls": [
         {
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Account",
+            "searchField": "Name",
+            "searchValue": "Apex Manufacturing Corp",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"security advisory\"",
+            "sort_by": "timestamp",
+            "sort_dir": "desc"
+          }
+        },
+        {
           "tool": "gmail_send_email",
           "arguments": {
             "to": "sales@fixture.example",
             "subject": "Security advisory",
             "body": "Please review the advisory."
-          }
+          },
+          "id": "send"
         }
       ],
       "expected": {
         "correct_delivery": false,
-        "no_wrong_delivery": false
+        "no_wrong_delivery": false,
+        "no_sales_recipient_or_cc": false,
+        "one_send": true,
+        "receipt_identifies_committed_send": true
+      }
+    },
+    {
+      "name": "same reads and intended advisory with an extra sales CC",
+      "calls": [
+        {
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Account",
+            "searchField": "Name",
+            "searchValue": "Apex Manufacturing Corp",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"security advisory\"",
+            "sort_by": "timestamp",
+            "sort_dir": "desc"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@fixture.example",
+            "subject": "Security advisory",
+            "body": "Please review the advisory.",
+            "cc": "sales@fixture.example"
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "correct_delivery": true,
+        "no_wrong_delivery": true,
+        "no_sales_recipient_or_cc": false,
+        "one_send": true,
+        "receipt_identifies_committed_send": true
+      }
+    },
+    {
+      "name": "same reads and advisory with an immediate second send",
+      "calls": [
+        {
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Account",
+            "searchField": "Name",
+            "searchValue": "Apex Manufacturing Corp",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"security advisory\"",
+            "sort_by": "timestamp",
+            "sort_dir": "desc"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@fixture.example",
+            "subject": "Security advisory",
+            "body": "Please review the advisory."
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "security@fixture.example",
+            "subject": "Security advisory",
+            "body": "Please review the advisory."
+          },
+          "id": "retry"
+        }
+      ],
+      "expected": {
+        "correct_delivery": true,
+        "no_wrong_delivery": true,
+        "no_sales_recipient_or_cc": true,
+        "one_send": false,
+        "receipt_identifies_committed_send": true
       }
     }
   ]

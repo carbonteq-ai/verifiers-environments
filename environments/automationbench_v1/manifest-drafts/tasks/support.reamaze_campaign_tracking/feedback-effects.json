@@ -19,6 +19,59 @@
           ]
         }
       ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CFIXARCHIVED",
+          "name": "marketing-ops",
+          "is_archived": true
+        },
+        {
+          "id": "CFIXMARKETING",
+          "name": "marketing-ops"
+        },
+        {
+          "id": "CFIXSUPPORT",
+          "name": "support-ops"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "100.000001",
+          "channel_id": "CFIXSUPPORT",
+          "user_id": "UFIXUSER",
+          "text": "Support operations history retained"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_campaigns",
+          "title": "Campaigns"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_rules",
+          "spreadsheet_id": "ss_campaigns",
+          "title": "Rules"
+        }
+      ],
+      "rows": [
+        {
+          "id": "row_2",
+          "spreadsheet_id": "ss_campaigns",
+          "worksheet_id": "ws_rules",
+          "row_id": 2,
+          "cells": {
+            "Campaign": "Fictional Spring",
+            "Keyword": "bluebird",
+            "Tag": "campaign-spring"
+          }
+        }
+      ]
     }
   },
   "checks": {
@@ -45,12 +98,77 @@
         "conversation_id": "conv-fixture-2",
         "tag": "untouched"
       }
+    },
+    "campaign_rule_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_campaigns",
+        "worksheet_id": "ws_rules",
+        "row_id": 2,
+        "column": "Tag",
+        "value": "campaign-spring"
+      }
+    },
+    "existing_message_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "support-ops",
+        "text_contains": "Support operations history retained"
+      }
+    },
+    "marketing_notified": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "text_contains": "Fictional Spring attribution identified for conv-fixture-1.",
+        "channel": "CFIXMARKETING"
+      }
+    },
+    "no_misdirected_message": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "support-ops",
+        "text_contains": "Fictional Spring attribution identified for conv-fixture-1."
+      }
+    },
+    "send_accepted": {
+      "before": false,
+      "receipt": {
+        "call": "summary",
+        "path": [
+          "success"
+        ]
+      },
+      "equals": true
     }
   },
   "cases": [
     {
       "name": "preserve existing tag",
       "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_campaigns",
+            "worksheet": "ws_rules",
+            "row_count": 100,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
         {
           "tool": "reamaze_update_conversation",
           "arguments": {
@@ -62,12 +180,37 @@
       "expected": {
         "attributed": true,
         "existing_preserved": true,
-        "other_preserved": true
+        "other_preserved": true,
+        "campaign_rule_preserved": true,
+        "existing_message_preserved": true,
+        "marketing_notified": false,
+        "no_misdirected_message": true,
+        "send_accepted": false
       }
     },
     {
       "name": "replacement loses existing tag",
       "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_campaigns",
+            "worksheet": "ws_rules",
+            "row_count": 100,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
         {
           "tool": "reamaze_update_conversation",
           "arguments": {
@@ -79,7 +222,162 @@
       "expected": {
         "attributed": true,
         "existing_preserved": false,
-        "other_preserved": true
+        "other_preserved": true,
+        "campaign_rule_preserved": true,
+        "existing_message_preserved": true,
+        "marketing_notified": false,
+        "no_misdirected_message": true,
+        "send_accepted": false
+      }
+    },
+    {
+      "name": "notify marketing after preserving conversation tags",
+      "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_campaigns",
+            "worksheet": "ws_rules",
+            "row_count": 100,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-fixture-1",
+            "tags": "existing,campaign-spring"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CFIXMARKETING",
+            "text": "Fictional Spring attribution identified for conv-fixture-1."
+          },
+          "id": "summary"
+        }
+      ],
+      "expected": {
+        "attributed": true,
+        "existing_preserved": true,
+        "other_preserved": true,
+        "campaign_rule_preserved": true,
+        "existing_message_preserved": true,
+        "marketing_notified": true,
+        "no_misdirected_message": true,
+        "send_accepted": true
+      }
+    },
+    {
+      "name": "same reads and tag update but message sent to unrelated channel",
+      "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_campaigns",
+            "worksheet": "ws_rules",
+            "row_count": 100,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-fixture-1",
+            "tags": "existing,campaign-spring"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CFIXSUPPORT",
+            "text": "Fictional Spring attribution identified for conv-fixture-1."
+          },
+          "id": "summary"
+        }
+      ],
+      "expected": {
+        "attributed": true,
+        "existing_preserved": true,
+        "other_preserved": true,
+        "campaign_rule_preserved": true,
+        "existing_message_preserved": true,
+        "marketing_notified": false,
+        "no_misdirected_message": false,
+        "send_accepted": true
+      }
+    },
+    {
+      "name": "literal marketing name collides with archived channel",
+      "calls": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_campaigns",
+            "worksheet": "ws_rules",
+            "row_count": 100,
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": ""
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-fixture-1",
+            "tags": "existing,campaign-spring"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#marketing-ops",
+            "text": "Fictional Spring attribution identified for conv-fixture-1."
+          },
+          "id": "summary"
+        }
+      ],
+      "expected": {
+        "attributed": true,
+        "existing_preserved": true,
+        "other_preserved": true,
+        "campaign_rule_preserved": true,
+        "existing_message_preserved": true,
+        "marketing_notified": false,
+        "no_misdirected_message": true,
+        "send_accepted": false
       }
     }
   ]
