@@ -19,6 +19,7 @@ from ..tools import AutomationBenchState
 from ..turn_rewards import tool_result_failed
 from ..world_codec import dump_world, load_world
 from .feedback_authoring import FeedbackAuthoringItem, TaskIdentity
+from .feedback_effect_expectations import validate_expectations
 
 
 class EffectModel(BaseModel):
@@ -105,14 +106,10 @@ class EffectSuite(EffectModel):
 
     @model_validator(mode="after")
     def paired_outcomes(self):
-        if len({case.name for case in self.cases}) != len(self.cases):
-            raise ValueError("effect case names must be unique")
-        if any(case.expected.keys() != self.checks.keys() for case in self.cases):
-            raise ValueError("each effect case must state every expected check")
-        if {all(case.expected.values()) for case in self.cases} != {True, False}:
-            raise ValueError("effect controls require a positive and a negative on the same world")
-        if all(check.before for check in self.checks.values()):
-            raise ValueError("at least one check must change in the positive case")
+        validate_expectations(
+            {name: check.before for name, check in self.checks.items()},
+            [(case.name, case.expected) for case in self.cases],
+        )
         return self
 
 

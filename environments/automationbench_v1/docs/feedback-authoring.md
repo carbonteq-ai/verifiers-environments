@@ -560,6 +560,12 @@ both a missing write and an acknowledged write, with `terminal_reply` and
 expected completion status keyed by tool. Verify message content and other
 effects independently.
 
+The public reference bundle includes `feedback_effect_expectations.py`.
+Run it with system Python and your `feedback-effects.json` before handing
+off a suite. This checks that the expected outcomes include one positive
+case and a negative contrast on the same world. The integrator still runs
+the actual simulator and native readback.
+
 When a dependent write needs a newly created ID, give the earlier call a
 unique case-local `id`. In the later call, use `result_args` to map the tool's
 argument to that call and a path into its successful native response. For
