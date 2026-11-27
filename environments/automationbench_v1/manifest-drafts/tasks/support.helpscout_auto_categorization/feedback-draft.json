@@ -5,7 +5,7 @@
   "sources": [
     {
       "id": "conversations",
-      "label": "active Help Scout conversations with their subjects, customer threads, current tags, and mailboxes",
+      "label": "complete Help Scout conversations with subjects, customer threads, status, current tags, and mailboxes",
       "fields": {
         "id": "nonempty_text",
         "subject": "text",
@@ -21,16 +21,16 @@
             "conversations",
             "*"
           ],
-          "row_matches": [
-            {
-              "path": [
-                "status"
-              ],
-              "value": "active"
-            }
-          ],
           "population_count": [
             "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
           ]
         }
       ],
@@ -42,10 +42,10 @@
       "id": "category_rules",
       "label": "the complete category rules with keywords, priority, category tags, and target mailboxes",
       "fields": {
-        "Category": "text",
-        "Keywords": "text",
-        "Priority": "text",
-        "Target Mailbox": "text"
+        "Category": "nonempty_text",
+        "Keywords": "nonempty_text",
+        "Priority": "nonempty_text",
+        "Target Mailbox": "nonempty_text"
       },
       "observations": [
         {
@@ -67,6 +67,12 @@
                 "id"
               ],
               "value": "ss_categories"
+            },
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
             }
           ],
           "container_matches": [
@@ -103,6 +109,23 @@
                 "has_more_rows"
               ],
               "value": false
+            }
+          ],
+          "population_count": [
+            "row_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_categories"
+            },
+            {
+              "path": [
+                "includeGridData"
+              ],
+              "value": true
             }
           ]
         }
@@ -197,7 +220,7 @@
         "conversations",
         "category_rules"
       ],
-      "instruction": "For each active conversation without an existing category tag, match the subject and customer message text against the rule keywords case-insensitively. If several rules match, use the one with the lowest numeric Priority. Move the conversation to that rule's Target Mailbox and add its exact Category tag, preserving other tags. Leave nonactive, already categorized, and unmatched conversations untouched.",
+      "instruction": "Route active conversations without a known category. Use the first applicable rule by numerical priority, preserve unrelated tags, and leave all other conversations untouched.",
       "preserve_collection": {
         "source": "conversations",
         "target_argument": "conversation_id",
@@ -206,6 +229,76 @@
         "field": "tags",
         "encoding": "csv_or_json_array",
         "empty_csv_noop": true
+      },
+      "allowed_arguments": [
+        "conversation_id",
+        "mailbox_id",
+        "tags",
+        "status"
+      ],
+      "target_eligibility": {
+        "source": "conversations",
+        "target_argument": "conversation_id",
+        "target_field": "id",
+        "where": [
+          {
+            "path": [
+              "status"
+            ],
+            "value": "active"
+          }
+        ],
+        "category": {
+          "source": "category_rules",
+          "keywords": "Keywords",
+          "priority": "Priority",
+          "value": "Category",
+          "texts": [
+            {
+              "path": [
+                "subject"
+              ]
+            },
+            {
+              "path": [
+                "threads",
+                "*"
+              ],
+              "value": [
+                "body"
+              ],
+              "where": [
+                {
+                  "path": [
+                    "type"
+                  ],
+                  "value": "customer"
+                }
+              ]
+            }
+          ],
+          "arguments": {
+            "mailbox_id": "Target Mailbox"
+          },
+          "result_arguments": {
+            "mailbox_id": [
+              "conversation",
+              "mailbox_id"
+            ]
+          },
+          "observed_arguments": {
+            "mailbox_id": [
+              "mailbox_id"
+            ]
+          },
+          "result_collection": [
+            "conversation",
+            "tags"
+          ]
+        },
+        "unchanged_arguments": {
+          "status": "status"
+        }
       }
     },
     {
@@ -216,7 +309,24 @@
         "conversations",
         "category_rules"
       ],
-      "instruction": "After each successful categorization update, add an internal note to that same conversation saying it was categorized and naming the winning category. Leave all other conversations untouched."
+      "instruction": "Add one internal note saying the same conversation was categorized and naming its verified category after its eligible update is acknowledged.",
+      "after_eligible_write": {
+        "from_tool": "helpscout_update_conversation",
+        "argument": "conversation_id",
+        "result_target": [
+          "conversation_id"
+        ],
+        "result_matches": [
+          {
+            "path": [
+              "success"
+            ],
+            "value": true
+          }
+        ],
+        "evidence_argument": "body",
+        "evidence_fallback_argument": "text"
+      }
     },
     {
       "tools": [

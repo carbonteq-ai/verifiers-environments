@@ -410,6 +410,47 @@ lacks a qualifying response. A same-batch action is too late. An uncertain
 attempt calls for verification before retry. Native cases should check
 actual recipients and the consequences of wrong ordering separately.
 
+## Eligibility before mutation and follow-through
+
+Use `target_eligibility` to check the proposed target against a counted,
+exact observation with an unfiltered target population. Declare its source,
+the tool's target argument, the row's identity field, and optional `where`
+conditions on projected fields. Missing or conflicting observations leave
+eligibility unresolved. If the writer has optional fields that may echo
+the observed state, declare their field mapping in `unchanged_arguments`.
+The engine accepts an omitted argument or its exact observed value. Include
+these arguments in the allowlist when the stage declares one.
+
+A `category` policy adds a separate counted rule source. Name the rule's
+category, comma-separated keywords and numeric priority fields. Text selectors
+can read a direct field or a filtered collection of records such as customer
+messages. For matching rules, the lowest numeric priority wins. Conflicting
+winners or multiple matching rule containers require review. Declare the
+argument values to take from that rule and the paths echoing them in the
+result. Use the existing collection preservation rule on the same target
+and specify the returned collection. Only the winning category may be added.
+Declare `observed_arguments` for effect values that should also match after
+a refresh.
+
+Use `after_eligible_write` when a dependent write must follow a qualified
+mutation of the same target. Name the earlier writer, the dependent target
+argument, and the earlier response paths and success predicates. The engine
+reevaluates eligibility using the prefix before the earlier write and checks
+its linked result. A same-batch update cannot authorize the dependent call.
+A later refresh can verify the stored transition. A missing or conflicting
+receipt, a changed effect, or an earlier uncertain follow-through requires
+verification. To require the observed category in text, declare
+`evidence_argument` and, where the native tool has a tested same-purpose
+alias, `evidence_fallback_argument`. The fallback applies to an omitted or
+empty primary argument. The text check confirms the category token. Other
+prose requirements remain part of the instruction and native review.
+
+For public controls, provide `expected_qualifications` in proposal order
+for the selected writer. Test an eligible accepted write, a protected record,
+an accepted wrong effect, an earlier wrong-target or unverified result,
+and a good result followed by a refresh. Use independent native state
+checks for the intended effect and protected records.
+
 ## Actions derived from observed records
 
 Give each action a unique `id`, an `authority` describing the public request

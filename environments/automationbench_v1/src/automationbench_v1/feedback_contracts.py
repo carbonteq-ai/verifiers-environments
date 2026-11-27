@@ -592,6 +592,147 @@ class ObservedIdentity(StrictModel):
             raise ValueError("a named identity needs an exact required lookup of the public label")
 
 
+class TargetText(StrictModel):
+    path: Path
+    value: ResultPath | None = None
+    where: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
+
+    @model_validator(mode="after")
+    def validate_paths(self):
+        if self.path[0] == "*":
+            raise ValueError("target text must start at a declared field")
+        if self.value is None and (len(self.path) != 1 or self.where):
+            raise ValueError("nested target text selection needs a concrete value path")
+        if self.value and "*" in self.value:
+            raise ValueError("target text value must use a concrete path")
+        return self
+
+
+class RankedCategory(StrictModel):
+    source: Name
+    keywords: Text
+    priority: Text
+    value: Text
+    texts: Annotated[tuple[TargetText, ...], Field(min_length=1, max_length=8)]
+    arguments: Annotated[dict[Name, Text], Field(min_length=1, max_length=8)]
+    result_arguments: Annotated[dict[Name, ResultPath], Field(min_length=1, max_length=8)]
+    result_collection: ResultPath
+    observed_arguments: Annotated[dict[Name, ResultPath], Field(max_length=8)] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def omit_unused_observed_arguments(self, handler):
+        data = handler(self)
+        if not self.observed_arguments:
+            data.pop("observed_arguments", None)
+        return data
+
+    @model_validator(mode="after")
+    def validate_bindings(self):
+        if len({self.keywords, self.priority, self.value}) != 3:
+            raise ValueError("category keywords, priority, and value must be distinct fields")
+        if self.arguments.keys() != self.result_arguments.keys():
+            raise ValueError("category arguments need matching result paths")
+        if self.observed_arguments.keys() - self.arguments.keys() or any(
+            len(path) != 1 or path[0] == "*" for path in self.observed_arguments.values()
+        ):
+            raise ValueError("observed category arguments need direct paths for bound arguments")
+        paths = (self.result_collection, *self.result_arguments.values())
+        if len(set(paths)) != len(paths) or any("*" in path for path in paths):
+            raise ValueError("category results need distinct concrete paths")
+        return self
+
+
+def _validate_eligibility_projection(source: Source, *, allow_containers: bool = False) -> None:
+    if source.reference or len(source.observations) != 1:
+        raise ValueError("write eligibility needs one counted direct lookup")
+    projection, = source.observations
+    if (
+        projection.tool != source.lookup.tool
+        or not projection.population_count
+        or "*" in projection.population_count
+        or projection.row_matches
+        or (projection.containers and (not allow_containers or not projection.container_matches))
+    ):
+        raise ValueError("write eligibility needs a counted unfiltered population projection")
+
+
+class TargetEligibility(StrictModel):
+    source: Name
+    target_argument: Name
+    target_field: Text
+    where: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
+    category: RankedCategory | None = None
+    unchanged_arguments: Annotated[dict[Name, Text], Field(max_length=8)] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_policy(self):
+        if not (self.where or self.category):
+            raise ValueError("write eligibility needs a target condition or category policy")
+        if self.category and self.source == self.category.source:
+            raise ValueError("category policy needs a source distinct from its targets")
+        return self
+
+    def validate_sources(self, sources: dict[str, Source], required: tuple[str, ...]) -> None:
+        if self.source not in required or (self.category and self.category.source not in required):
+            raise ValueError("write eligibility sources must be required by the write")
+        source = sources[self.source]
+        _validate_eligibility_projection(source)
+        if source.fields.get(self.target_field) != "nonempty_text":
+            raise ValueError("write eligibility needs a nonempty target field")
+        text_kinds = {"text", "nonempty_text", "nullable_text"}
+        if any(source.fields.get(field) not in text_kinds for field in self.unchanged_arguments.values()):
+            raise ValueError("unchanged write arguments need declared target text fields")
+        for match in self.where:
+            kind = source.fields.get(match.path[0])
+            if (
+                len(match.path) != 1
+                or not isinstance(match.value, str)
+                or kind not in text_kinds and not (kind == "text_list" and match.operation != "equals")
+            ):
+                raise ValueError("write eligibility conditions need directly declared text or text-list fields")
+        if category := self.category:
+            authority = sources[category.source]
+            _validate_eligibility_projection(authority, allow_containers=True)
+            if any(
+                authority.fields.get(field) != "nonempty_text"
+                for field in {category.keywords, category.priority, category.value, *category.arguments.values()}
+            ):
+                raise ValueError("category policy needs nonempty text fields from its source")
+            if any(
+                source.fields.get(path[0]) not in text_kinds
+                for path in category.observed_arguments.values()
+            ):
+                raise ValueError("observed category arguments need declared target text fields")
+            for text in category.texts:
+                kind = source.fields.get(text.path[0])
+                if (text.value is None and kind not in text_kinds) or (
+                    text.value is not None and kind != "present"
+                ):
+                    raise ValueError("category text needs a declared text field or nested present field")
+
+
+class QualifiedWritePrerequisite(StrictModel):
+    from_tool: Name
+    argument: Name
+    result_target: ResultPath
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
+    evidence_argument: Name | None = None
+    evidence_fallback_argument: Name | None = None
+
+    @model_validator(mode="after")
+    def validate_result(self):
+        if self.argument == self.evidence_argument:
+            raise ValueError("qualified receipt target and evidence arguments must differ")
+        if self.evidence_fallback_argument and (
+            self.evidence_argument is None
+            or self.evidence_fallback_argument in {self.argument, self.evidence_argument}
+        ):
+            raise ValueError("qualified receipt text alias needs distinct primary and fallback arguments")
+        if "*" in self.result_target or any("*" in match.path for match in self.result_matches):
+            raise ValueError("qualified receipt checks need concrete result paths")
+        return self
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -611,6 +752,8 @@ class Write(StrictModel):
     completion: WriteCompletion | None = None
     preserve_collection: CollectionPreservation | None = None
     observed_identities: Annotated[dict[Name, ObservedIdentity], Field(max_length=4)] = Field(default_factory=dict)
+    target_eligibility: TargetEligibility | None = None
+    after_eligible_write: QualifiedWritePrerequisite | None = None
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -648,11 +791,18 @@ class Write(StrictModel):
             data.pop("preserve_collection", None)
         if not self.observed_identities:
             data.pop("observed_identities", None)
+        if self.target_eligibility is None:
+            data.pop("target_eligibility", None)
+        if self.after_eligible_write is None:
+            data.pop("after_eligible_write", None)
         return data
 
     @model_validator(mode="after")
     def evidence_mode(self):
-        prerequisites = self.requires or self.handoffs or self.after_actions or self.after_receipts
+        prerequisites = (
+            self.requires or self.handoffs or self.after_actions or self.after_receipts
+            or self.target_eligibility or self.after_eligible_write
+        )
         if self.request_only and prerequisites:
             raise ValueError("a request-only write cannot declare evidence prerequisites")
         if not self.request_only and not prerequisites:
@@ -689,6 +839,33 @@ class Write(StrictModel):
             constrained.add(self.calculation.argument)
         if self.preserve_collection:
             constrained.add(self.preserve_collection.argument)
+        eligibility_arguments = set()
+        if eligibility := self.target_eligibility:
+            eligibility_arguments.add(eligibility.target_argument)
+            if category := eligibility.category:
+                eligibility_arguments.update(category.arguments)
+                preservation = self.preserve_collection
+                if (
+                    eligibility.target_argument in category.arguments
+                    or preservation is None
+                    or (preservation.source, preservation.target_argument, preservation.target_field)
+                    != (eligibility.source, eligibility.target_argument, eligibility.target_field)
+                ):
+                    raise ValueError("category requires collection preservation on the same target")
+            if eligibility_arguments & eligibility.unchanged_arguments.keys():
+                raise ValueError("unchanged arguments cannot overlap the target or a category argument")
+            eligibility_arguments.update(eligibility.unchanged_arguments)
+        if prerequisite := self.after_eligible_write:
+            if self.target_eligibility:
+                raise ValueError("a follow-through write already uses its producer's eligibility")
+            eligibility_arguments.add(prerequisite.argument)
+            if prerequisite.evidence_argument:
+                eligibility_arguments.add(prerequisite.evidence_argument)
+            if prerequisite.evidence_fallback_argument:
+                eligibility_arguments.add(prerequisite.evidence_fallback_argument)
+        if eligibility_arguments & constrained:
+            raise ValueError("write eligibility arguments cannot overlap another argument constraint")
+        constrained.update(eligibility_arguments)
         if len(set(fallback)) != len(fallback) or set(fallback) & constrained:
             raise ValueError("an observed identity fallback cannot overlap another write argument constraint")
         if rule := self.preserve_collection:
@@ -706,6 +883,7 @@ class Write(StrictModel):
             if (
                 self.handoffs or self.after_receipts or self.preserve_collection
                 or self.observed_identities
+                or self.target_eligibility or self.after_eligible_write
                 or any(item.target_argument is not None for item in self.after_actions)
             ):
                 raise ValueError("completion requires a single write with aggregate prerequisites")
@@ -926,19 +1104,45 @@ class FeedbackContract(StrictModel):
                     if not isinstance(predicate.match.value, str):
                         raise ValueError(f"{source.id} condition expects a text predicate value")
             prior[source.id] = source
-        used_tools: set[str] = set()
+        used_writes: dict[str, Write] = {}
         for write in self.writes:
             if (
                 len(set(write.requires)) != len(write.requires)
                 or set(write.requires) - prior.keys()
             ):
                 raise ValueError(f"{write.tools} references unknown or duplicate sources")
-            if len(set(write.tools)) != len(write.tools) or used_tools.intersection(write.tools):
+            if len(set(write.tools)) != len(write.tools) or used_writes.keys() & set(write.tools):
                 raise ValueError(f"write tools must belong to one feedback stage: {write.tools}")
-            if any(handoff.from_tool not in used_tools for handoff in write.handoffs):
+            if any(handoff.from_tool not in used_writes for handoff in write.handoffs):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
-            if any(receipt.from_tool not in used_tools for receipt in write.after_receipts):
+            if any(receipt.from_tool not in used_writes for receipt in write.after_receipts):
                 raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
+            if write.target_eligibility:
+                write.target_eligibility.validate_sources(prior, write.requires)
+            if prerequisite := write.after_eligible_write:
+                producer = used_writes.get(prerequisite.from_tool)
+                if producer is None or (eligibility := producer.target_eligibility) is None:
+                    raise ValueError("a qualified receipt requires an earlier target-eligible write")
+                if set(producer.requires) - set(write.requires):
+                    raise ValueError("a qualified receipt requires the producer's evidence sources")
+                if prerequisite.evidence_argument and not eligibility.category:
+                    raise ValueError("qualified receipt text evidence requires a producer category")
+                required = {eligibility.source}
+                if eligibility.category:
+                    required.add(eligibility.category.source)
+                if (
+                    len(producer.tools) != 1
+                    or set(producer.requires) != required
+                    or producer.handoffs
+                    or producer.after_actions
+                    or producer.after_receipts
+                    or producer.binding
+                    or producer.single_write
+                    or producer.calculation
+                    or producer.observed_identities
+                    or (producer.preserve_collection and not eligibility.category)
+                ):
+                    raise ValueError("a qualified receipt producer must use reconstructible eligibility")
             if write.calculation:
                 write.calculation.validate_sources(write.requires, prior)
             if write.preserve_collection:
@@ -975,13 +1179,13 @@ class FeedbackContract(StrictModel):
                 coverage = prerequisite.coverage
                 if (
                     coverage
-                    and coverage.tool not in used_tools
+                    and coverage.tool not in used_writes
                     and (not prerequisite.target_argument or coverage.tool not in write.tools)
                 ):
                     raise ValueError(
                         "target coverage needs an earlier or per-target current write tool"
                     )
-            used_tools.update(write.tools)
+            used_writes.update(dict.fromkeys(write.tools, write))
         action_ids: set[str] = set()
         for action in self.actions:
             if action.id in action_ids:
@@ -1096,6 +1300,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 or step.empty_json_list_arguments
                 or step.calculation
                 or step.preserve_collection
+                or step.target_eligibility
+                or step.after_eligible_write
             ):
                 signature = inspect.signature(action).parameters
                 parameters = signature.keys() - {"world"}
@@ -1117,6 +1323,30 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     step.preserve_collection.argument, step.preserve_collection.target_argument
                 } - parameters:
                     raise ValueError(f"{tool} declares an unknown collection preservation argument")
+                if eligibility := step.target_eligibility:
+                    inputs = {eligibility.target_argument, *eligibility.unchanged_arguments}
+                    if eligibility.category:
+                        inputs.update(eligibility.category.arguments)
+                    if inputs - parameters:
+                        raise ValueError(f"{tool} declares an unknown eligibility argument")
+                    if any(
+                        signature[name].default is inspect.Parameter.empty
+                        for name in eligibility.unchanged_arguments
+                    ):
+                        raise ValueError(f"{tool} declares a required argument as an optional unchanged value")
+                if prerequisite := step.after_eligible_write:
+                    inputs = {prerequisite.argument}
+                    if prerequisite.evidence_argument:
+                        inputs.add(prerequisite.evidence_argument)
+                    if prerequisite.evidence_fallback_argument:
+                        inputs.add(prerequisite.evidence_fallback_argument)
+                    if inputs - parameters:
+                        raise ValueError(f"{tool} declares an unknown qualified receipt argument")
+                    if prerequisite.evidence_fallback_argument and any(
+                        signature[name].default not in (None, "")
+                        for name in (prerequisite.evidence_argument, prerequisite.evidence_fallback_argument)
+                    ):
+                        raise ValueError(f"{tool} qualifies a text alias whose native argument is required")
                 if not set(step.empty_json_list_arguments) <= parameters:
                     raise ValueError(f"{tool} declares an unknown empty JSON list argument")
                 if any(
