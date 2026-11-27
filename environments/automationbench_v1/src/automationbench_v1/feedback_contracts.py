@@ -302,16 +302,58 @@ class WriteSelection(StrictModel):
             raise ValueError("write selection requires one unfiltered population projection")
 
 
+class DirectWriteRead(StrictModel):
+    tool: Name
+    id_argument: Name
+    id_field: Text
+    arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
+    default_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_arguments(self):
+        if self.id_argument in (self.arguments.keys() | self.default_arguments.keys()):
+            raise ValueError("direct write read repeats its record ID argument")
+        if self.arguments.keys() & self.default_arguments.keys():
+            raise ValueError("direct write read repeats a required argument as a default")
+        return self
+
+    def validate_source(self, source):
+        projections = [item for item in source.observations if item.tool == self.tool]
+        if (
+            self.tool == source.lookup.tool
+            or source.fields.get(self.id_field) != "nonempty_text"
+            or len(projections) != 1
+        ):
+            raise ValueError("direct write read needs a distinct tool and one projection with an ID")
+        projection = projections[0]
+        if (
+            projection.containers is not None
+            or projection.population_count is not None
+            or "*" in projection.rows
+        ):
+            raise ValueError("direct write read needs a singleton projection")
+        if not any(
+            match.operation in {"equals", "contains"}
+            and isinstance(match.value, str)
+            and match.value.strip()
+            for match in projection.row_matches
+        ):
+            raise ValueError("direct write read needs a positive identifying row predicate")
+
+
 class WriteBinding(StrictModel):
     source: Name
     arguments: Annotated[dict[Name, Text], Field(min_length=1, max_length=8)]
     selection: WriteSelection | None = None
+    direct_read: DirectWriteRead | None = None
 
     @model_serializer(mode="wrap")
-    def omit_unset_selection(self, handler):
+    def omit_unset_binding_options(self, handler):
         data = handler(self)
         if self.selection is None:
             data.pop("selection", None)
+        if self.direct_read is None:
+            data.pop("direct_read", None)
         return data
 
 
@@ -915,6 +957,10 @@ class FeedbackContract(StrictModel):
                     )
                 if binding.selection:
                     binding.selection.validate_source(source, projections)
+                if binding.direct_read:
+                    if binding.selection or write.completion:
+                        raise ValueError("direct-read fallback requires a nonranked proposal binding")
+                    binding.direct_read.validate_source(source)
             for prerequisite in write.after_actions:
                 coverage = prerequisite.coverage
                 if (
@@ -1015,6 +1061,17 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
         for projection in source.observations:
             validate(projection.tool, read_kinds)
     for step in contract.writes:
+        if step.binding and (direct := step.binding.direct_read):
+            reader = validate(direct.tool, {"read"})
+            validate_arguments(
+                direct.tool, reader, {direct.id_argument, *direct.arguments, *direct.default_arguments},
+                "direct read",
+            )
+            parameters = inspect.signature(reader).parameters
+            for name, value in direct.default_arguments.items():
+                native = parameters[name].default
+                if type(native) is not type(value) or native != value:
+                    raise ValueError(f"{direct.tool} declares a different native default for {name}")
         for tool in step.tools:
             action = validate(tool, write_kinds | {"search_or_write"})
             if step.allowed_arguments:

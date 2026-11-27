@@ -170,6 +170,18 @@ omission behavior before opting in. In public controls use
 with a native case where the requested effect succeeds but an unrelated
 field changes.
 
+Use `binding.direct_read` when a single explicit read by ID can provide the
+same values as a population lookup. Declare `tool`, `id_argument`, and
+`id_field`, plus any additional exact call arguments. Use
+`default_arguments` for an omitted argument with an equivalent native
+default, such as Gmail's full format. The source needs one
+singleton projection for the direct tool and a positive row predicate
+established by the public request. The returned ID must match the prior
+call. A failed refresh or competing IDs keep the direct path unresolved.
+An attempted exact population lookup keeps its existing scope and
+completeness requirements. A singleton read cannot prove population
+eligibility, rank, or absence.
+
 Use `preserve_collection` for a writer whose optional argument replaces a
 whole collection that the request expects it to extend. Declare the required
 `source`, the write's `target_argument` and corresponding source
