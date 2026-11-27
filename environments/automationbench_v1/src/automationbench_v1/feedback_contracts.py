@@ -160,12 +160,29 @@ class WriteHandoff(StrictModel):
     argument: Name
 
 
+class CoverageField(StrictModel):
+    rule_field: Text
+    argument_path: ResultPath
+    result_path: ResultPath
+
+
 class TargetCoverage(StrictModel):
     tool: Name
     argument_target: ResultPath
     result_target: ResultPath
     argument_matches: tuple[Match, ...] = ()
     result_matches: Annotated[tuple[Match, ...], Field(min_length=1)]
+    fields: tuple[CoverageField, ...] = ()
+    rejection_matches: tuple[Match, ...] = ()
+
+    @model_serializer(mode="wrap")
+    def omit_unset_evidence(self, handler):
+        data = handler(self)
+        if not self.fields:
+            data.pop("fields", None)
+        if not self.rejection_matches:
+            data.pop("rejection_matches", None)
+        return data
 
 
 class ActionPrerequisite(StrictModel):
@@ -248,6 +265,14 @@ class ActionRule(StrictModel):
     text_fields: Annotated[tuple[Text, ...], Field(min_length=1)]
     value_field: Text
     existing_field: Text
+    evidence_fields: tuple[Text, ...] = ()
+
+    @model_serializer(mode="wrap")
+    def omit_empty_evidence(self, handler):
+        data = handler(self)
+        if not self.evidence_fields:
+            data.pop("evidence_fields", None)
+        return data
 
     @field_validator("text_fields")
     @classmethod
@@ -315,6 +340,8 @@ class Action(StrictModel):
                 raise ValueError(
                     f"{self.id} action rule keyword and value must be nonempty_text fields"
                 )
+            if any(rule_fields.get(field) != "nonempty_text" for field in rule.evidence_fields):
+                raise ValueError(f"{self.id} action rule evidence must be nonempty_text fields")
             if any(
                 fields.get(field) not in text_kinds | {"nullable_text"}
                 for field in rule.text_fields
@@ -403,6 +430,17 @@ class FeedbackContract(StrictModel):
             action.validate_sources(prior)
         if any(p.action not in action_ids for write in self.writes for p in write.after_actions):
             raise ValueError("write prerequisite references an unknown feedback action")
+        rules = {action.id: action.rule for action in self.actions if action.rule}
+        for write in self.writes:
+            for requirement in write.after_actions:
+                if (coverage := requirement.coverage) and coverage.fields:
+                    rule = rules.get(requirement.action)
+                    if rule is None or any(
+                        field.rule_field not in rule.evidence_fields for field in coverage.fields
+                    ):
+                        raise ValueError(
+                            "coverage field must name evidence from the required action rule"
+                        )
         return self
 
 
@@ -477,8 +515,10 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
             if coverage := requirement.coverage:
                 native = validate(coverage.tool, write_kinds)
                 parameters = inspect.signature(native).parameters.keys() - {"world"}
-                if coverage.argument_target[0] not in parameters or any(
-                    match.path[0] not in parameters for match in coverage.argument_matches
+                if (
+                    coverage.argument_target[0] not in parameters
+                    or any(match.path[0] not in parameters for match in coverage.argument_matches)
+                    or any(field.argument_path[0] not in parameters for field in coverage.fields)
                 ):
                     raise ValueError(f"{coverage.tool} declares an unknown coverage argument")
     action_kinds = read_kinds | write_kinds

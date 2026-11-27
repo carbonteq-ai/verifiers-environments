@@ -23,4 +23,11 @@ Synthetic action controls verify that an eligible ticket with two matching keywo
 
 ## Qualification limits
 
+The log and alert use an acknowledged flag cohort. Each tracker append must
+carry the ticket ID and the matching rule's keyword, tag and severity in both
+the call and the returned row. The alert waits for one verified record per
+ticket. The controlled Qwen continuation produced five flags, five correct
+rows and one summary. The simulator checks still require five private notes.
+The observed configuration provided the keyword, tag and severity columns.
+
 The public request specifies the workbook and Slack channel. The optional flag action binds the rule columns observed in the selected baseline. The general write guidance still leaves the findings-log destination, any requirement for a private note, and committed effects to visible configuration and effect qualification. Spreadsheet grid reads expose at most 20 rows per tab. A truncated tab defers the whole-workbook read. The optional flag action only needs its complete rule tab, so a truncated unrelated tab does not by itself leave its rule source unresolved.

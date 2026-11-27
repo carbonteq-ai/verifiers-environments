@@ -152,6 +152,14 @@ an aggregate report that requires one verified log record for each confirmed
 target. The log receipt must occur after the action acknowledgment. A
 duplicate, out-of-scope or uncertain earlier write requires inspection.
 
+When the later write must carry values from the rule, list those nonempty
+text columns under `rule.evidence_fields`. Map each column under
+`coverage.fields` to its exact argument and result paths. The matched rule
+rows must agree on the value before it can support the later write. Configure
+`coverage.rejection_matches` only for native results known to reject the
+request before any write. A linked receipt that matches every declared
+rejection condition leaves the target available for a verified retry.
+
 For a rule-based tag update, `rule.source` identifies the separate policy
 source. `keyword_field` and `value_field` name its nonempty text keyword and
 tag fields. `text_fields` names the target text to match, with nullable text
