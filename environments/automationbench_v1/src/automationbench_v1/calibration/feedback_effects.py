@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 
 from automationbench.rubric.registry import AssertionRegistry
 
@@ -29,15 +29,47 @@ class NativeCheck(EffectModel):
     assertion: dict
 
 
+StepName = Annotated[str, Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")]
+ResultPathElement = str | Annotated[StrictInt, Field(ge=0)]
+
+
+class ResultArgument(EffectModel):
+    call: StepName
+    path: Annotated[tuple[ResultPathElement, ...], Field(min_length=1, max_length=8)]
+
+
 class SimulatorCall(EffectModel):
     tool: str
     arguments: dict[str, object]
+    id: StepName | None = None
+    result_args: dict[str, ResultArgument] = Field(default_factory=dict, max_length=16)
+    expect_blocked: StrictBool = False
+
+    @model_validator(mode="after")
+    def valid_bindings(self):
+        if self.arguments.keys() & self.result_args.keys():
+            raise ValueError("a tool argument cannot be both literal and result-bound")
+        if self.expect_blocked and not self.result_args:
+            raise ValueError("a blocked call requires a result binding")
+        return self
 
 
 class EffectCase(EffectModel):
     name: Annotated[str, Field(min_length=1, max_length=160)]
     calls: Annotated[list[SimulatorCall], Field(min_length=1, max_length=30)]
     expected: dict[str, StrictBool]
+
+    @model_validator(mode="after")
+    def prior_calls(self):
+        seen = set()
+        for step in self.calls:
+            if any(binding.call not in seen for binding in step.result_args.values()):
+                raise ValueError("result arguments must refer to an earlier named call")
+            if step.id is not None:
+                if step.id in seen:
+                    raise ValueError("named simulator calls must be unique in the case")
+                seen.add(step.id)
+        return self
 
 
 class EffectSuite(EffectModel):
@@ -65,6 +97,40 @@ def observations(state: dict, checks: dict[str, NativeCheck]) -> dict[str, bool]
     return {name: AssertionRegistry.check(world, check.assertion) for name, check in checks.items()}
 
 
+def result_identity(payload: object, path: tuple[ResultPathElement, ...]) -> str | int | None:
+    value = payload
+    for segment in path:
+        array_index = type(segment) is int and isinstance(value, list) and 0 <= segment < len(value)
+        object_field = isinstance(segment, str) and isinstance(value, dict) and segment in value
+        if not (array_index or object_field):
+            return None
+        value = value[segment]
+    if type(value) is int or isinstance(value, str) and value.strip():
+        return value
+    return None
+
+
+def bound_arguments(
+    step: SimulatorCall, results: dict[str, tuple[object, str]]
+) -> tuple[dict | None, dict]:
+    arguments = dict(step.arguments)
+    bindings = {}
+    for name, binding in step.result_args.items():
+        source = results.get(binding.call)
+        if source is None:
+            return None, {}
+        value = result_identity(source[0], binding.path)
+        if value is None:
+            return None, {}
+        arguments[name] = value
+        bindings[name] = {
+            "call": binding.call,
+            "path": list(binding.path),
+            "origin_receipt_sha256": source[1],
+        }
+    return arguments, bindings
+
+
 def replay_case(
     case: EffectCase, packet: FeedbackAuthoringItem, initial: dict, clock, checks: dict
 ) -> dict:
@@ -81,30 +147,57 @@ def replay_case(
     )
     tools._inert_state = state
     calls = []
+    results = {}
+    invocation_matches = True
     for step in case.calls:
+        args, bindings = bound_arguments(step, results)
+        if args is None:
+            invocation_matches &= step.expect_blocked
+            calls.append(
+                {
+                    "tool": step.tool,
+                    "invoked": False,
+                    "accepted": False,
+                    "state_changed": False,
+                    "reason": "prior_result_unavailable",
+                }
+            )
+            continue
+        invocation_matches &= not step.expect_blocked
+        result = None
         with collect_local_evidence() as captured:
             try:
-                result = tools.invoke(step.tool, **step.arguments)
+                result = tools.invoke(step.tool, **args)
                 accepted = not tool_result_failed(result)
             except (TypeError, ValueError, KeyError, AttributeError):
                 accepted = False
         if len(captured) != 1:
             raise ValueError(f"{step.tool} did not emit a single native action receipt")
         effect = captured[0]["action"]
-        calls.append(
-            {
-                "tool": step.tool,
-                "accepted": accepted,
-                "state_changed": effect["before_digest"] != effect["after_digest"],
-                "action_receipt_sha256": sha256(canonical_json(captured[0]).encode()).hexdigest(),
-            }
-        )
+        digest = sha256(canonical_json(captured[0]).encode()).hexdigest()
+        invocation = {
+            "tool": step.tool,
+            "accepted": accepted,
+            "state_changed": effect["before_digest"] != effect["after_digest"],
+            "action_receipt_sha256": digest,
+        }
+        if step.id is not None:
+            invocation["id"] = step.id
+            if accepted:
+                try:
+                    parsed = json.loads(result) if isinstance(result, str) else result
+                except ValueError:
+                    parsed = None
+                results[step.id] = parsed, digest
+        if bindings:
+            invocation["result_args"] = bindings
+        calls.append(invocation)
     actual = observations(state.world, checks)
     return {
         "name": case.name,
         "expected": case.expected,
         "actual": actual,
-        "passed": case.expected == actual,
+        "passed": invocation_matches and case.expected == actual,
         "calls": calls,
         "final_world_sha256": sha256(canonical_json(state.world).encode()).hexdigest(),
     }

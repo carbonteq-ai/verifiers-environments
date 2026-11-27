@@ -101,3 +101,70 @@ def test_effect_control_rejects_unavailable_tool_and_reports_wrong_outcome(effec
     fixture["cases"][1]["calls"][0]["tool"] = "gmail_send_email"
     with pytest.raises(ValueError, match="absent from the public packet"):
         check_effects(packet, canonical_json(fixture).encode())
+
+
+def test_dependent_write_uses_created_record_and_stops_when_result_id_is_missing(effect_fixture):
+    packet, fixture = effect_fixture
+    packet = packet.model_copy(update={"tools": (*packet.tools, "google_sheets_add_row")})
+    fixture["checks"]["changed_current"]["assertion"]["row_id"] = 3
+    add = {
+        "id": "created",
+        "tool": "google_sheets_add_row",
+        "arguments": {
+            "spreadsheet": "current",
+            "worksheet": "review",
+            "cells": {"Status": "Pending"},
+        },
+    }
+    approve = {
+        "tool": "google_sheets_update_row",
+        "arguments": {
+            "spreadsheet": "current",
+            "worksheet": "review",
+            "cells": {"Status": "Approved"},
+        },
+        "result_args": {"row_id": {"call": "created", "path": ["row", "row_id"]}},
+    }
+    missing = {
+        **approve,
+        "result_args": {"row_id": {"call": "created", "path": ["row", "not_an_identifier"]}},
+        "expect_blocked": True,
+    }
+    fixture["cases"][0]["calls"] = [add, approve]
+    fixture["cases"][1]["calls"] = [add, missing]
+    fixture["cases"][1]["expected"]["preserved_archive"] = True
+    failed_create = {**add, "arguments": {**add["arguments"], "spreadsheet": "not_present"}}
+    fixture["cases"].append(
+        {
+            "name": "failed creation",
+            "calls": [failed_create, {**approve, "expect_blocked": True}],
+            "expected": {"changed_current": False, "preserved_archive": True},
+        }
+    )
+    result = check_effects(packet, canonical_json(fixture).encode())
+    assert result["status"] == "passed"
+    positive, blocked, failed = [case["calls"] for case in result["cases"]]
+    assert positive[1]["result_args"]["row_id"] == {
+        "call": "created",
+        "path": ["row", "row_id"],
+        "origin_receipt_sha256": positive[0]["action_receipt_sha256"],
+    }
+    assert blocked[1]["invoked"] is False
+    assert blocked[1]["reason"] == "prior_result_unavailable"
+    assert failed[0]["accepted"] is False
+    assert failed[1]["invoked"] is False
+    fixture["cases"][1]["calls"][1]["expect_blocked"] = False
+    assert check_effects(packet, canonical_json(fixture).encode())["status"] == "failed"
+
+    fixture["cases"][0]["calls"] = [approve, add]
+    with pytest.raises(ValueError, match="earlier named call"):
+        check_effects(packet, canonical_json(fixture).encode())
+
+
+def test_result_binding_preserves_exact_string_and_numeric_id_types():
+    from automationbench_v1.calibration.feedback_effects import result_identity
+
+    assert result_identity({"objects": [{"id": "00123"}]}, ("objects", 0, "id")) == "00123"
+    assert result_identity({"objects": [{"id": 123}]}, ("objects", 0, "id")) == 123
+    assert result_identity({"objects": [{"id": True}]}, ("objects", 0, "id")) is None
+    assert result_identity({"objects": [{"id": "a"}]}, ("objects", "0", "id")) is None

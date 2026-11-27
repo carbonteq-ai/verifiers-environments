@@ -100,3 +100,35 @@ def test_refuses_mutated_inventory_and_a_different_valid_wave(tmp_path):
     original["batches"][0]["tasks"][0]["request"] = "Changed request"
     with pytest.raises(ValueError, match="canonical"):
         initialize(path, original, 1)
+
+
+def test_deferred_task_keeps_packet_bound_effect_evidence(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    digest = sha256(canonical_json(assignment.packet).encode()).hexdigest()
+    effects = {
+        "schema_version": 1,
+        "scope": "public_synthetic_native_effects",
+        "task": assignment.task,
+        "packet_sha256": digest,
+        "effect_suite_sha256": "d" * 64,
+        "status": "passed",
+        "cases": [{"passed": True}],
+    }
+    deferred = {
+        "task": assignment.task,
+        "status": "deferred",
+        "reason": "no authoritative policy",
+        "packet_sha256": digest,
+        "native_effects": effects,
+    }
+    bad = {
+        **deferred,
+        "packet_sha256": "f" * 64,
+        "native_effects": {**effects, "packet_sha256": "f" * 64},
+    }
+    with pytest.raises(ValueError, match="claimed inventory"):
+        record(path, "author", assignment.claim, bad)
+    record(path, "author", assignment.claim, deferred)
+    assert status(path)[0]["attempts"][0]["evidence"] == deferred

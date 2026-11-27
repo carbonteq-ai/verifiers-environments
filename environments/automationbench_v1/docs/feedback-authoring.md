@@ -127,3 +127,17 @@ The runner restores a fresh world for each case and retains invocation and
 final-state digests. A tool accepting a call and the after-checks passing are
 separate results. The integrated public controls command also runs this file
 when present and records its receipt alongside the source results.
+
+When a dependent write needs a newly created ID, give the earlier call a
+unique case-local `id`. In the later call, use `result_args` to map the tool's
+argument to that call and a path into its successful native response. For
+example, `"task_id": {"call": "create_task", "path": ["results", 0, "id"]}`
+copies the ID from the first returned result. Use JSON integers for list
+positions. The path must resolve to a nonempty string or an integer.
+For a missing-ID counterexample, set `expect_blocked` on the dependent
+write. The receipt records whether the write was skipped and, on a
+successful binding, the digest of the source invocation.
+
+A deferred task can still retain a passing standalone effect receipt. Include
+that receipt as `native_effects` and copy its `packet_sha256` into the defer
+record. The queue checks both against the claim. The task remains deferred.
