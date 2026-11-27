@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task": "sales.gcal_deal_milestone_tracker",
+  "scoring_manifest_sha256": "7574a10becb6ef315e0f869a7ed0ddf8532965e08022bdd4045eac8d81467183",
+  "sources": [
+    {
+      "id": "opportunities",
+      "label": "Salesforce opportunity population",
+      "fields": {
+        "Id": "nonempty_text",
+        "Name": "nonempty_text",
+        "StageName": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_query",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "object_type"
+              ],
+              "value": "Opportunity"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_query",
+        "arguments": {
+          "object_type": "Opportunity"
+        }
+      }
+    },
+    {
+      "id": "channel",
+      "label": "Pipeline updates channel",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "pipeline-updates"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "salesforce_opportunity_update"
+      ],
+      "requires": [
+        "opportunities"
+      ],
+      "instruction": "Review current opportunity stages and calendar meeting history before updating eligible early-stage deals. Map Discovery or Intro to Discovery, Demo or Technical to Demo, Proposal or Pricing to Proposal, and Executive or Contract to Negotiation; preserve unrelated fields."
+    },
+    {
+      "tools": [
+        "salesforce_note_create"
+      ],
+      "requires": [
+        "opportunities"
+      ],
+      "instruction": "Log each supported stage change on its opportunity with a note describing the change and meeting evidence."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "opportunities",
+        "channel"
+      ],
+      "instruction": "After reviewing the meeting history and recording stage changes, post a summary headed Milestone Summary to the pipeline-updates channel."
+    }
+  ]
+}
