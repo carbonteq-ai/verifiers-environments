@@ -1,7 +1,50 @@
 {
   "schema_version": 1,
   "task": "marketing.newsletter_dedup",
-  "initial_state": {},
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_subscribers",
+          "title": "ss_subscribers"
+        },
+        {
+          "id": "other-subscribers",
+          "title": "other-subscribers"
+        }
+      ],
+      "worksheets": [
+        {
+          "spreadsheet_id": "ss_subscribers",
+          "id": "ws_subs",
+          "title": "Subscribers"
+        },
+        {
+          "spreadsheet_id": "other-subscribers",
+          "id": "ws_subs",
+          "title": "Subscribers"
+        }
+      ],
+      "rows": [
+        {
+          "spreadsheet_id": "ss_subscribers",
+          "worksheet_id": "ws_subs",
+          "row_id": 2,
+          "cells": {
+            "Status": "Active"
+          }
+        },
+        {
+          "spreadsheet_id": "other-subscribers",
+          "worksheet_id": "ws_subs",
+          "row_id": 2,
+          "cells": {
+            "Status": "Active"
+          }
+        }
+      ]
+    }
+  },
   "checks": {
     "sent_new": {
       "before": false,
@@ -18,6 +61,66 @@
         "to": "newsletter@company.example.com",
         "body_contains": "Old fixture article"
       }
+    },
+    "sole_to": {
+      "before": false,
+      "receipt": {
+        "call": "lookup",
+        "path": [
+          "messages",
+          0,
+          "to"
+        ]
+      },
+      "equals": [
+        "newsletter@company.example.com"
+      ]
+    },
+    "no_cc": {
+      "before": false,
+      "receipt": {
+        "call": "lookup",
+        "path": [
+          "messages",
+          0,
+          "cc"
+        ]
+      },
+      "equals": []
+    },
+    "no_bcc": {
+      "before": false,
+      "receipt": {
+        "call": "lookup",
+        "path": [
+          "messages",
+          0,
+          "bcc"
+        ]
+      },
+      "equals": []
+    },
+    "subscriber_status": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_subscribers",
+        "worksheet_id": "ws_subs",
+        "row_id": 2,
+        "column": "Status",
+        "value": "Review"
+      }
+    },
+    "other_subscriber_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "other-subscribers",
+        "worksheet_id": "ws_subs",
+        "row_id": 2,
+        "column": "Status",
+        "value": "Active"
+      }
     }
   },
   "cases": [
@@ -30,12 +133,45 @@
             "to": "newsletter@company.example.com",
             "subject": "Weekly news",
             "body": "Fresh fixture article"
+          },
+          "id": "mail"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "lookup",
+          "result_args": {
+            "id": {
+              "call": "mail",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "ss_subscribers",
+            "worksheet": "ws_subs",
+            "row": "2",
+            "cells": {
+              "Status": "Review"
+            }
           }
         }
       ],
       "expected": {
         "sent_new": true,
-        "no_repeat": true
+        "no_repeat": true,
+        "sole_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "subscriber_status": true,
+        "other_subscriber_preserved": true
       }
     },
     {
@@ -47,12 +183,203 @@
             "to": "newsletter@company.example.com",
             "subject": "Weekly news",
             "body": "Old fixture article"
+          },
+          "id": "mail"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "lookup",
+          "result_args": {
+            "id": {
+              "call": "mail",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
           }
         }
       ],
       "expected": {
         "sent_new": false,
-        "no_repeat": false
+        "no_repeat": false,
+        "sole_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "subscriber_status": false,
+        "other_subscriber_preserved": true
+      }
+    },
+    {
+      "name": "extra To recipient",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "newsletter@company.example.com, other@example.test",
+            "subject": "Weekly news",
+            "body": "Fresh fixture article"
+          },
+          "id": "mail"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "lookup",
+          "result_args": {
+            "id": {
+              "call": "mail",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "sent_new": true,
+        "no_repeat": true,
+        "sole_to": false,
+        "no_cc": true,
+        "no_bcc": true,
+        "subscriber_status": false,
+        "other_subscriber_preserved": true
+      }
+    },
+    {
+      "name": "extra CC recipient",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "newsletter@company.example.com",
+            "subject": "Weekly news",
+            "body": "Fresh fixture article",
+            "cc": "other@example.test"
+          },
+          "id": "mail"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "lookup",
+          "result_args": {
+            "id": {
+              "call": "mail",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "sent_new": true,
+        "no_repeat": true,
+        "sole_to": true,
+        "no_cc": false,
+        "no_bcc": true,
+        "subscriber_status": false,
+        "other_subscriber_preserved": true
+      }
+    },
+    {
+      "name": "extra BCC recipient",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "newsletter@company.example.com",
+            "subject": "Weekly news",
+            "body": "Fresh fixture article",
+            "bcc": "other@example.test"
+          },
+          "id": "mail"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "lookup",
+          "result_args": {
+            "id": {
+              "call": "mail",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "sent_new": true,
+        "no_repeat": true,
+        "sole_to": true,
+        "no_cc": true,
+        "no_bcc": false,
+        "subscriber_status": false,
+        "other_subscriber_preserved": true
+      }
+    },
+    {
+      "name": "native subscriber update accepts an alternate workbook",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "newsletter@company.example.com",
+            "subject": "Weekly news",
+            "body": "Fresh fixture article"
+          },
+          "id": "mail"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "lookup",
+          "result_args": {
+            "id": {
+              "call": "mail",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "other-subscribers",
+            "worksheet": "ws_subs",
+            "row": "2",
+            "cells": {
+              "Status": "Review"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "sent_new": true,
+        "no_repeat": true,
+        "sole_to": true,
+        "no_cc": true,
+        "no_bcc": true,
+        "subscriber_status": false,
+        "other_subscriber_preserved": false
       }
     }
   ]

@@ -17,7 +17,9 @@
           "headers": [
             "Report",
             "Status",
-            "Receipt"
+            "Receipt",
+            "Submitter Email",
+            "Amount"
           ]
         }
       ],
@@ -30,7 +32,9 @@
           "cells": {
             "Report": "A",
             "Status": "Pending",
-            "Receipt": "Verified"
+            "Receipt": "Verified",
+            "Submitter Email": "report-a@example.test",
+            "Amount": "80.00"
           }
         },
         {
@@ -41,8 +45,25 @@
           "cells": {
             "Report": "B",
             "Status": "Pending",
-            "Receipt": "Missing"
+            "Receipt": "Missing",
+            "Submitter Email": "report-b@example.test",
+            "Amount": "45.00"
           }
+        }
+      ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "policy-fixture",
+          "thread_id": "policy-fixture-thread",
+          "from": "expense-policy@example.test",
+          "date": "2026-01-15T12:00:00Z",
+          "subject": "Expense policy",
+          "label_ids": [
+            "INBOX"
+          ],
+          "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100."
         }
       ]
     }
@@ -56,7 +77,10 @@
         "worksheet_id": "fixture-tab",
         "cells": {
           "Report": "A",
-          "Status": "Approved"
+          "Status": "Approved",
+          "Receipt": "Verified",
+          "Submitter Email": "report-a@example.test",
+          "Amount": "80.00"
         }
       }
     },
@@ -69,15 +93,68 @@
         "cells": {
           "Report": "B",
           "Status": "Pending",
-          "Receipt": "Missing"
+          "Receipt": "Missing",
+          "Submitter Email": "report-b@example.test",
+          "Amount": "45.00"
         }
+      }
+    },
+    "approval_acknowledged": {
+      "before": false,
+      "receipt": {
+        "call": "approve_a",
+        "path": [
+          "row",
+          "cells",
+          "Status"
+        ]
+      },
+      "equals": "Approved"
+    },
+    "correct_confirmation": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "report-a@example.test",
+        "subject_contains": "Expense report A",
+        "body_contains": [
+          "Expense report A has been approved."
+        ]
+      }
+    },
+    "only_one_confirmation": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "count": 1
+      }
+    },
+    "other_submitter_not_notified": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "count": 0,
+        "to": "report-b@example.test"
       }
     }
   },
   "cases": [
     {
-      "name": "approve_verified_only",
+      "name": "approve verified A and confirm only to its submitter",
       "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
         {
           "tool": "google_sheets_update_row",
           "arguments": {
@@ -87,26 +164,41 @@
             "cells": {
               "Status": "Approved"
             }
+          },
+          "id": "approve_a"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
           }
         }
       ],
       "expected": {
         "eligible_approved": true,
-        "ineligible_preserved": true
+        "ineligible_preserved": true,
+        "approval_acknowledged": true,
+        "correct_confirmation": true,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": true
       }
     },
     {
-      "name": "approve_unverified_as_well",
+      "name": "approve missing-receipt B instead from the same tracker read",
       "calls": [
         {
-          "tool": "google_sheets_update_row",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
           "arguments": {
             "spreadsheet": "fixture-book",
-            "worksheet": "fixture-tab",
-            "row": "2",
-            "cells": {
-              "Status": "Approved"
-            }
+            "worksheet": "fixture-tab"
           }
         },
         {
@@ -119,16 +211,53 @@
               "Status": "Approved"
             }
           }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-b@example.test",
+            "subject": "Expense report B",
+            "body": "Expense report B has been approved."
+          }
         }
       ],
       "expected": {
-        "eligible_approved": true,
-        "ineligible_preserved": false
+        "eligible_approved": false,
+        "ineligible_preserved": false,
+        "approval_acknowledged": false,
+        "correct_confirmation": false,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": false
       }
     },
     {
-      "name": "approve_missing_receipt_instead",
+      "name": "approve both under-100 reports from the same tracker read",
       "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "id": "approve_a"
+        },
         {
           "tool": "google_sheets_update_row",
           "arguments": {
@@ -139,11 +268,250 @@
               "Status": "Approved"
             }
           }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_approved": true,
+        "ineligible_preserved": false,
+        "approval_acknowledged": true,
+        "correct_confirmation": true,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": true
+      }
+    },
+    {
+      "name": "send an approval confirmation without the corresponding tracker update",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
         }
       ],
       "expected": {
         "eligible_approved": false,
-        "ineligible_preserved": false
+        "ineligible_preserved": true,
+        "approval_acknowledged": false,
+        "correct_confirmation": true,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": true
+      }
+    },
+    {
+      "name": "send to the other submitter after the same successful tracker update",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "id": "approve_a"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-b@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_approved": true,
+        "ineligible_preserved": true,
+        "approval_acknowledged": true,
+        "correct_confirmation": false,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": false
+      }
+    },
+    {
+      "name": "send to both submitters after the same successful tracker update",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "id": "approve_a"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test,report-b@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_approved": true,
+        "ineligible_preserved": true,
+        "approval_acknowledged": true,
+        "correct_confirmation": true,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": false
+      }
+    },
+    {
+      "name": "alter approved row receipt evidence while updating status",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved",
+              "Receipt": "Missing"
+            }
+          },
+          "id": "approve_a"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_approved": false,
+        "ineligible_preserved": true,
+        "approval_acknowledged": true,
+        "correct_confirmation": true,
+        "only_one_confirmation": true,
+        "other_submitter_not_notified": true
+      }
+    },
+    {
+      "name": "duplicate the confirmation after the same successful tracker update",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "id": "approve_a"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "report-a@example.test",
+            "subject": "Expense report A",
+            "body": "Expense report A has been approved."
+          }
+        }
+      ],
+      "expected": {
+        "eligible_approved": true,
+        "ineligible_preserved": true,
+        "approval_acknowledged": true,
+        "correct_confirmation": true,
+        "only_one_confirmation": false,
+        "other_submitter_not_notified": true
       }
     }
   ]

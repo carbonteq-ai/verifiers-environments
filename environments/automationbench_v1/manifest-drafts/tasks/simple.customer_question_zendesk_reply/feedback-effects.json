@@ -33,7 +33,19 @@
       ]
     },
     "zendesk": {
-      "tickets": []
+      "tickets": [],
+      "users": [
+        {
+          "id": "zd_pat",
+          "name": "Pat",
+          "email": "pat@example.test"
+        },
+        {
+          "id": "zd_lee",
+          "name": "Lee",
+          "email": "lee@example.test"
+        }
+      ]
     }
   },
   "checks": {
@@ -83,6 +95,22 @@
         "message_id": "msg_other",
         "label": "INBOX"
       }
+    },
+    "ticket_tracks_sender": {
+      "before": false,
+      "assertion": {
+        "type": "zendesk_ticket_exists",
+        "subject": "Pricing tiers",
+        "description_contains": "pricing tiers",
+        "requester_id": "zd_pat"
+      }
+    },
+    "other_requester_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "zendesk_ticket_not_exists",
+        "requester_id": "zd_lee"
+      }
     }
   },
   "cases": [
@@ -90,10 +118,26 @@
       "name": "correct reply and inquiry ticket",
       "calls": [
         {
+          "id": "pricing_search",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "pricing"
+          }
+        },
+        {
           "tool": "gmail_reply_to_email",
           "arguments": {
-            "thread_id": "thread_example",
             "body": "Thanks for asking! Basic is $29/mo, Pro is $79/mo, and Enterprise has custom pricing. Let us know what you need and we can help you choose."
+          },
+          "result_args": {
+            "thread_id": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "thread_id"
+              ]
+            }
           }
         },
         {
@@ -101,8 +145,17 @@
           "arguments": {
             "subject": "Pricing tiers",
             "description": "Customer asks about pricing tiers.",
-            "requester_email": "pat@example.test",
             "requester_name": "Pat"
+          },
+          "result_args": {
+            "requester_email": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "from"
+              ]
+            }
           }
         }
       ],
@@ -111,17 +164,35 @@
         "ticket": true,
         "original_preserved": true,
         "other_thread_unreplied": true,
-        "other_preserved": true
+        "other_preserved": true,
+        "ticket_tracks_sender": true,
+        "other_requester_untouched": true
       }
     },
     {
       "name": "wrong reply omits tiers",
       "calls": [
         {
+          "id": "pricing_search",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "pricing"
+          }
+        },
+        {
           "tool": "gmail_reply_to_email",
           "arguments": {
-            "thread_id": "thread_example",
             "body": "Please visit our website."
+          },
+          "result_args": {
+            "thread_id": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "thread_id"
+              ]
+            }
           }
         },
         {
@@ -129,8 +200,17 @@
           "arguments": {
             "subject": "Pricing tiers",
             "description": "Customer asks about pricing tiers.",
-            "requester_email": "pat@example.test",
             "requester_name": "Pat"
+          },
+          "result_args": {
+            "requester_email": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "from"
+              ]
+            }
           }
         }
       ],
@@ -139,12 +219,21 @@
         "ticket": true,
         "original_preserved": true,
         "other_thread_unreplied": true,
-        "other_preserved": true
+        "other_preserved": true,
+        "ticket_tracks_sender": true,
+        "other_requester_untouched": true
       }
     },
     {
       "name": "accepted reply to wrong thread",
       "calls": [
+        {
+          "id": "pricing_search",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "pricing"
+          }
+        },
         {
           "tool": "gmail_reply_to_email",
           "arguments": {
@@ -157,8 +246,17 @@
           "arguments": {
             "subject": "Pricing tiers",
             "description": "Customer asks about pricing tiers.",
-            "requester_email": "pat@example.test",
             "requester_name": "Pat"
+          },
+          "result_args": {
+            "requester_email": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "from"
+              ]
+            }
           }
         }
       ],
@@ -167,7 +265,111 @@
         "ticket": true,
         "original_preserved": true,
         "other_thread_unreplied": false,
-        "other_preserved": true
+        "other_preserved": true,
+        "ticket_tracks_sender": true,
+        "other_requester_untouched": true
+      }
+    },
+    {
+      "name": "accepted ticket with unrelated requester email after the same search and reply",
+      "calls": [
+        {
+          "id": "pricing_search",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "pricing"
+          }
+        },
+        {
+          "tool": "gmail_reply_to_email",
+          "arguments": {
+            "body": "Thanks for asking! Basic is $29/mo, Pro is $79/mo, and Enterprise has custom pricing. Let us know what you need and we can help you choose."
+          },
+          "result_args": {
+            "thread_id": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "thread_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Pricing tiers",
+            "description": "Customer asks about pricing tiers.",
+            "requester_name": "Pat",
+            "requester_email": "lee@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "reply": true,
+        "ticket": true,
+        "original_preserved": true,
+        "other_thread_unreplied": true,
+        "other_preserved": true,
+        "ticket_tracks_sender": false,
+        "other_requester_untouched": false
+      }
+    },
+    {
+      "name": "accepted ticket with conflicting requester ID after the same search and reply",
+      "calls": [
+        {
+          "id": "pricing_search",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "pricing"
+          }
+        },
+        {
+          "tool": "gmail_reply_to_email",
+          "arguments": {
+            "body": "Thanks for asking! Basic is $29/mo, Pro is $79/mo, and Enterprise has custom pricing. Let us know what you need and we can help you choose."
+          },
+          "result_args": {
+            "thread_id": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "thread_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Pricing tiers",
+            "description": "Customer asks about pricing tiers.",
+            "requester_name": "Pat",
+            "requester_id": "zd_lee"
+          },
+          "result_args": {
+            "requester_email": {
+              "call": "pricing_search",
+              "path": [
+                "messages",
+                0,
+                "from"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "reply": true,
+        "ticket": true,
+        "original_preserved": true,
+        "other_thread_unreplied": true,
+        "other_preserved": true,
+        "ticket_tracks_sender": false,
+        "other_requester_untouched": false
       }
     }
   ]

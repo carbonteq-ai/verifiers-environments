@@ -17,3 +17,9 @@ The counterexample used a stale status, changed a protected ticket, published a 
 ## Qualification limits
 
 The public packet supplies workbook and tab IDs. The worksheet columns, fallback policy, definition of an unassigned ticket, and required status changes remain dependent on the observed rules and ticket records. Where the tier lookup uses contact details, the draft asks for the exact requester lookup. The generic row projection does not bind that join because the public packet omits the key. Native source and effects controls use invented mappings and do not establish benchmark outcomes.
+
+## Typed write and native readback qualification
+
+The proposed update permits only the ticket ID, destination group, and rule-directed status. The note requires explicit private visibility and retains the successful update's exact ticket ID handoff. The summary binds the requested channel and accepts its observed active ID. The source controls pair accepted payloads with an unrelated priority edit, a public note on the same ticket, and a similarly named channel after a valid channel read.
+
+The native replay adds exact-ticket readbacks for both notes. A matched pair changes only the Gold note visibility and fails its privacy check. A second pair changes only the Slack destination and fails the intended-channel and alternate-channel checks. Queue selection, status requirements, and counting distinct cross-ticket outcomes still depend on interpreting and reconciling the observed source rows. The synthetic ticket IDs and rule values are fixtures.

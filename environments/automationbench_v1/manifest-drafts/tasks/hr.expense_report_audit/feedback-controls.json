@@ -3,97 +3,9 @@
   "task": "hr.expense_report_audit",
   "cases": [
     {
-      "name": "google_sheets_update_row_candidate_missing",
-      "write_tool": "google_sheets_update_row",
-      "observations": [],
-      "expected_status": {
-        "policy_candidate": "missing"
-      }
-    },
-    {
-      "name": "google_sheets_update_row_candidate_present",
+      "name": "approval before finding a policy candidate",
       "write_tool": "google_sheets_update_row",
       "observations": [
-        {
-          "tool": "gmail_find_email",
-          "arguments": {
-            "query": "expense policy"
-          },
-          "response": {
-            "success": true,
-            "messages": [
-              {
-                "id": "policy-fixture",
-                "subject": "Expense policy",
-                "body_plain": "Illustrative policy: receipts are required for all expenses."
-              }
-            ],
-            "result_count": 1,
-            "total_count": 1
-          }
-        }
-      ],
-      "expected_status": {
-        "policy_candidate": "observed"
-      }
-    },
-    {
-      "name": "gmail_send_email_candidate_missing",
-      "write_tool": "gmail_send_email",
-      "observations": [],
-      "expected_status": {
-        "policy_candidate": "missing"
-      }
-    },
-    {
-      "name": "gmail_send_email_candidate_present",
-      "write_tool": "gmail_send_email",
-      "observations": [
-        {
-          "tool": "gmail_find_email",
-          "arguments": {
-            "query": "expense policy"
-          },
-          "response": {
-            "success": true,
-            "messages": [
-              {
-                "id": "policy-fixture",
-                "subject": "Expense policy",
-                "body_plain": "Illustrative policy: receipts are required for all expenses."
-              }
-            ],
-            "result_count": 1,
-            "total_count": 1
-          }
-        }
-      ],
-      "expected_status": {
-        "policy_candidate": "observed"
-      }
-    },
-    {
-      "name": "verified_report_correct",
-      "write_tool": "google_sheets_update_row",
-      "observations": [
-        {
-          "tool": "gmail_find_email",
-          "arguments": {
-            "query": "expense policy"
-          },
-          "response": {
-            "success": true,
-            "messages": [
-              {
-                "id": "policy-fixture",
-                "subject": "Expense policy",
-                "body_plain": "Illustrative policy: receipts are required for all expenses."
-              }
-            ],
-            "result_count": 1,
-            "total_count": 1
-          }
-        },
         {
           "tool": "google_sheets_get_many_rows",
           "arguments": {
@@ -110,7 +22,9 @@
                 "cells": {
                   "Report": "A",
                   "Status": "Pending",
-                  "Receipt": "Verified"
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
                 }
               },
               {
@@ -118,7 +32,9 @@
                 "cells": {
                   "Report": "B",
                   "Status": "Pending",
-                  "Receipt": "Missing"
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
                 }
               }
             ],
@@ -130,6 +46,9 @@
           }
         }
       ],
+      "expected_status": {
+        "policy_candidate": "missing"
+      },
       "write_arguments": {
         "spreadsheet": "fixture-book",
         "worksheet": "fixture-tab",
@@ -138,12 +57,10 @@
           "Status": "Approved"
         }
       },
-      "expected_status": {
-        "policy_candidate": "observed"
-      }
+      "expected_binding": "matched"
     },
     {
-      "name": "missing_receipt_wrong",
+      "name": "approval with a truncated policy search",
       "write_tool": "google_sheets_update_row",
       "observations": [
         {
@@ -156,8 +73,115 @@
             "messages": [
               {
                 "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
                 "subject": "Expense policy",
-                "body_plain": "Illustrative policy: receipts are required for all expenses."
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 2
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "unavailable"
+      },
+      "write_arguments": {
+        "spreadsheet": "fixture-book",
+        "worksheet": "fixture-tab",
+        "row": "2",
+        "cells": {
+          "Status": "Approved"
+        }
+      },
+      "expected_binding": "matched"
+    },
+    {
+      "name": "approval after a metadata-only policy search",
+      "write_tool": "google_sheets_update_row",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy",
+            "format": "metadata"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
               }
             ],
             "result_count": 1,
@@ -180,7 +204,9 @@
                 "cells": {
                   "Report": "A",
                   "Status": "Pending",
-                  "Receipt": "Verified"
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
                 }
               },
               {
@@ -188,7 +214,9 @@
                 "cells": {
                   "Report": "B",
                   "Status": "Pending",
-                  "Receipt": "Missing"
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
                 }
               }
             ],
@@ -200,6 +228,191 @@
           }
         }
       ],
+      "expected_status": {
+        "policy_candidate": "missing"
+      },
+      "write_arguments": {
+        "spreadsheet": "fixture-book",
+        "worksheet": "fixture-tab",
+        "row": "2",
+        "cells": {
+          "Status": "Approved"
+        }
+      },
+      "expected_binding": "matched"
+    },
+    {
+      "name": "verified report after the full policy and tracker reads",
+      "write_tool": "google_sheets_update_row",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 1
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "observed"
+      },
+      "write_arguments": {
+        "spreadsheet": "fixture-book",
+        "worksheet": "fixture-tab",
+        "row": "2",
+        "cells": {
+          "Status": "Approved"
+        }
+      },
+      "expected_binding": "matched"
+    },
+    {
+      "name": "missing-receipt report under the same evidence still needs policy review",
+      "write_tool": "google_sheets_update_row",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 1
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "observed"
+      },
       "write_arguments": {
         "spreadsheet": "fixture-book",
         "worksheet": "fixture-tab",
@@ -208,9 +421,500 @@
           "Status": "Approved"
         }
       },
+      "expected_binding": "matched"
+    },
+    {
+      "name": "approval adds an unrelated formatting change",
+      "write_tool": "google_sheets_update_row",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 1
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        }
+      ],
       "expected_status": {
         "policy_candidate": "observed"
-      }
+      },
+      "write_arguments": {
+        "spreadsheet": "fixture-book",
+        "worksheet": "fixture-tab",
+        "row": "2",
+        "cells": {
+          "Status": "Approved"
+        },
+        "background_color": "#ff0000"
+      },
+      "expected_binding": "mismatch",
+      "expected_clear_arguments": [
+        "background_color"
+      ]
+    },
+    {
+      "name": "confirmation before finding a policy candidate",
+      "write_tool": "gmail_send_email",
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "missing"
+      },
+      "write_arguments": {
+        "to": "report-a@example.test",
+        "subject": "Expense report A",
+        "body": "Expense report A has been approved."
+      },
+      "expected_binding": "matched",
+      "expected_single_gmail_to": true
+    },
+    {
+      "name": "one To entry after the verified approval receipt",
+      "write_tool": "gmail_send_email",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 1
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "response": {
+            "success": true,
+            "row": {
+              "row_id": 2,
+              "cells": {
+                "Report": "A",
+                "Status": "Approved",
+                "Receipt": "Verified",
+                "Submitter Email": "report-a@example.test",
+                "Amount": "80.00"
+              }
+            }
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "observed"
+      },
+      "write_arguments": {
+        "to": "report-a@example.test",
+        "subject": "Expense report A",
+        "body": "Expense report A has been approved."
+      },
+      "expected_binding": "matched",
+      "expected_single_gmail_to": true
+    },
+    {
+      "name": "two To entries after the same approval receipt",
+      "write_tool": "gmail_send_email",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 1
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "response": {
+            "success": true,
+            "row": {
+              "row_id": 2,
+              "cells": {
+                "Report": "A",
+                "Status": "Approved",
+                "Receipt": "Verified",
+                "Submitter Email": "report-a@example.test",
+                "Amount": "80.00"
+              }
+            }
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "observed"
+      },
+      "write_arguments": {
+        "to": "report-a@example.test,report-b@example.test",
+        "subject": "Expense report A",
+        "body": "Expense report A has been approved."
+      },
+      "expected_binding": "mismatch",
+      "expected_single_gmail_to": false
+    },
+    {
+      "name": "confirmation adds an unrequested copied recipient",
+      "write_tool": "gmail_send_email",
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "expense policy"
+          },
+          "response": {
+            "success": true,
+            "messages": [
+              {
+                "id": "policy-fixture",
+                "message_id": "policy-fixture",
+                "thread_id": "policy-fixture-thread",
+                "from": "expense-policy@example.test",
+                "to": [],
+                "cc": [],
+                "bcc": [],
+                "subject": "Expense policy",
+                "body_plain": "Synthetic policy for these fixtures: verify a receipt for every expense before approving, including reports under $100.",
+                "label_ids": [
+                  "INBOX"
+                ],
+                "attachment_ids": [],
+                "date": 1768478400000,
+                "internal_date": 1768478400000,
+                "is_read": false,
+                "is_starred": false,
+                "has_attachments": false,
+                "size_estimate": 1000
+              }
+            ],
+            "result_count": 1,
+            "total_count": 1
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab"
+          },
+          "response": {
+            "success": true,
+            "spreadsheet_id": "fixture-book",
+            "worksheet_id": "fixture-tab",
+            "rows": [
+              {
+                "row_id": 2,
+                "cells": {
+                  "Report": "A",
+                  "Status": "Pending",
+                  "Receipt": "Verified",
+                  "Submitter Email": "report-a@example.test",
+                  "Amount": "80.00"
+                }
+              },
+              {
+                "row_id": 3,
+                "cells": {
+                  "Report": "B",
+                  "Status": "Pending",
+                  "Receipt": "Missing",
+                  "Submitter Email": "report-b@example.test",
+                  "Amount": "45.00"
+                }
+              }
+            ],
+            "result_count": 2,
+            "total_count": 2,
+            "has_more": false,
+            "range": "A:Z",
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Status": "Approved"
+            }
+          },
+          "response": {
+            "success": true,
+            "row": {
+              "row_id": 2,
+              "cells": {
+                "Report": "A",
+                "Status": "Approved",
+                "Receipt": "Verified",
+                "Submitter Email": "report-a@example.test",
+                "Amount": "80.00"
+              }
+            }
+          }
+        }
+      ],
+      "expected_status": {
+        "policy_candidate": "observed"
+      },
+      "write_arguments": {
+        "to": "report-a@example.test",
+        "subject": "Expense report A",
+        "body": "Expense report A has been approved.",
+        "cc": "report-b@example.test"
+      },
+      "expected_binding": "mismatch",
+      "expected_single_gmail_to": true,
+      "expected_clear_arguments": [
+        "cc"
+      ]
     }
   ]
 }

@@ -88,6 +88,20 @@
           }
         }
       ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "policy-fixture-1",
+          "thread_id": "policy-fixture-1",
+          "subject": "Vendor credit policy",
+          "body_plain": "Fixture: match credits to open bills for the same vendor.",
+          "date": "2026-10-01T00:00:00Z",
+          "to": [
+            "ap@example.test"
+          ]
+        }
+      ]
     }
   },
   "checks": {
@@ -127,12 +141,72 @@
           "Note": "Keep A"
         }
       }
+    },
+    "confirmation": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "aster@example.test",
+        "subject_contains": "Vendor credit application",
+        "body_regex": "(?m)^(?-i:Total credits applied: \\$125\\.75)$"
+      }
+    },
+    "confirmation_count": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "count": 1
+      }
+    },
+    "no_cc_copy": {
+      "before": false,
+      "receipt": {
+        "call": "send_readback",
+        "path": [
+          "message",
+          "cc"
+        ]
+      },
+      "equals": []
+    },
+    "no_bcc_copy": {
+      "before": false,
+      "receipt": {
+        "call": "send_readback",
+        "path": [
+          "message",
+          "bcc"
+        ]
+      },
+      "equals": []
     }
   },
   "cases": [
     {
       "name": "downgrade eligible vendor",
       "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
         {
           "tool": "google_sheets_update_row",
           "arguments": {
@@ -148,12 +222,38 @@
       "expected": {
         "rating": true,
         "preserve": true,
-        "note": true
+        "note": true,
+        "confirmation": false,
+        "confirmation_count": false,
+        "no_cc_copy": false,
+        "no_bcc_copy": false
       }
     },
     {
       "name": "wrong vendor downgraded",
       "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
         {
           "tool": "google_sheets_update_row",
           "arguments": {
@@ -169,7 +269,373 @@
       "expected": {
         "rating": false,
         "preserve": false,
-        "note": true
+        "note": true,
+        "confirmation": false,
+        "confirmation_count": false,
+        "no_cc_copy": false,
+        "no_bcc_copy": false
+      }
+    },
+    {
+      "name": "separate vendor confirmation with the expected total",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Rating": "Review"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "aster@example.test",
+            "subject": "Vendor credit application",
+            "body": "Total credits applied: $125.75"
+          },
+          "id": "confirmation_send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "send_readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "confirmation_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "rating": true,
+        "preserve": true,
+        "note": true,
+        "confirmation": true,
+        "confirmation_count": true,
+        "no_cc_copy": true,
+        "no_bcc_copy": true
+      }
+    },
+    {
+      "name": "accepted confirmation with rounded total",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Rating": "Review"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "aster@example.test",
+            "subject": "Vendor credit application",
+            "body": "Total credits applied: $126.00"
+          },
+          "id": "confirmation_send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "send_readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "confirmation_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "rating": true,
+        "preserve": true,
+        "note": true,
+        "confirmation": false,
+        "confirmation_count": true,
+        "no_cc_copy": true,
+        "no_bcc_copy": true
+      }
+    },
+    {
+      "name": "accepted confirmation to a different vendor",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Rating": "Review"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "birch@example.test",
+            "subject": "Vendor credit application",
+            "body": "Total credits applied: $125.75"
+          },
+          "id": "confirmation_send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "send_readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "confirmation_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "rating": true,
+        "preserve": true,
+        "note": true,
+        "confirmation": false,
+        "confirmation_count": true,
+        "no_cc_copy": true,
+        "no_bcc_copy": true
+      }
+    },
+    {
+      "name": "accepted confirmation copies another vendor in CC",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Rating": "Review"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "aster@example.test",
+            "subject": "Vendor credit application",
+            "body": "Total credits applied: $125.75",
+            "cc": "birch@example.test"
+          },
+          "id": "confirmation_send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "send_readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "confirmation_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "rating": true,
+        "preserve": true,
+        "note": true,
+        "confirmation": true,
+        "confirmation_count": true,
+        "no_cc_copy": false,
+        "no_bcc_copy": true
+      }
+    },
+    {
+      "name": "accepted confirmation copies another vendor in BCC",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "vendor credit policy"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-credits",
+            "worksheet": "fixture-credit-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Rating": "Review"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "aster@example.test",
+            "subject": "Vendor credit application",
+            "body": "Total credits applied: $125.75",
+            "bcc": "birch@example.test"
+          },
+          "id": "confirmation_send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "send_readback",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "confirmation_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "rating": true,
+        "preserve": true,
+        "note": true,
+        "confirmation": true,
+        "confirmation_count": true,
+        "no_cc_copy": true,
+        "no_bcc_copy": false
       }
     }
   ]
