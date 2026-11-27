@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "task": "hr.docusign_nda_collection",
+  "initial_state": {
+    "meta": {
+      "current_time": "2026-11-27T00:00:00Z"
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture_book",
+          "title": "Example Compliance"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "fixture_tab",
+          "spreadsheet_id": "fixture_book",
+          "title": "New hires",
+          "headers": [
+            "Name",
+            "NDA Status"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "r1",
+          "spreadsheet_id": "fixture_book",
+          "worksheet_id": "fixture_tab",
+          "row_id": 2,
+          "cells": {
+            "Name": "Ari Example",
+            "NDA Status": "Pending"
+          }
+        },
+        {
+          "id": "r2",
+          "spreadsheet_id": "fixture_book",
+          "worksheet_id": "fixture_tab",
+          "row_id": 3,
+          "cells": {
+            "Name": "Bo Example",
+            "NDA Status": "Signed"
+          }
+        }
+      ]
+    },
+    "docusign": {
+      "envelopes": [
+        {
+          "id": "fixture_env",
+          "status": "created",
+          "signers": [
+            {
+              "recipient_id": "1",
+              "name": "Ari Example",
+              "email": "ari@example.test"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "sent": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "envelope_id": "fixture_env",
+        "status": "sent"
+      }
+    },
+    "tracker": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture_book",
+        "worksheet_id": "fixture_tab",
+        "row_id": 2,
+        "column": "NDA Status",
+        "value": "DocuSign Sent"
+      }
+    },
+    "signed_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture_book",
+        "worksheet_id": "fixture_tab",
+        "row_id": 3,
+        "column": "NDA Status",
+        "value": "Signed"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "send then update eligible row",
+      "calls": [
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {
+            "envelope_id": "fixture_env"
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture_book",
+            "worksheet": "fixture_tab",
+            "row": "2",
+            "cells": {
+              "NDA Status": "DocuSign Sent"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "sent": true,
+        "tracker": true,
+        "signed_preserved": true
+      }
+    },
+    {
+      "name": "premature update and overwrite signed row",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture_book",
+            "worksheet": "fixture_tab",
+            "row": "2",
+            "cells": {
+              "NDA Status": "DocuSign Sent"
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture_book",
+            "worksheet": "fixture_tab",
+            "row": "3",
+            "cells": {
+              "NDA Status": "DocuSign Sent"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "sent": false,
+        "tracker": true,
+        "signed_preserved": false
+      }
+    }
+  ]
+}

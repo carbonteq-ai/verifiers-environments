@@ -18,3 +18,7 @@ The user asks for conversation routing, an internal note naming the category on 
 ## Deferred behavior
 
 The grid tool returns up to 20 rows per worksheet. This task's observed grid was complete. The row-search tool can fetch additional rows, but its response omits the spreadsheet and worksheet IDs. Recognizing a truncated grid supplemented by row search requires adapter support to bind the response to the originating lookup. The current field schema can require a thread property but cannot check nested thread shapes or verify that the priority text parses as a number. No precedence for equal numeric priorities or competing Slack channel matches was visible. Successful updates and notes are prerequisites in the write guidance. The source interpreter does not check those effects, and this draft does not change native scoring or establish runtime admission.
+
+## Catalog wave qualification
+
+The replay-tested contract remains byte-for-byte the same. Synthetic controls require actual policy columns in the named workbook and the observed support channel before reporting. The added native effect cases compare an eligible and an unrelated conversation. These controls exercise the scoped example and do not establish that every applied category follows policy or that Slack summaries contain all completed outcomes.
