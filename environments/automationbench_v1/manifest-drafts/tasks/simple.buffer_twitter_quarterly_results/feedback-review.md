@@ -30,3 +30,10 @@ accepts both `share_now` and an omitted method that defaults to `queue`, with no
 scheduled due time in either case. Independent simulator readback verified
 the requested fixture timestamp after the exact method correction. The mode
 check leaves the scheduled time and post content to their own qualification.
+
+The fourth audit found that the earlier effect suite accepted the queued post
+with no due time as satisfying all its checks. The native fixture now requires
+the exact stored timestamp. The scheduled control passes. The queue default
+and a scheduled post one hour late both stay on Twitter and preserve the
+existing post, while failing the timestamp check. The explicit UTC fixture is
+illustrative. Deriving local noon for the real request remains separate.

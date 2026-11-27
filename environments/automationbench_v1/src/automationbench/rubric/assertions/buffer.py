@@ -12,7 +12,8 @@ def buffer_post_exists(world: WorldState, assertion: dict) -> bool:
     """Check if a Buffer post exists.
 
     Args:
-        assertion: Dict with optional 'id', 'channel_id', 'text', 'text_contains', 'status'.
+        assertion: Dict with optional 'id', 'channel_id', 'text', 'text_contains',
+            'status', and 'due_at' (epoch seconds or null).
     """
     post_id = assertion.get("id") or assertion.get("post_id")
     channel_id = assertion.get("channel_id")
@@ -27,6 +28,8 @@ def buffer_post_exists(world: WorldState, assertion: dict) -> bool:
         if text and text.lower() not in (post.text or "").lower():
             continue
         if status and post.status != status:
+            continue
+        if "due_at" in assertion and post.due_at != assertion["due_at"]:
             continue
         return True
     return False
