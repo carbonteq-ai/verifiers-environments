@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "task": "support.zendesk_intercom_company_sync",
+  "scoring_manifest_sha256": "75f9ca0e57181a6ee91b2d8147133394ca5218842bab6e460ba0ea954e0f7db6",
+  "sources": [
+    {
+      "id": "config",
+      "label": "Requested sync configuration spreadsheet and worksheet inventory",
+      "fields": {
+        "id": "nonempty_text",
+        "worksheets": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": [
+            "spreadsheet"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_sync_config"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_sync_config"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet_id": "ss_sync_config"
+        }
+      }
+    },
+    {
+      "id": "organizations",
+      "label": "Zendesk organizations and their source tags",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text",
+        "tags": "text_list",
+        "domain_names": "text_list",
+        "external_id": "nullable_text",
+        "details": "nullable_text",
+        "notes": "nullable_text"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_organizations",
+          "rows": [
+            "organizations",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zendesk_get_organizations",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "channels",
+      "label": "Available Slack channels",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "intercom_find_or_create_company",
+        "intercom_tag_company"
+      ],
+      "requires": [
+        "config",
+        "organizations"
+      ],
+      "instruction": "Inspect the configuration worksheet mapping rules and complete organization data. Apply the mapping and carry source tags over, preserving existing tags and source values verbatim. Avoid duplicates and verify the actual company and result before tagging."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "config",
+        "organizations",
+        "channels"
+      ],
+      "instruction": "After verifying the sync, post a recap to the customer ops channel, preserving source values verbatim and accurately reporting outcomes."
+    }
+  ]
+}
