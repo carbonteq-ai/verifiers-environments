@@ -48,6 +48,11 @@ simulator qualification. The write stage has one dependency list for its two
 Zendesk tools, so the template source remains listed even when a ticket can be
 routed to Human Review from the conditions alone.
 
+In a paired archived review, the prefix without organization tags queues one
+exact read per missing ID. The prefix with those reads already complete moves
+to write inspection. Write guidance now describes how to use returned tags.
+The generated prerequisite supplies any remaining lookup instructions.
+
 ## Validation
 
 The task companion passed typed schema validation, the scoring digest check,
