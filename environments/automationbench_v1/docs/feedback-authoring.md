@@ -186,7 +186,7 @@ Use `preserve_collection` for a writer whose optional argument replaces a
 whole collection that the request expects it to extend. Declare the required
 `source`, the write's `target_argument` and corresponding source
 `target_field`, the collection `argument`, its projected `field`, and
-`encoding` (`csv` or `list`). The source needs a complete direct lookup
+`encoding` (`csv`, `list`, or `csv_or_json_array`). The source needs a complete direct lookup
 with a native count, a nonempty identity field, and a text-list field. The
 engine checks the same target in the latest exact lookup and holds changes
 if a later replacement attempt makes the collection uncertain. In
@@ -197,6 +197,10 @@ string. Declare `csv_list_alias` only when the environment accepts plain
 text arrays by joining them as CSV and treats an empty array as omitted.
 The teacher still suggests the public CSV syntax. Test both a preserving
 and a destructive array through the simulator before enabling it.
+Use `csv_or_json_array` when the native writer accepts JSON-encoded arrays
+alongside CSV and the tool adapter serializes raw arrays as JSON. This
+preserves commas within a tag and treats an empty array as a replacement.
+Test equivalent accepted forms and an actual dropped value against native state.
 The check treats values as a
 case-sensitive set. When a single replacement omits existing values and an
 acknowledged conditional write prerequisite supplies the only proposed

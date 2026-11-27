@@ -508,15 +508,15 @@ class CollectionPreservation(StrictModel):
     target_field: Text
     argument: Name
     field: Text
-    encoding: Literal["csv", "list"]
+    encoding: Literal["csv", "list", "csv_or_json_array"]
     empty_csv_noop: bool = False
     csv_list_alias: bool = False
     invalidated_by: Annotated[dict[Name, Name], Field(max_length=8)] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_encoding(self):
-        if self.empty_csv_noop and self.encoding != "csv":
-            raise ValueError("empty text no-op requires CSV encoding")
+        if self.empty_csv_noop and self.encoding == "list":
+            raise ValueError("empty text no-op requires text encoding")
         if self.csv_list_alias and self.encoding != "csv":
             raise ValueError("CSV list alias requires CSV encoding")
         return self
