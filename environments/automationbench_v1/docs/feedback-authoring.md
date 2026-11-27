@@ -161,6 +161,18 @@ may choose one match without proving uniqueness across the whole
 directory. Compare a valid returned ID and a similarly named or
 unlinked result.
 
+For Sheets row updates, `worksheet_inventory: true` qualifies the
+worksheet ID from the same workbook lookup used to verify the
+spreadsheet ID. Project `spreadsheet.worksheets[*]` from a successful
+`google_sheets_get_spreadsheet_by_id` receipt. Keep the inventory
+unfiltered and declare both worksheet `id` and `title` as
+nonempty text. Supply the public tab title in `fixed_arguments.worksheet`
+and use the same required lookup for the existing named
+`spreadsheet` identity. The native tool returns the worksheet
+inventory even when row previews are capped. Verify invoice or other
+row contents separately. Compare the correct returned ID, an ID from a
+different tab, and an identically named tab from a different workbook.
+
 Use `allowed_arguments` when the request limits a write to a known set of
 top-level native arguments. Include the native required parameters and
 the arguments used by the stage's bindings and prerequisites. The rule

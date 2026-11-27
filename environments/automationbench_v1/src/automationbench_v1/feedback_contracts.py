@@ -704,12 +704,15 @@ class ObservedIdentity(StrictModel):
     ignore_label_case: bool = False
     fallback_argument: Name | None = None
     lookup_label_argument: Name | None = None
+    worksheet_inventory: StrictBool = False
 
     @model_serializer(mode="wrap")
     def omit_unused_label_selector(self, handler):
         data = handler(self)
         if self.lookup_label_argument is None:
             data.pop("lookup_label_argument", None)
+        if not self.worksheet_inventory:
+            data.pop("worksheet_inventory", None)
         return data
 
     def validate_source(self, sources, required, literal):
@@ -728,6 +731,21 @@ class ObservedIdentity(StrictModel):
             or projection.container_matches or projection.row_matches
         ):
             raise ValueError("observed identity needs a complete unfiltered direct lookup")
+        if self.worksheet_inventory:
+            if (
+                self.lookup_label_argument is not None or self.source not in required
+                or source.alternate_workbook_lookup or source.exact_miss or source.complete_empty
+                or projection.tool != "google_sheets_get_spreadsheet_by_id"
+                or projection.rows != ("spreadsheet", "worksheets", "*")
+                or projection.population_count is not None
+                or (self.id_field, self.label_field) != ("id", "title")
+                or not any(
+                    match.path == ("success",) and match.operation == "equals" and match.value is True
+                    for match in projection.response_matches
+                )
+            ):
+                raise ValueError("worksheet identity needs the required native workbook inventory")
+            return
         if self.lookup_label_argument is None:
             if projection.population_count:
                 return
@@ -1407,6 +1425,27 @@ class FeedbackContract(StrictModel):
                 write.payload_patch.validate_source(write.requires, prior)
             for argument, identity in write.observed_identities.items():
                 identity.validate_source(prior, write.requires, write.fixed_arguments[argument])
+                if identity.worksheet_inventory:
+                    workbook = write.observed_identities.get("spreadsheet")
+                    source = prior[identity.source]
+                    if (
+                        write.tools != ("google_sheets_update_row",) or argument != "worksheet"
+                        or identity.fallback_argument not in {None, "worksheet_id"}
+                        or workbook is None or workbook.lookup_label_argument is None
+                        or (workbook.id_field, workbook.label_field) != ("id", "title")
+                        or workbook.fallback_argument not in {None, "spreadsheet_id"}
+                    ):
+                        raise ValueError("worksheet identity needs a bound Sheets update workbook")
+                    workbook_source = prior.get(workbook.source)
+                    if (
+                        workbook_source is None or workbook_source.lookup != source.lookup
+                        or len(workbook_source.observations) != 1
+                        or workbook_source.observations[0].rows != ("spreadsheet",)
+                        or workbook_source.observations[0].default_arguments
+                        != source.observations[0].default_arguments
+                        or workbook.lookup_label_argument not in REQUIRED_LOOKUP_ALIASES[source.lookup.tool]
+                    ):
+                        raise ValueError("workbook and worksheet identities need the same native lookup")
             if binding := write.binding or (write.completion.binding if write.completion else None):
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
