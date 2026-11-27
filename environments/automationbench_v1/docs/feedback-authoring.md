@@ -143,6 +143,15 @@ Newer contradictory source rows and conflicting complete snapshots from one
 turn leave the action unresolved. A missing or inconsistent acknowledgment
 requires inspection before any retry.
 
+For a write that depends on acknowledged actions, declare `after_actions`.
+Each entry names the earlier action. A per-target writer can declare a
+`target_argument` path into its call, such as the ticket ID in a row object.
+A scoped `coverage` rule identifies the writer, the target path in its
+arguments and response, and exact argument and response matches. Use it on
+an aggregate report that requires one verified log record for each confirmed
+target. The log receipt must occur after the action acknowledgment. A
+duplicate, out-of-scope or uncertain earlier write requires inspection.
+
 For a rule-based tag update, `rule.source` identifies the separate policy
 source. `keyword_field` and `value_field` name its nonempty text keyword and
 tag fields. `text_fields` names the target text to match, with nullable text
@@ -177,6 +186,9 @@ distinct contrast case, such as a missing prerequisite, an acknowledged
 target, conflicting rule rows, or an action still pending at stop.
 Use `expected_calls` to check the ordered tool, arguments, and target of each
 proposed call in the positive controls.
+Use `expected_prerequisites` to assert coverage decisions for later writes.
+Include incomplete coverage, a wrong destination, and a prior duplicate or
+wrong-target receipt where the workflow exposes each case.
 
 With the candidate context engine and environment on `PYTHONPATH`, run
 `python -m abce.teacher.public_controls --packet <packet.json> --draft-dir <task-dir> --output <receipt.json>`.

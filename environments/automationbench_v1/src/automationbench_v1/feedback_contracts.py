@@ -160,12 +160,27 @@ class WriteHandoff(StrictModel):
     argument: Name
 
 
+class TargetCoverage(StrictModel):
+    tool: Name
+    argument_target: ResultPath
+    result_target: ResultPath
+    argument_matches: tuple[Match, ...] = ()
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1)]
+
+
+class ActionPrerequisite(StrictModel):
+    action: Name
+    target_argument: ResultPath | None = None
+    coverage: TargetCoverage | None = None
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
     instruction: Text
     request_only: Literal[True] | None = None
     handoffs: Annotated[tuple[WriteHandoff, ...], Field(max_length=4)] = ()
+    after_actions: Annotated[tuple[ActionPrerequisite, ...], Field(max_length=4)] = ()
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -181,18 +196,24 @@ class Write(StrictModel):
             data.pop("request_only", None)
         if not self.handoffs:
             data.pop("handoffs", None)
+        if not self.after_actions:
+            data.pop("after_actions", None)
         return data
 
     @model_validator(mode="after")
     def evidence_mode(self):
-        if self.request_only and (self.requires or self.handoffs):
+        if self.request_only and (self.requires or self.handoffs or self.after_actions):
             raise ValueError("a request-only write cannot declare evidence prerequisites")
-        if not self.request_only and not (self.requires or self.handoffs):
+        if not self.request_only and not (self.requires or self.handoffs or self.after_actions):
             raise ValueError(
                 "a write without evidence prerequisites must explicitly use request_only"
             )
         if len({handoff.argument for handoff in self.handoffs}) != len(self.handoffs):
             raise ValueError("a write argument can require only one handoff")
+        if len({requirement.action for requirement in self.after_actions}) != len(
+            self.after_actions
+        ):
+            raise ValueError("a write can require each action only once")
         return self
 
 
@@ -363,6 +384,16 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"write tools must belong to one feedback stage: {write.tools}")
             if any(handoff.from_tool not in used_tools for handoff in write.handoffs):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
+            for prerequisite in write.after_actions:
+                coverage = prerequisite.coverage
+                if (
+                    coverage
+                    and coverage.tool not in used_tools
+                    and (not prerequisite.target_argument or coverage.tool not in write.tools)
+                ):
+                    raise ValueError(
+                        "target coverage needs an earlier or per-target current write tool"
+                    )
             used_tools.update(write.tools)
         action_ids: set[str] = set()
         for action in self.actions:
@@ -370,6 +401,8 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"duplicate feedback action {action.id}")
             action_ids.add(action.id)
             action.validate_sources(prior)
+        if any(p.action not in action_ids for write in self.writes for p in write.after_actions):
+            raise ValueError("write prerequisite references an unknown feedback action")
         return self
 
 
@@ -431,10 +464,23 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     for step in contract.writes:
         for tool in step.tools:
             action = validate(tool, write_kinds)
-            if step.handoffs:
+            if step.handoffs or step.after_actions:
                 parameters = inspect.signature(action).parameters.keys() - {"world"}
                 if any(handoff.argument not in parameters for handoff in step.handoffs):
                     raise ValueError(f"{tool} declares an unknown handoff argument")
+                if any(
+                    check.target_argument and check.target_argument[0] not in parameters
+                    for check in step.after_actions
+                ):
+                    raise ValueError(f"{tool} declares an unknown target argument")
+        for requirement in step.after_actions:
+            if coverage := requirement.coverage:
+                native = validate(coverage.tool, write_kinds)
+                parameters = inspect.signature(native).parameters.keys() - {"world"}
+                if coverage.argument_target[0] not in parameters or any(
+                    match.path[0] not in parameters for match in coverage.argument_matches
+                ):
+                    raise ValueError(f"{coverage.tool} declares an unknown coverage argument")
     action_kinds = read_kinds | write_kinds
     for step in contract.actions:
         for tool in step.trigger_tools:
