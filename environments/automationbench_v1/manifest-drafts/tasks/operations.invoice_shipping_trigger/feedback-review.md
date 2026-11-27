@@ -1,5 +1,13 @@
 # Review: operations.invoice_shipping_trigger
 
+## Listing and single-send qualification
+
+The warehouse email now checks the part and quantity entries derived from the same eligible rows as the total. The original correct-total counterexample is held. Separate cases cover a missing listing, a wrong quantity, duplicate entries, an unknown entry in the supported form, and a held part named after the total. The Monday title still checks the total and board destination.
+
+The listing checker recognizes the documented identifier and quantity form. A known, excluded-only identifier elsewhere in the body is held for clarification. A different identifier that appears only in unstructured prose cannot always be detected. The native fixture independently checks the warehouse recipient and held-item effects.
+
+The single-write rule holds co-proposed sends and a repeated send after a native acknowledgment for the warehouse. The matched local model trial produced one correct send with the generated listing note. The shorter experimental note produced two correct-content sends. Use the exact checks for both body content and occurrence when judging a proposal.
+
 The request requires the complete invoice rows before creating the board item or emailing the warehouse. The draft retains the scoped A:Z lookup, population count and partial-read protection, the observed synthetic recall policy, the recipient and board bindings, calculation checks, and the created-item ID handoffs for the status and date updates. The missing, present, partial, stale, wrong-total and handoff controls remain in the suite. The policy is invented fixture evidence, not a claim that the real workbook contains that policy; if the actual policy differs or cannot be observed, this draft cannot establish that exclusion authority.
 
 The new paired email decision controls use the same complete rows and policy. The correct proposal lists AX-EXP quantity 2 and total $50.00. The wrong proposal adds held CZ-EXP and DX-EXP from similarly named invoice INV-2026-04520 while retaining the correct $50.00. Both are expected to pass the structured calculation: its `equals` selector excludes the other invoice and its exclusion removes the held row from the sum, but `WriteCalculation` only checks the stated total in `body`; it has no structured rule to require every eligible part and quantity or exclude other listed parts. The short email instruction now explicitly directs the model to list each eligible part for this invoice and exclude recalls. Catching the wrong listing at decision time still depends on model interpretation of that instruction; the control documents the limitation rather than claiming a structured rejection.

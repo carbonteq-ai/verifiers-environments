@@ -453,6 +453,14 @@ class WriteCalculation(StrictModel):
     labels: Annotated[tuple[Text, ...], Field(min_length=1, max_length=8)]
     currency_fallback: bool = False
     exclude: CalculationExclusion | None = None
+    item_listing: Literal["quantity_units"] | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_unset_item_listing(self, handler):
+        data = handler(self)
+        if self.item_listing is None:
+            data.pop("item_listing", None)
+        return data
 
     def validate_sources(self, required: tuple[str, ...], sources: dict[str, Source]) -> None:
         if self.source not in required:

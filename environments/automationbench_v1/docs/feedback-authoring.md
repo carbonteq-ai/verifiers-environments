@@ -347,6 +347,23 @@ for a wrong value, unread or superseded authority, stale or partial rows,
 and invalid numerical evidence. Assert `expected_calculation` and any
 resolved `expected_total`.
 
+A text write can set `calculation.item_listing` to `"quantity_units"` when
+the public request explicitly asks for each selected identifier and its
+quantity. The same eligible rows provide the total and the expected pairs.
+The feedback suggests entries such as `AX-EXP: 2 units`, separated by
+newlines, periods, or semicolons. Identifiers use ASCII letters, digits,
+underscores, hyphens, and internal dots. The checker compares identifiable
+entries independently of order and preserves multiplicity. It also holds
+text that names an observed identifier that occurs only outside the
+eligible population. For a total-only field omit this option.
+
+Assert `expected_item_listing` along with the combined
+`expected_calculation` in every decision control for that write. Test a
+correct total with a missing, duplicated, misquantified, or excluded entry.
+Keep native effect controls for the actual message and recipient. The
+checker recognizes the documented form, and unstructured prose remains
+outside its coverage.
+
 Use `single_write` when the public task authorizes exactly one operation
 with one writer and one native acknowledgment shape. Declare the returned
 identity in `result_path` and the acknowledgment in `result_matches`.
