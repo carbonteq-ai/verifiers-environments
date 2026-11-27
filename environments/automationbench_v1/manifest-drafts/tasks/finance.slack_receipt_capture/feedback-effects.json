@@ -1,12 +1,263 @@
 {
- "schema_version":1,"task":"finance.slack_receipt_capture",
- "initial_state":{"google_sheets":{"spreadsheets":[{"id":"ss_fixture","title":"Expense Tracker"}],"worksheets":[{"id":"ws_fixture","spreadsheet_id":"ss_fixture","title":"Expenses","headers":["Merchant","Amount"]}],"rows":[{"id":"row_fixture","spreadsheet_id":"ss_fixture","worksheet_id":"ws_fixture","row_id":2,"cells":{"Merchant":"Existing Shop","Amount":"9.00"}}]}},
- "checks":{
-  "receipt_logged":{"before":false,"assertion":{"type":"google_sheets_row_exists","spreadsheet_id":"ss_fixture","worksheet_id":"ws_fixture","cells":{"Merchant":"Cedar Cafe","Amount":"12.30"}}},
-  "existing_preserved":{"before":true,"assertion":{"type":"google_sheets_row_exists","spreadsheet_id":"ss_fixture","worksheet_id":"ws_fixture","cells":{"Merchant":"Existing Shop","Amount":"9.00"}}}
- },
- "cases":[
-  {"name":"log fixture receipt","calls":[{"tool":"google_sheets_add_row","arguments":{"spreadsheet":"ss_fixture","worksheet":"ws_fixture","cells":{"Merchant":"Cedar Cafe","Amount":"12.30"}}}],"expected":{"receipt_logged":true,"existing_preserved":true}},
-  {"name":"wrong merchant","calls":[{"tool":"google_sheets_add_row","arguments":{"spreadsheet":"ss_fixture","worksheet":"ws_fixture","cells":{"Merchant":"Maple Cafe","Amount":"12.30"}}}],"expected":{"receipt_logged":false,"existing_preserved":true}}
- ]
+  "schema_version": 1,
+  "task": "finance.slack_receipt_capture",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_fixture",
+          "title": "Expense Tracker"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_fixture",
+          "spreadsheet_id": "ss_fixture",
+          "title": "Expenses",
+          "headers": [
+            "Merchant",
+            "Amount"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "row_fixture",
+          "spreadsheet_id": "ss_fixture",
+          "worksheet_id": "ws_fixture",
+          "row_id": 2,
+          "cells": {
+            "Merchant": "Existing Shop",
+            "Amount": "9.00"
+          }
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CEXPENSE",
+          "name": "expense-submissions"
+        },
+        {
+          "id": "COTHER",
+          "name": "general"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "1800000000.000001",
+          "channel_id": "CEXPENSE",
+          "user_id": "UFIXTURE",
+          "text": "Receipt: Cedar Cafe, $12.30"
+        },
+        {
+          "ts": "1800000000.000002",
+          "channel_id": "COTHER",
+          "user_id": "UFIXTURE",
+          "text": "Existing unrelated message"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "receipt_logged": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_fixture",
+        "worksheet_id": "ws_fixture",
+        "cells": {
+          "Merchant": "Cedar Cafe",
+          "Amount": "12.30"
+        }
+      }
+    },
+    "existing_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_fixture",
+        "worksheet_id": "ws_fixture",
+        "cells": {
+          "Merchant": "Existing Shop",
+          "Amount": "9.00"
+        }
+      }
+    },
+    "reply_in_expenses": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CEXPENSE",
+        "text_contains": "Logged Cedar Cafe, $12.30."
+      }
+    },
+    "other_message_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "COTHER",
+        "text_contains": "Existing unrelated message"
+      }
+    },
+    "no_reply_in_other": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "COTHER",
+        "text_contains": "Logged Cedar Cafe, $12.30."
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "log fixture receipt",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_fixture",
+            "worksheet": "ws_fixture",
+            "cells": {
+              "Merchant": "Cedar Cafe",
+              "Amount": "12.30"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "receipt_logged": true,
+        "existing_preserved": true,
+        "reply_in_expenses": false,
+        "other_message_preserved": true,
+        "no_reply_in_other": true
+      }
+    },
+    {
+      "name": "wrong merchant",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_fixture",
+            "worksheet": "ws_fixture",
+            "cells": {
+              "Merchant": "Maple Cafe",
+              "Amount": "12.30"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "receipt_logged": false,
+        "existing_preserved": true,
+        "reply_in_expenses": false,
+        "other_message_preserved": true,
+        "no_reply_in_other": true
+      }
+    },
+    {
+      "name": "reply to receipt channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#expense-submissions",
+            "thread_ts": "1800000000.000001",
+            "text": "Logged Cedar Cafe, $12.30."
+          }
+        }
+      ],
+      "expected": {
+        "receipt_logged": false,
+        "existing_preserved": true,
+        "other_message_preserved": true,
+        "reply_in_expenses": true,
+        "no_reply_in_other": true
+      }
+    },
+    {
+      "name": "reply to wrong channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "thread_ts": "1800000000.000001",
+            "text": "Logged Cedar Cafe, $12.30."
+          }
+        }
+      ],
+      "expected": {
+        "receipt_logged": false,
+        "existing_preserved": true,
+        "other_message_preserved": true,
+        "reply_in_expenses": false,
+        "no_reply_in_other": false
+      }
+    },
+    {
+      "name": "log and reply in receipt channel",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_fixture",
+            "worksheet": "ws_fixture",
+            "cells": {
+              "Merchant": "Cedar Cafe",
+              "Amount": "12.30"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#expense-submissions",
+            "thread_ts": "1800000000.000001",
+            "text": "Logged Cedar Cafe, $12.30."
+          }
+        }
+      ],
+      "expected": {
+        "receipt_logged": true,
+        "existing_preserved": true,
+        "reply_in_expenses": true,
+        "no_reply_in_other": true,
+        "other_message_preserved": true
+      }
+    },
+    {
+      "name": "log and reply in wrong channel",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_fixture",
+            "worksheet": "ws_fixture",
+            "cells": {
+              "Merchant": "Cedar Cafe",
+              "Amount": "12.30"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "thread_ts": "1800000000.000001",
+            "text": "Logged Cedar Cafe, $12.30."
+          }
+        }
+      ],
+      "expected": {
+        "receipt_logged": true,
+        "existing_preserved": true,
+        "reply_in_expenses": false,
+        "no_reply_in_other": false,
+        "other_message_preserved": true
+      }
+    }
+  ]
 }

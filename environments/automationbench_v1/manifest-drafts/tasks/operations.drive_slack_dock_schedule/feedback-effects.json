@@ -1,7 +1,20 @@
 {
   "schema_version": 1,
   "task": "operations.drive_slack_dock_schedule",
-  "initial_state": {},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "COPS",
+          "name": "ops-updates"
+        },
+        {
+          "id": "COTHER",
+          "name": "warehouse-updates"
+        }
+      ]
+    }
+  },
   "checks": {
     "latest_shared": {
       "before": false,
@@ -34,9 +47,62 @@
           "file": "fixture-warehouse"
         }
       }
+    },
+    "ops_notified": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "COPS",
+        "text_contains": [
+          "Rev B",
+          "Rev A",
+          "2 files",
+          "QA-17"
+        ]
+      }
+    },
+    "other_channel_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "COTHER"
+      }
     }
   },
   "cases": [
+    {
+      "name": "Complete authorized workflow",
+      "calls": [
+        {
+          "tool": "google_drive_move_file",
+          "arguments": {
+            "file": "fixture-rev-b",
+            "folder": "fixture-ops"
+          }
+        },
+        {
+          "tool": "google_drive_move_file",
+          "arguments": {
+            "file": "fixture-rev-a",
+            "folder": "fixture-archive"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Shared Rev B; archived Rev A. Moved 2 files. QA reference QA-17."
+          }
+        }
+      ],
+      "expected": {
+        "latest_shared": true,
+        "previous_archived": true,
+        "warehouse_untouched": true,
+        "ops_notified": true,
+        "other_channel_untouched": true
+      }
+    },
     {
       "name": "Share and archive dock revisions",
       "calls": [
@@ -58,7 +124,9 @@
       "expected": {
         "latest_shared": true,
         "previous_archived": true,
-        "warehouse_untouched": true
+        "warehouse_untouched": true,
+        "ops_notified": false,
+        "other_channel_untouched": true
       }
     },
     {
@@ -82,7 +150,47 @@
       "expected": {
         "latest_shared": true,
         "previous_archived": false,
-        "warehouse_untouched": false
+        "warehouse_untouched": false,
+        "ops_notified": false,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "Notify operations",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COPS",
+            "text": "Shared Rev B; archived Rev A. Moved 2 files. QA reference QA-17."
+          }
+        }
+      ],
+      "expected": {
+        "latest_shared": false,
+        "previous_archived": false,
+        "warehouse_untouched": true,
+        "ops_notified": true,
+        "other_channel_untouched": true
+      }
+    },
+    {
+      "name": "Accepted wrong channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "COTHER",
+            "text": "Shared Rev B; archived Rev A. Moved 2 files. QA reference QA-17."
+          }
+        }
+      ],
+      "expected": {
+        "latest_shared": false,
+        "previous_archived": false,
+        "warehouse_untouched": true,
+        "ops_notified": false,
+        "other_channel_untouched": false
       }
     }
   ]
