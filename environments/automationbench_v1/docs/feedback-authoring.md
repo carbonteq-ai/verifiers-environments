@@ -405,6 +405,20 @@ A tool that creates a record on a search miss can have a guarded write
 stage. It cannot supply a read prerequisite. Check the native branch or
 stored effect before crediting a creation.
 
+Use `completion` for a declared single write that must happen before an
+ordinary final reply, such as a summary alert after verified tracker rows.
+Give the write a `single_write` acknowledgment with its result identity.
+Its aggregate `after_actions` requirements also apply at the final reply.
+The completion can bind known arguments from a complete source, or reuse
+the write's binding. Map those arguments to concrete native receipt paths
+with `result_arguments` and use `nonempty_result` for required text.
+The engine checks the earlier decision prefix before counting a receipt.
+Premature, repeated, or uncertain delivery calls for review before retrying.
+The check only runs on a normal terminal reply. In action controls, include
+both a missing write and an acknowledged write, with `terminal_reply` and
+expected completion status keyed by tool. Verify message content and other
+effects independently.
+
 When a dependent write needs a newly created ID, give the earlier call a
 unique case-local `id`. In the later call, use `result_args` to map the tool's
 argument to that call and a path into its successful native response. For

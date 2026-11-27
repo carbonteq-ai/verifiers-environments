@@ -378,6 +378,18 @@ class SingleWrite(StrictModel):
     rejected_errors: Annotated[tuple[Text, ...], Field(max_length=8)] = ()
 
 
+class WriteCompletion(StrictModel):
+    binding: WriteBinding | None = None
+    result_arguments: Annotated[dict[Name, ResultPath], Field(max_length=8)] = Field(default_factory=dict)
+    nonempty_result: Annotated[tuple[ResultPath, ...], Field(max_length=8)] = ()
+
+    @model_validator(mode="after")
+    def concrete_paths(self):
+        if any("*" in path for path in (*self.result_arguments.values(), *self.nonempty_result)):
+            raise ValueError("completion requires concrete result paths")
+        return self
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -391,6 +403,7 @@ class Write(StrictModel):
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
+    completion: WriteCompletion | None = None
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -420,6 +433,8 @@ class Write(StrictModel):
             data.pop("single_write", None)
         if self.calculation is None:
             data.pop("calculation", None)
+        if self.completion is None:
+            data.pop("completion", None)
         return data
 
     @model_validator(mode="after")
@@ -444,6 +459,23 @@ class Write(StrictModel):
         dynamic_arguments = {handoff.argument for handoff in self.handoffs}
         if self.binding:
             dynamic_arguments.update(self.binding.arguments)
+        if self.completion:
+            if not self.single_write:
+                raise ValueError("completion requires one writer with a declared native acknowledgment")
+            if self.handoffs or self.after_receipts or self.calculation or any(
+                item.target_argument is not None for item in self.after_actions
+            ):
+                raise ValueError("completion requires a single write with aggregate prerequisites")
+            if self.binding and self.completion.binding:
+                raise ValueError("completion and its write can share one binding")
+            completion_binding = self.completion.binding or self.binding
+            if self.completion.binding and self.fixed_arguments.keys() & self.completion.binding.arguments.keys():
+                raise ValueError("a fixed write argument cannot also have a completion binding")
+            known_arguments = self.fixed_arguments.keys() | (
+                completion_binding.arguments.keys() if completion_binding else set()
+            )
+            if self.completion.result_arguments.keys() - known_arguments:
+                raise ValueError("completion result arguments must be fixed or bound")
         if self.fixed_arguments.keys() & dynamic_arguments:
             raise ValueError("a fixed write argument cannot also be a binding or handoff")
         empty_lists = set(self.empty_json_list_arguments)
@@ -645,7 +677,7 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
             if write.calculation:
                 write.calculation.validate_sources(write.requires, prior)
-            if binding := write.binding:
+            if binding := write.binding or (write.completion.binding if write.completion else None):
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
                 source = prior[binding.source]
@@ -769,10 +801,11 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     for step in contract.writes:
         for tool in step.tools:
             action = validate(tool, write_kinds | {"search_or_write"})
+            binding = step.binding or (step.completion.binding if step.completion else None)
             if (
                 step.handoffs
                 or step.after_actions
-                or step.binding
+                or binding
                 or step.after_receipts
                 or step.fixed_arguments
                 or step.empty_json_list_arguments
@@ -782,7 +815,7 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 parameters = signature.keys() - {"world"}
                 if any(handoff.argument not in parameters for handoff in step.handoffs):
                     raise ValueError(f"{tool} declares an unknown handoff argument")
-                if step.binding and not step.binding.arguments.keys() <= parameters:
+                if binding and not binding.arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown binding argument")
                 if not step.fixed_arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown fixed write argument")
