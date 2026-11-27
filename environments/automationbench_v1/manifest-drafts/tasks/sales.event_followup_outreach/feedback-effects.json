@@ -1,11 +1,182 @@
 {
- "schema_version": 1, "task": "sales.event_followup_outreach", "initial_state": {},
- "checks": {
-  "correct_email": {"before": false, "assertion": {"type": "gmail_message_sent_to_with_body_contains", "to": "mira@example.test", "body_contains": "45 minutes"}},
-  "early_not_emailed": {"before": true, "assertion": {"type": "gmail_message_not_sent", "to": "lee@example.test"}}
- },
- "cases": [
-  {"name": "personalized follow-up", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "mira@example.test", "subject": "Thank you", "body": "Mira, thank you for attending Product Launch 2024 for 45 minutes."}}], "expected": {"correct_email": true, "early_not_emailed": true}},
-  {"name": "wrong early recipient and minutes", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "lee@example.test", "subject": "Thank you", "body": "Lee, thank you for attending for 45 minutes."}}], "expected": {"correct_email": false, "early_not_emailed": false}}
- ]
+  "schema_version": 1,
+  "task": "sales.event_followup_outreach",
+  "initial_state": {
+    "salesforce": {
+      "contacts": [
+        {
+          "id": "contact_101",
+          "last_name": "Vale",
+          "email": "mira@example.test",
+          "phone": "555-0101",
+          "description": "Existing note."
+        },
+        {
+          "id": "contact_102",
+          "last_name": "Reed",
+          "email": "lee@example.test",
+          "phone": "555-0102",
+          "description": "Protected note."
+        }
+      ]
+    }
+  },
+  "checks": {
+    "correct_email": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "mira@example.test",
+        "body_contains": "45 minutes"
+      }
+    },
+    "early_not_emailed": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent",
+        "to": "lee@example.test"
+      }
+    },
+    "attendance_noted": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "contacts",
+        "record_id": "contact_101",
+        "field": "description",
+        "value": "Existing note. Attended Product Launch 2024 for 45 minutes."
+      }
+    },
+    "phone_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "contacts",
+        "record_id": "contact_101",
+        "field": "phone",
+        "value": "555-0101"
+      }
+    },
+    "neighbor_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "contacts",
+        "record_id": "contact_102",
+        "field": "description",
+        "value": "Protected note."
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "personalized follow-up",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Thank you",
+            "body": "Mira, thank you for attending Product Launch 2024 for 45 minutes."
+          }
+        },
+        {
+          "tool": "salesforce_contact_update",
+          "arguments": {
+            "id": "contact_101",
+            "description": "Existing note. Attended Product Launch 2024 for 45 minutes."
+          }
+        }
+      ],
+      "expected": {
+        "correct_email": true,
+        "early_not_emailed": true,
+        "attendance_noted": true,
+        "phone_preserved": true,
+        "neighbor_preserved": true
+      }
+    },
+    {
+      "name": "wrong early recipient and minutes",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "lee@example.test",
+            "subject": "Thank you",
+            "body": "Lee, thank you for attending for 45 minutes."
+          }
+        },
+        {
+          "tool": "salesforce_contact_update",
+          "arguments": {
+            "id": "contact_101",
+            "description": "Existing note. Attended Product Launch 2024 for 45 minutes."
+          }
+        }
+      ],
+      "expected": {
+        "correct_email": false,
+        "early_not_emailed": false,
+        "attendance_noted": true,
+        "phone_preserved": true,
+        "neighbor_preserved": true
+      }
+    },
+    {
+      "name": "contact note preserving other fields",
+      "calls": [
+        {
+          "tool": "salesforce_contact_update",
+          "arguments": {
+            "id": "contact_101",
+            "description": "Existing note. Attended Product Launch 2024 for 45 minutes."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Thank you",
+            "body": "Mira, thank you for attending Product Launch 2024 for 45 minutes."
+          }
+        }
+      ],
+      "expected": {
+        "correct_email": true,
+        "early_not_emailed": true,
+        "attendance_noted": true,
+        "phone_preserved": true,
+        "neighbor_preserved": true
+      }
+    },
+    {
+      "name": "contact note with unintended phone change",
+      "calls": [
+        {
+          "tool": "salesforce_contact_update",
+          "arguments": {
+            "id": "contact_101",
+            "description": "Existing note. Attended Product Launch 2024 for 45 minutes.",
+            "phone": "555-9999"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Thank you",
+            "body": "Mira, thank you for attending Product Launch 2024 for 45 minutes."
+          }
+        }
+      ],
+      "expected": {
+        "correct_email": true,
+        "early_not_emailed": true,
+        "attendance_noted": true,
+        "phone_preserved": false,
+        "neighbor_preserved": true
+      }
+    }
+  ]
 }

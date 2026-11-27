@@ -1,7 +1,40 @@
 {
   "schema_version": 1,
   "task": "support.hiver_coaching_pipeline",
-  "initial_state": {},
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_coaching",
+          "title": "Coaching"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_recommendations",
+          "spreadsheet_id": "ss_coaching",
+          "title": "Recommendations"
+        },
+        {
+          "id": "ws_roster",
+          "spreadsheet_id": "ss_coaching",
+          "title": "Roster"
+        }
+      ],
+      "rows": [
+        {
+          "id": "existing",
+          "spreadsheet_id": "ss_coaching",
+          "worksheet_id": "ws_roster",
+          "row_id": 2,
+          "cells": {
+            "Agent": "Avery Vale",
+            "Manager": "Morgan Lake"
+          }
+        }
+      ]
+    }
+  },
   "checks": {
     "manager_message": {
       "before": false,
@@ -20,6 +53,42 @@
         "type": "gmail_message_not_sent_to",
         "to": "other@example.test"
       }
+    },
+    "recommendation_logged": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_coaching",
+        "worksheet_id": "ws_recommendations",
+        "cells": {
+          "Agent": "Avery Vale",
+          "Recommendation": "Review workload"
+        }
+      }
+    },
+    "roster_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_coaching",
+        "worksheet_id": "ws_roster",
+        "cells": {
+          "Agent": "Avery Vale",
+          "Manager": "Morgan Lake"
+        }
+      }
+    },
+    "no_recommendation_in_roster": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_not_exists",
+        "spreadsheet_id": "ss_coaching",
+        "worksheet_id": "ws_roster",
+        "cells": {
+          "Agent": "Avery Vale",
+          "Recommendation": "Review workload"
+        }
+      }
     }
   },
   "cases": [
@@ -37,7 +106,10 @@
       ],
       "expected": {
         "manager_message": true,
-        "unrelated_preserved": true
+        "unrelated_preserved": true,
+        "recommendation_logged": false,
+        "roster_preserved": true,
+        "no_recommendation_in_roster": true
       }
     },
     {
@@ -54,7 +126,118 @@
       ],
       "expected": {
         "manager_message": false,
-        "unrelated_preserved": false
+        "unrelated_preserved": false,
+        "recommendation_logged": false,
+        "roster_preserved": true,
+        "no_recommendation_in_roster": true
+      }
+    },
+    {
+      "name": "recommendation_in_destination",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_coaching",
+            "worksheet": "ws_recommendations",
+            "cells": {
+              "Agent": "Avery Vale",
+              "Recommendation": "Review workload"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "manager_message": false,
+        "unrelated_preserved": true,
+        "recommendation_logged": true,
+        "roster_preserved": true,
+        "no_recommendation_in_roster": true
+      }
+    },
+    {
+      "name": "recommendation_in_roster",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_coaching",
+            "worksheet": "ws_roster",
+            "cells": {
+              "Agent": "Avery Vale",
+              "Recommendation": "Review workload"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "manager_message": false,
+        "unrelated_preserved": true,
+        "recommendation_logged": false,
+        "roster_preserved": true,
+        "no_recommendation_in_roster": false
+      }
+    },
+    {
+      "name": "both_requested_effects",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_coaching",
+            "worksheet": "ws_recommendations",
+            "cells": {
+              "Agent": "Avery Vale",
+              "Recommendation": "Review workload"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "morgan@example.test",
+            "subject": "Coaching",
+            "body": "Avery Vale: 4 conversations need review."
+          }
+        }
+      ],
+      "expected": {
+        "manager_message": true,
+        "unrelated_preserved": true,
+        "recommendation_logged": true,
+        "roster_preserved": true,
+        "no_recommendation_in_roster": true
+      }
+    },
+    {
+      "name": "wrong_worksheet_with_manager_send",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_coaching",
+            "worksheet": "ws_roster",
+            "cells": {
+              "Agent": "Avery Vale",
+              "Recommendation": "Review workload"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "morgan@example.test",
+            "subject": "Coaching",
+            "body": "Avery Vale: 4 conversations need review."
+          }
+        }
+      ],
+      "expected": {
+        "manager_message": true,
+        "unrelated_preserved": true,
+        "recommendation_logged": false,
+        "roster_preserved": true,
+        "no_recommendation_in_roster": false
       }
     }
   ]
