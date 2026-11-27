@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "task": "sales.linkedin_signal_monitoring",
+  "scoring_manifest_sha256": "ccd271d05e4609c0ab57131449ea39ac1aa1d1650ff8e9ab17a17ddc8c17da1d",
+  "sources": [
+    {
+      "id": "posts",
+      "label": "LinkedIn posts to inspect for buying signals",
+      "fields": {
+        "id": "nonempty_text",
+        "author_id": "nonempty_text",
+        "text": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "linkedin_find_post",
+          "rows": [
+            "posts",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        },
+        {
+          "tool": "linkedin_find_post",
+          "rows": [
+            "post"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "linkedin_find_post",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "accounts",
+      "label": "Salesforce accounts for identifying the affected account",
+      "fields": {
+        "Id": "nonempty_text",
+        "Name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "object"
+              ],
+              "value": "Account"
+            },
+            {
+              "path": [
+                "searchResults"
+              ],
+              "value": "all"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Account",
+          "searchResults": "all"
+        }
+      }
+    },
+    {
+      "id": "channel",
+      "label": "Buying signals Slack channel",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "buying-signals"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "salesforce_task_create"
+      ],
+      "requires": [
+        "posts",
+        "accounts"
+      ],
+      "instruction": "Inspect LinkedIn signal details and identify the affected target account. Create a task for each detected signal, starting its subject with the signal type followed by the profile name for a hire or company name otherwise; capture the details."
+    },
+    {
+      "tools": [
+        "salesforce_account_update"
+      ],
+      "requires": [
+        "posts",
+        "accounts"
+      ],
+      "instruction": "Identify the affected target account and update its priority to reflect the observed signal strength, preserving unrelated account fields."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "posts",
+        "accounts",
+        "channel"
+      ],
+      "instruction": "Post the observed signal and affected entity names to the buying-signals channel."
+    }
+  ]
+}

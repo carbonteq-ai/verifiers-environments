@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "task": "sales.linkedin_signal_monitoring",
+  "initial_state": {
+    "salesforce": {
+      "accounts": [
+        {
+          "id": "a1",
+          "account_name": "Lumen Grove",
+          "priority": "Low"
+        },
+        {
+          "id": "a2",
+          "account_name": "Other Company",
+          "priority": "Low"
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "c1",
+          "name": "buying-signals"
+        },
+        {
+          "id": "c2",
+          "name": "other"
+        }
+      ]
+    },
+    "linkedin": {
+      "posts": [
+        {
+          "id": "p1",
+          "author_id": "co1",
+          "author_type": "company",
+          "text": "Lumen Grove announced a $12 million funding round."
+        }
+      ]
+    }
+  },
+  "checks": {
+    "task": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_record_exists",
+        "collection": "tasks",
+        "criteria": {
+          "subject": "Funding announcement Lumen Grove",
+          "related_to_id": "a1",
+          "description": "Lumen Grove announced a $12 million funding round."
+        }
+      }
+    },
+    "priority": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "accounts",
+        "record_id": "a1",
+        "field": "priority",
+        "value": "High"
+      }
+    },
+    "alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "buying-signals",
+        "text_contains": "Lumen Grove"
+      }
+    },
+    "preserve": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "accounts",
+        "record_id": "a2",
+        "field": "priority",
+        "value": "Low"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "funding_signal",
+      "calls": [
+        {
+          "tool": "salesforce_task_create",
+          "arguments": {
+            "subject": "Funding announcement Lumen Grove",
+            "description": "Lumen Grove announced a $12 million funding round.",
+            "related_to_id": "a1"
+          }
+        },
+        {
+          "tool": "salesforce_account_update",
+          "arguments": {
+            "account_id": "a1",
+            "priority": "High"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "buying-signals",
+            "text": "Funding announcement: Lumen Grove announced a $12 million funding round."
+          }
+        }
+      ],
+      "expected": {
+        "task": true,
+        "priority": true,
+        "alert": true,
+        "preserve": true
+      }
+    },
+    {
+      "name": "wrong_account_and_channel",
+      "calls": [
+        {
+          "tool": "salesforce_task_create",
+          "arguments": {
+            "subject": "Funding announcement Other Company",
+            "description": "Lumen Grove announced a $12 million funding round.",
+            "related_to_id": "a2"
+          }
+        },
+        {
+          "tool": "salesforce_account_update",
+          "arguments": {
+            "account_id": "a2",
+            "priority": "High"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Funding announcement: Lumen Grove"
+          }
+        }
+      ],
+      "expected": {
+        "task": false,
+        "priority": false,
+        "alert": false,
+        "preserve": false
+      }
+    }
+  ]
+}
