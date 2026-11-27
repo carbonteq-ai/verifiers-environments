@@ -70,3 +70,22 @@ The resulting state preserved existing ticket tags and kept review tickets
 free of new comments or response tags. These checks exercised the draft's
 projections and simulator tools directly. Runtime intervention and model
 behavior still require qualification.
+## Conditional receipt for the response tag
+
+The update tool accepts `auto-responded` even when it appends no comment.
+An exact CSV member triggers a same-ticket acknowledgment check. A prior
+separate comment needs a nonblank body, a successful receipt, the matching
+ticket ID, and a returned comment ID. A prior inline update qualifies when
+its visible inputs include a nonblank comment and its native response
+confirms the ticket. A proposed atomic comment-and-tag update is distinct
+from an observed receipt. Group-only updates and unrelated tag tokens
+remain outside the marker check.
+
+The local controls include missing, unrelated, blank, and uncertain prior
+writes. The native cases compare tag-only acceptance, atomic updates, and
+separate acknowledged writes. On one eligible ticket from the archived
+Zendesk prefix, the short initial note yielded two writes in one batch.
+The retained wording led the model to post the exact private reply first,
+then mark the ticket after its receipt. The model replay and independent
+native effects verify template and visibility in the measured cases. The
+receipt rule establishes the prerequisite write and its target.
