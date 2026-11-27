@@ -1,3 +1,4 @@
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from threading import Barrier
@@ -198,6 +199,40 @@ def test_composite_action_receipt_records_on_the_existing_queue(tmp_path, mixed)
     record(path, "author", assignment.claim, receipt)
     record(path, "author", assignment.claim, receipt)
     assert status(path)[0]["attempts"][0]["evidence"] == receipt
+
+
+def test_matching_composite_labels_cannot_reclassify_a_reserved_claim(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    assert assignment.packet["split"] == "reserved"
+    receipt = action_receipt(assignment, mixed=True)
+    receipt["split"] = receipt["action_controls"]["split"] = "development"
+
+    with pytest.raises(ValueError, match="evidence split"):
+        record(path, "author", assignment.claim, receipt)
+
+    assert status(path)[0]["attempts"][0]["state"] == "active"
+
+
+def test_existing_unscored_deferral_reopens_for_public_authoring(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    row = {**inventory(1)["batches"][0]["tasks"][0], "scoring_manifest_sha256": None}
+    batches = {"batches": build_feedback_authoring_batches([row])}
+    initialize(path, batches, 1)
+    with sqlite3.connect(path) as legacy:
+        legacy.execute("UPDATE tasks SET deferred_reason = 'no_installed_scoring_manifest'")
+    assert claim(path, "author") is None
+
+    initialize(path, batches, 1)
+
+    assignment = claim(path, "author")
+    assert assignment.packet == row
+    receipt = action_receipt(assignment, mixed=True)
+    with pytest.raises(ValueError, match="claimed scoring availability"):
+        record(path, "author", assignment.claim, receipt)
+    record(path, "author", assignment.claim, {**receipt, "qualification": "public_unscored"})
+    assert status(path)[0]["attempts"][0]["state"] == "recorded"
 
 
 @pytest.mark.parametrize(

@@ -22,6 +22,11 @@ Use the task's exact digest from the packet. The integrator validates the
 digest again and publishes qualified companions under
 `src/automationbench_v1/feedback_tasks/<task>.json`.
 
+Use JSON `null` when the packet has no installed scoring manifest. The
+public source and synthetic effect gates still run on this proposal. The
+receipt records `public_unscored`. Installing a companion for scored
+feedback requires its actual scoring manifest and a matching digest.
+
 Each source has an ID, a human label, fields with expected shapes, one or more
 projections of actual tool responses, and a supported lookup. Project lists
 with `"*"` in the path. A projection can also select an object directly.
@@ -101,6 +106,15 @@ the packet and a token. Running the same claim command recovers the assignment.
 Use `release --worker <worker> --claim <token> --task <task> --reason <reason>`
 to reassign an abandoned task while retaining its history. Use `show` to
 inspect the wave state.
+
+The context engine's `abce.teacher.author_wave` command can launch all ten
+CLI authors against a pinned inventory. It hands each author the packet
+from its durable claim and uses a separate writable directory per task. The
+public reference bundle contains the authoring formats and native tool,
+world and assertion definitions. The queue and original datasets stay
+outside the authors' file permissions. Run `abce.teacher.review_author`
+from the integrator environment to recompute the source and effect receipt
+before recording it.
 
 When a write must use an ID returned by an earlier writer, give the later
 stage a `handoffs` entry with `from_tool`, `result_path`, and `argument`.

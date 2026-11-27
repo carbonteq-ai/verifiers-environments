@@ -17,7 +17,12 @@ from pydantic import (
     model_validator,
 )
 
-from .contracts.loader import _decode, canonical_contract_digest, load_task_contract
+from .contracts.loader import (
+    _decode,
+    canonical_contract_digest,
+    load_task_contract,
+    supported_tasks,
+)
 from .feedback_identity import ResultPath
 
 Name = Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z_0-9]*$")]
@@ -356,7 +361,7 @@ class Action(StrictModel):
 class FeedbackContract(StrictModel):
     schema_version: Literal[1]
     task: TaskName
-    scoring_manifest_sha256: Digest
+    scoring_manifest_sha256: Digest | None
     sources: Annotated[tuple[Source, ...], Field(max_length=16)]
     writes: Annotated[tuple[Write, ...], Field(max_length=8)]
     actions: tuple[Action, ...] = ()
@@ -449,9 +454,18 @@ def load_feedback_contract(raw: str | bytes) -> FeedbackContract:
 
 
 def validate_scoring_binding(contract: FeedbackContract) -> None:
+    if contract.scoring_manifest_sha256 is None:
+        raise ValueError(f"{contract.task} feedback requires an installed scoring manifest")
     scoring = load_task_contract(contract.task)
     if canonical_contract_digest(scoring) != contract.scoring_manifest_sha256:
         raise ValueError(f"{contract.task} feedback is bound to a different scoring manifest")
+
+
+def validate_proposal_binding(contract: FeedbackContract) -> None:
+    if contract.scoring_manifest_sha256 is not None:
+        validate_scoring_binding(contract)
+    elif contract.task in supported_tasks():
+        raise ValueError(f"{contract.task} feedback omits its installed scoring manifest")
 
 
 def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None = None) -> None:

@@ -7,7 +7,7 @@ from pathlib import Path
 from automationbench_v1.feedback_contracts import (
     load_feedback_contract,
     validate_feedback_tools,
-    validate_scoring_binding,
+    validate_proposal_binding,
 )
 
 
@@ -26,9 +26,7 @@ def cli():
         draft = args.drafts / name / "feedback-draft.json"
         review = args.drafts / name / "feedback-review.md"
         report = {"task": name, "split": task["split"], "status": "proposal_pending"}
-        if task["scoring_manifest_sha256"] is None:
-            report.update(status="deferred", reason="no_installed_scoring_manifest")
-        elif draft.is_file() and review.is_file():
+        if draft.is_file() and review.is_file():
             try:
                 contract = load_feedback_contract(draft.read_bytes())
                 if (contract.task, contract.scoring_manifest_sha256) != (
@@ -38,7 +36,7 @@ def cli():
                     raise ValueError(
                         "proposal identity or manifest binding differs from the pinned inventory"
                     )
-                validate_scoring_binding(contract)
+                validate_proposal_binding(contract)
                 validate_feedback_tools(contract, set(task["tools"]))
             except ValueError as exc:
                 report.update(status="deferred", reason=str(exc))
@@ -47,9 +45,13 @@ def cli():
                     status="schema_valid",
                     sources=len(contract.sources),
                     write_stages=len(contract.writes),
-                    qualification="replay_required"
-                    if task["split"] == "development"
-                    else "public_only",
+                    qualification=(
+                        "public_unscored"
+                        if task["scoring_manifest_sha256"] is None
+                        else "replay_required"
+                        if task["split"] == "development"
+                        else "public_only"
+                    ),
                 )
         elif review.is_file():
             report.update(status="deferred", reason="review_has_no_typed_proposal")

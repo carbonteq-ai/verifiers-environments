@@ -87,6 +87,10 @@ def initialize(path: Path, inventory: dict, batch_number: int) -> None:
         if prior:
             if prior["identity"] != identity:
                 raise ValueError("this database already belongs to a different batch")
+            db.execute(
+                "UPDATE tasks SET deferred_reason = NULL WHERE deferred_reason = ?",
+                ("no_installed_scoring_manifest",),
+            )
             return
         db.execute("INSERT INTO wave VALUES (1, ?)", (identity,))
         db.executemany(
@@ -96,9 +100,7 @@ def initialize(path: Path, inventory: dict, batch_number: int) -> None:
                     index,
                     item.task,
                     canonical_json(item.model_dump(mode="json")),
-                    "no_installed_scoring_manifest"
-                    if item.scoring_manifest_sha256 is None
-                    else None,
+                    None,
                 )
                 for index, item in enumerate(items, start=1)
             ],
@@ -148,8 +150,18 @@ def _finish(path: Path, worker: str, token: str, state: str, evidence: dict) -> 
             raise ValueError("claim does not belong to this worker")
         if evidence["task"] != owner["task"]:
             raise ValueError("evidence task does not match the claim")
+        packet = json.loads(owner["packet"])
+        if "split" in evidence and evidence["split"] != packet["split"]:
+            raise ValueError("evidence split does not match the claimed inventory")
+        if evidence.get("status") == "public_controls_passed" and (
+            (evidence.get("qualification") == "public_unscored")
+            != (packet["scoring_manifest_sha256"] is None)
+        ):
+            raise ValueError(
+                "evidence qualification does not match the claimed scoring availability"
+            )
         binds_packet = evidence.get("status") == "public_controls_passed" or (
-            evidence.get("native_effects") is not None
+            "packet_sha256" in evidence or evidence.get("native_effects") is not None
         )
         if (
             binds_packet

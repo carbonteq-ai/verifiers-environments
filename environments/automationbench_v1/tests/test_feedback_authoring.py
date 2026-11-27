@@ -8,6 +8,8 @@ from automationbench_v1.feedback_contracts import (
     FeedbackContract,
     Source,
     validate_feedback_tools,
+    validate_proposal_binding,
+    validate_scoring_binding,
 )
 
 
@@ -20,6 +22,16 @@ def entry(n, split="unclassified"):
         "tools": ["zendesk_get_tickets"],
         "scoring_manifest_sha256": "a" * 64,
     }
+
+
+def test_unscored_proposal_does_not_qualify_as_installed_feedback(action_payload):
+    contract = FeedbackContract.model_validate({**action_payload, "scoring_manifest_sha256": None})
+    validate_proposal_binding(contract)
+    with pytest.raises(ValueError, match="requires an installed scoring manifest"):
+        validate_scoring_binding(contract)
+    registered = contract.model_copy(update={"task": "simple.airtable_create_contact"})
+    with pytest.raises(ValueError, match="omits its installed scoring manifest"):
+        validate_proposal_binding(registered)
 
 
 def test_authoring_batches_include_reserved_tasks_with_public_inputs_only():
