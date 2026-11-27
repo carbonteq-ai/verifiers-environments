@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "task": "support.zoho_resolution_patterns",
+  "scoring_manifest_sha256": "26cd642f522ecce9305adeb9af96e099f9e1aaa426390bced14c27744a3a3d16",
+  "sources": [
+    {
+      "id": "tickets",
+      "label": "Complete Zoho Desk ticket population",
+      "fields": {
+        "id": "nonempty_text",
+        "status": "text",
+        "subject": "text",
+        "description": "nullable_text"
+      },
+      "observations": [
+        {
+          "tool": "zoho_desk_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zoho_desk_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "rules",
+      "label": "Keyword rules in ss_patterns/ws_keywords",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_patterns"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_keywords"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 1000
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_patterns",
+          "worksheet": "ws_keywords",
+          "row_count": 1000
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "jira_create_issue"
+      ],
+      "requires": [
+        "tickets",
+        "rules"
+      ],
+      "instruction": "Analyze closed tickets against the keyword rules and create stories for common patterns in project KB. Verify the common-pattern criterion and story contents against the evidence.",
+      "fixed_arguments": {
+        "project": "KB",
+        "issuetype": "Story"
+      }
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "tickets",
+        "rules"
+      ],
+      "instruction": "Count closed-ticket patterns using the keyword rules and log the counts to ws_analytics after identifying its destination and columns."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "rules"
+      ],
+      "instruction": "Post findings to #support-analytics, including affected entity names and relevant amounts from the evidence."
+    }
+  ]
+}
