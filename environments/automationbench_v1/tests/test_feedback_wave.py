@@ -215,6 +215,21 @@ def test_matching_composite_labels_cannot_reclassify_a_reserved_claim(tmp_path):
     assert status(path)[0]["attempts"][0]["state"] == "active"
 
 
+@pytest.mark.parametrize("defer", [False, True])
+def test_reserved_receipt_cannot_claim_replay_qualification(tmp_path, defer):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    receipt = (
+        {"task": assignment.task, "status": "deferred", "reason": "Missing policy"}
+        if defer
+        else action_receipt(assignment, mixed=True)
+    )
+    receipt["qualification"] = "development_replay_qualified"
+    with pytest.raises(ValueError, match="claimed scoring availability"):
+        record(path, "author", assignment.claim, receipt)
+
+
 def test_existing_unscored_deferral_reopens_for_public_authoring(tmp_path):
     path = tmp_path / "wave.sqlite"
     row = {**inventory(1)["batches"][0]["tasks"][0], "scoring_manifest_sha256": None}

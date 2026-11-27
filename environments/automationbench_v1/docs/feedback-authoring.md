@@ -40,6 +40,13 @@ a container path, they are relative to the response root. Field types are `text`
 and an empty text field are valid observations where the data allows them.
 Missing properties leave the source unresolved.
 
+On a text field, `contains` matches a case-insensitive substring. On a
+list of text, it matches a whole list member ignoring case. `not_contains`
+is the corresponding exclusion. An observed empty list is usable evidence
+that no member matches. A missing field or a malformed list never proves
+membership or exclusion. Preserve the distinction between an unfiltered
+empty collection and an observed population whose records do not match.
+
 Linked sources refer to an earlier source field and match the referenced
 record against their own `result_key`. The lookup's `record_argument` must be the
 actual tool argument that binds the request to that record. For Zendesk the
@@ -115,6 +122,16 @@ world and assertion definitions. The queue and original datasets stay
 outside the authors' file permissions. Run `abce.teacher.review_author`
 from the integrator environment to recompute the source and effect receipt
 before recording it.
+
+For a whole wave, use `abce.teacher.review_wave --state-dir <wave-dir>`.
+It captures the proposal bytes alongside the canonical packet and retains
+the independent review receipt. Rerun the author command with `--repair`
+to send public case diagnostics only to authors with a current failed
+review. Review again after repair. An integrator can then run
+`abce.teacher.review_wave --state-dir <wave-dir> --admit <drafts-dir>`
+to publish the verified files and record the current claim. A changed
+proposal needs a new review. Existing files with different bytes block
+admission. An interrupted publication can resume using the same receipt.
 
 When a write must use an ID returned by an earlier writer, give the later
 stage a `handoffs` entry with `from_tool`, `result_path`, and `argument`.

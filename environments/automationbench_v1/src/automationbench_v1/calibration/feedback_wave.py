@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import sha256
@@ -138,7 +139,14 @@ def claim(path: Path, worker: str, task: str | None = None) -> Assignment | None
         return Assignment(token, item["task"], worker, json.loads(item["packet"]))
 
 
-def _finish(path: Path, worker: str, token: str, state: str, evidence: dict) -> None:
+def _finish(
+    path: Path,
+    worker: str,
+    token: str,
+    state: str,
+    evidence: dict,
+    publish: Callable[[], None] | None = None,
+) -> None:
     rendered = canonical_json(evidence)
     with transaction(path) as db:
         owner = db.execute(
@@ -153,9 +161,15 @@ def _finish(path: Path, worker: str, token: str, state: str, evidence: dict) -> 
         packet = json.loads(owner["packet"])
         if "split" in evidence and evidence["split"] != packet["split"]:
             raise ValueError("evidence split does not match the claimed inventory")
-        if evidence.get("status") == "public_controls_passed" and (
-            (evidence.get("qualification") == "public_unscored")
-            != (packet["scoring_manifest_sha256"] is None)
+        qualification = evidence.get("qualification")
+        unscored = packet["scoring_manifest_sha256"] is None
+        if state == "recorded" and (
+            qualification not in ((None, "public_unscored") if unscored else (None,))
+            or (
+                unscored
+                and evidence.get("status") == "public_controls_passed"
+                and qualification != "public_unscored"
+            )
         ):
             raise ValueError(
                 "evidence qualification does not match the claimed scoring availability"
@@ -172,6 +186,8 @@ def _finish(path: Path, worker: str, token: str, state: str, evidence: dict) -> 
             return
         if owner["state"] != "active":
             raise ValueError("claim is no longer active")
+        if publish is not None:
+            publish()
         db.execute(
             "UPDATE attempts SET state = ?, evidence = ? WHERE claim = ?", (state, rendered, token)
         )
@@ -233,7 +249,15 @@ def _validate_action_controls(evidence: dict) -> None:
         )
 
 
-def record(path: Path, worker: str, token: str, evidence: dict) -> None:
+def record(
+    path: Path,
+    worker: str,
+    token: str,
+    evidence: dict,
+    *,
+    publish: Callable[[], None] | None = None,
+) -> None:
+    """Optionally publish the reviewed files while the active claim is locked."""
     if evidence.get("status") == "public_controls_passed":
         digest_keys = ["packet_sha256", "draft_sha256", "controls_sha256", "review_sha256"]
         if evidence.get("schema_version") != 1 or not all(
@@ -271,13 +295,27 @@ def record(path: Path, worker: str, token: str, evidence: dict) -> None:
         )
     ):
         raise ValueError("native effect receipt must pass and match the public packet")
-    _finish(path, worker, token, "recorded", evidence)
+    _finish(path, worker, token, "recorded", evidence, publish)
 
 
 def release(path: Path, worker: str, token: str, task: str, reason: str) -> None:
     if not reason.strip():
         raise ValueError("release requires a reason")
     _finish(path, worker, token, "released", {"task": task, "reason": reason})
+
+
+def active_assignments(path: Path) -> list[Assignment]:
+    """Read the current public packets without creating or transferring claims."""
+    with transaction(path) as db:
+        rows = db.execute(
+            """SELECT a.claim, a.task, a.worker, t.packet
+            FROM attempts a JOIN tasks t USING (task)
+            WHERE a.state = 'active' ORDER BY t.ordinal"""
+        ).fetchall()
+    return [
+        Assignment(row["claim"], row["task"], row["worker"], json.loads(row["packet"]))
+        for row in rows
+    ]
 
 
 def status(path: Path) -> list[dict]:
