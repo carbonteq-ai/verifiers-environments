@@ -100,9 +100,14 @@ def test_lookup_cannot_be_a_write_or_omit_required_tool_arguments():
 
     with pytest.raises(ValueError, match="role"):
         validate_feedback_tools(build("zendesk_update_ticket"))
+    with pytest.raises(ValueError, match="role"):
+        validate_feedback_tools(build("intercom_find_or_create_lead"))
     with pytest.raises(ValueError, match="required"):
         validate_feedback_tools(build("google_sheets_get_spreadsheet_by_id"))
     validate_feedback_tools(build("zendesk_get_tickets"))
+    potential_write = build("zendesk_get_tickets").model_dump(mode="json")
+    potential_write["writes"][0]["tools"] = ["intercom_find_or_create_lead"]
+    validate_feedback_tools(FeedbackContract.model_validate(potential_write))
 
 
 def test_request_only_must_be_explicit_and_have_no_read_prerequisites():

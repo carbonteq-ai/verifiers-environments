@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from automationbench.rubric.registry import AssertionRegistry
 
 from ..capture import canonical_json, collect_local_evidence
-from ..feedback_identity import ResultPath, result_identity
+from ..feedback_identity import ResultPath, result_identity, result_value
 from ..limited_tools import AutomationBenchLimitedToolset, AutomationBenchLimitedToolsetConfig
 from ..simulation import simulated_setup, world_clock_base
 from ..tools import AutomationBenchState
@@ -25,17 +25,41 @@ class EffectModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class NativeCheck(EffectModel):
-    before: StrictBool
-    assertion: dict
-
-
 StepName = Annotated[str, Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_-]{0,63}$")]
 
 
 class ResultArgument(EffectModel):
     call: StepName
     path: ResultPath
+
+
+class AssertionResultArgument(ResultArgument):
+    target: ResultPath
+
+
+class NativeCheck(EffectModel):
+    before: StrictBool
+    assertion: dict
+    result_args: Annotated[tuple[AssertionResultArgument, ...], Field(max_length=8)] = ()
+
+    @model_validator(mode="after")
+    def valid_result_arguments(self):
+        if self.result_args and self.before:
+            raise ValueError("a result-bound native check cannot hold before its action")
+        targets = set()
+        for binding in self.result_args:
+            prefix, name = binding.target[:-1], binding.target[-1]
+            parent = result_value(self.assertion, prefix)
+            if (
+                not isinstance(parent, dict)
+                or not isinstance(name, str)
+                or name == "*"
+                or name in parent
+                or binding.target in targets
+            ):
+                raise ValueError("result bindings need distinct empty assertion fields")
+            targets.add(binding.target)
+        return self
 
 
 class SimulatorCall(EffectModel):
@@ -92,9 +116,46 @@ class EffectSuite(EffectModel):
         return self
 
 
-def observations(state: dict, checks: dict[str, NativeCheck]) -> dict[str, bool]:
+def result_argument(binding, results):
+    source = results.get(binding.call)
+    evidence = {"call": binding.call, "path": list(binding.path)}
+    if source is None:
+        return None, evidence
+    value = result_identity(source[0], binding.path)
+    if value is not None:
+        evidence["origin_receipt_sha256"] = source[1]
+    return value, evidence
+
+
+def check_assertion(world, name: str, assertion: dict) -> bool:
+    try:
+        return AssertionRegistry.check(world, assertion)
+    except KeyError as error:
+        raise ValueError(f"native check {name!r} is missing required field {error}") from error
+
+
+def observations(state: dict, checks: dict[str, NativeCheck], results: dict) -> tuple[dict, dict]:
     world = load_world(state)
-    return {name: AssertionRegistry.check(world, check.assertion) for name, check in checks.items()}
+    findings = {}
+    bound = {}
+    for name, check in checks.items():
+        if not check.result_args:
+            findings[name] = check_assertion(world, name, check.assertion)
+            continue
+        assertion = deepcopy(check.assertion)
+        evidence = []
+        all_resolved = True
+        for binding in check.result_args:
+            value, origin = result_argument(binding, results)
+            evidence.append({"target": list(binding.target), **origin, "resolved": value is not None})
+            if value is None:
+                all_resolved = False
+            else:
+                parent = result_value(assertion, binding.target[:-1])
+                parent[binding.target[-1]] = value
+        findings[name] = all_resolved and check_assertion(world, name, assertion)
+        bound[name] = evidence
+    return findings, bound
 
 
 def bound_arguments(
@@ -103,18 +164,11 @@ def bound_arguments(
     arguments = dict(step.arguments)
     bindings = {}
     for name, binding in step.result_args.items():
-        source = results.get(binding.call)
-        if source is None:
-            return None, {}
-        value = result_identity(source[0], binding.path)
+        value, evidence = result_argument(binding, results)
         if value is None:
             return None, {}
         arguments[name] = value
-        bindings[name] = {
-            "call": binding.call,
-            "path": list(binding.path),
-            "origin_receipt_sha256": source[1],
-        }
+        bindings[name] = evidence
     return arguments, bindings
 
 
@@ -179,13 +233,14 @@ def replay_case(
         if bindings:
             invocation["result_args"] = bindings
         calls.append(invocation)
-    actual = observations(state.world, checks)
+    actual, result_checks = observations(state.world, checks, results)
     return {
         "name": case.name,
         "expected": case.expected,
         "actual": actual,
         "passed": invocation_matches and case.expected == actual,
         "calls": calls,
+        **({"result_checks": result_checks} if result_checks else {}),
         "final_world_sha256": sha256(canonical_json(state.world).encode()).hexdigest(),
     }
 
@@ -201,7 +256,7 @@ def check_effects(packet: FeedbackAuthoringItem, encoded: bytes) -> dict:
         world = load_world(suite.initial_state)
     world.meta.current_time = clock
     initial = dump_world(world)
-    before = observations(initial, suite.checks)
+    before, _ = observations(initial, suite.checks, {})
     if before != {name: check.before for name, check in suite.checks.items()}:
         raise ValueError("effect controls do not match their declared initial checks")
     cases = [replay_case(case, packet, initial, clock, suite.checks) for case in suite.cases]

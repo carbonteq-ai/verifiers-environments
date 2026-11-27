@@ -177,11 +177,29 @@ class Source(StrictModel):
         return self
 
 
+class OriginMatch(StrictModel):
+    path: ResultPath
+    value: Value
+    operation: Literal["equals", "token"] = "equals"
+
+    @model_validator(mode="after")
+    def concrete_field(self):
+        if "*" in self.path:
+            raise ValueError("handoff origin predicates require concrete paths")
+        if self.operation == "token" and (
+            not isinstance(self.value, str) or not self.value.strip()
+        ):
+            raise ValueError("a handoff origin token must be nonempty text")
+        return self
+
+
 class WriteHandoff(StrictModel):
     from_tool: Name
     result_path: ResultPath
     argument: Name
     require_unique_result: Literal[True] | None = None
+    origin_arguments: Annotated[tuple[OriginMatch, ...], Field(max_length=8)] = ()
+    origin_response: Annotated[tuple[OriginMatch, ...], Field(max_length=8)] = ()
 
     @field_validator("require_unique_result", mode="before")
     @classmethod
@@ -195,6 +213,10 @@ class WriteHandoff(StrictModel):
         data = handler(self)
         if self.require_unique_result is None:
             data.pop("require_unique_result", None)
+        if not self.origin_arguments:
+            data.pop("origin_arguments", None)
+        if not self.origin_response:
+            data.pop("origin_response", None)
         return data
 
 
@@ -746,7 +768,7 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
             validate(projection.tool, read_kinds)
     for step in contract.writes:
         for tool in step.tools:
-            action = validate(tool, write_kinds)
+            action = validate(tool, write_kinds | {"search_or_write"})
             if (
                 step.handoffs
                 or step.after_actions
@@ -782,6 +804,12 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     for check in step.after_actions
                 ):
                     raise ValueError(f"{tool} declares an unknown target argument")
+        for handoff in step.handoffs:
+            if handoff.origin_arguments:
+                producer = validate(handoff.from_tool, write_kinds)
+                parameters = inspect.signature(producer).parameters.keys() - {"world"}
+                if any(rule.path[0] not in parameters for rule in handoff.origin_arguments):
+                    raise ValueError(f"{handoff.from_tool} declares an unknown origin argument")
         for receipt in step.after_receipts:
             producer = validate(receipt.from_tool, write_kinds)
             parameters = inspect.signature(producer).parameters.keys() - {"world"}

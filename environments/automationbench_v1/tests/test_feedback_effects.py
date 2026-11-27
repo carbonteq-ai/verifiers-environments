@@ -1,7 +1,7 @@
 import pytest
 
 from automationbench_v1.calibration.feedback_authoring import FeedbackAuthoringItem
-from automationbench_v1.calibration.feedback_effects import check_effects
+from automationbench_v1.calibration.feedback_effects import NativeCheck, check_effects
 from automationbench_v1.capture import canonical_json
 
 
@@ -101,6 +101,47 @@ def test_effect_control_rejects_unavailable_tool_and_reports_wrong_outcome(effec
     fixture["cases"][1]["calls"][0]["tool"] = "gmail_send_email"
     with pytest.raises(ValueError, match="absent from the public packet"):
         check_effects(packet, canonical_json(fixture).encode())
+
+
+def test_effect_control_reports_missing_native_assertion_field(effect_fixture):
+    packet, fixture = effect_fixture
+    fixture["checks"]["changed_current"]["assertion"] = {
+        "type": "google_calendar_event_field_equals",
+        "params": {"event_id": "existing", "field": "summary", "value": "Existing event"},
+    }
+    with pytest.raises(ValueError, match="changed_current.*event_id"):
+        check_effects(packet, canonical_json(fixture).encode())
+
+
+def test_bound_assertion_uses_its_own_origin_and_requires_a_receipt(effect_fixture):
+    packet, fixture = effect_fixture
+    packet = packet.model_copy(update={"tools": (*packet.tools, "google_sheets_add_row")})
+    changed = fixture["checks"]["changed_current"]
+    changed["assertion"].pop("row_id")
+    changed["result_args"] = [{"call": "created", "path": ["row", "row_id"], "target": ["row_id"]}]
+    positive, wrong = fixture["cases"]
+    positive["calls"].insert(0, {
+        "id": "created",
+        "tool": "google_sheets_add_row",
+        "arguments": {"spreadsheet": "current", "worksheet": "review", "cells": {"Status": "Pending"}},
+    })
+    update = positive["calls"][1]
+    update["arguments"].pop("row_id")
+    update["result_args"] = {"row_id": {"call": "created", "path": ["row", "row_id"]}}
+    wrong["calls"] = [{**update, "arguments": {**update["arguments"], "row_id": 2}, "result_args": {}}]
+    wrong["expected"]["preserved_archive"] = True
+
+    receipt = check_effects(packet, canonical_json(fixture).encode())
+    assert receipt["status"] == "passed"
+    actual, accepted_without_origin = receipt["cases"]
+    source, = actual["result_checks"]["changed_current"]
+    assert source["origin_receipt_sha256"] == actual["calls"][1]["result_args"]["row_id"]["origin_receipt_sha256"]
+    assert accepted_without_origin["calls"][0]["accepted"] is True
+    assert accepted_without_origin["result_checks"]["changed_current"][0]["resolved"] is False
+
+    changed["assertion"]["row_id"] = 2
+    with pytest.raises(ValueError, match="empty assertion fields"):
+        NativeCheck.model_validate(changed)
 
 
 def test_dependent_write_uses_created_record_and_stops_when_result_id_is_missing(effect_fixture):

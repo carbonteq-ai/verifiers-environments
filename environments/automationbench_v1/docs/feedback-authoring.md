@@ -162,10 +162,20 @@ then make the handoff ambiguous even when the proposed argument matches one
 of them. Repeated receipts for one typed ID represent one candidate.
 Check the single record's intended recipient or target independently.
 
+Use `origin_arguments` and `origin_response` to scope the producing call
+and its acknowledgment before comparing IDs. Each predicate has a concrete
+`path` and a typed `value`. Equality is the default. For a reference embedded
+in a title, `"operation": "token"` matches the exact case-sensitive reference
+with no adjoining word character or hyphen. Check the board or other
+container in the request and acknowledgment when both expose it. With scoped
+uniqueness, a relevant attempt without a qualifying linked acknowledgment
+holds the handoff, including when a previous attempt returned an eligible ID.
+
 For a handoff control, supply `write_arguments` and `expected_handoffs`
 keyed by the bound argument. Exercise `matched`, `missing`, and `mismatch`
 where possible, and `ambiguous` if several earlier IDs leave the intended
-target uncertain. A passing handoff still requires native effect readback.
+target uncertain. Include `uncertain` for a scoped attempt with no qualifying
+acknowledgment. A passing handoff still requires native effect readback.
 For a uniqueness rule, include a case where the proposed argument matches
 one of two successfully returned IDs.
 
@@ -386,6 +396,15 @@ final-state digests. A tool accepting a call and the after-checks passing are
 separate results. The integrated public controls command also runs this file
 when present and records its receipt alongside the source results.
 
+Each check's `assertion` is passed directly to the native assertion handler.
+Use the field layout in that handler. For example, the calendar
+`google_calendar_event_field_equals` takes `event_id` alongside `type`,
+whereas `monday_action_exists` expects the action fields inside `params`.
+
+A tool that creates a record on a search miss can have a guarded write
+stage. It cannot supply a read prerequisite. Check the native branch or
+stored effect before crediting a creation.
+
 When a dependent write needs a newly created ID, give the earlier call a
 unique case-local `id`. In the later call, use `result_args` to map the tool's
 argument to that call and a path into its successful native response. For
@@ -395,6 +414,14 @@ positions. The path must resolve to a nonempty string or an integer.
 For a missing-ID counterexample, set `expect_blocked` on the dependent
 write. The receipt records whether the write was skipped and, on a
 successful binding, the digest of the source invocation.
+
+A native after-check can independently use the same receipt. Add a
+`result_args` list to the check, for example
+`[{"target":["params","item_id"],"call":"created","path":["results",0,"id"]}]`.
+Provide `"params": {}` or its fixed fields in the assertion, leave
+`item_id` unset, and set `before` to false. An unavailable ID leaves the
+check false. The receipt shows the assertion target and source invocation
+digest so an accepted write against a different record cannot satisfy it.
 
 A deferred task can still retain a passing standalone effect receipt. Include
 that receipt as `native_effects` and copy its `packet_sha256` into the defer
