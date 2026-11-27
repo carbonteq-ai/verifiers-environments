@@ -12,6 +12,7 @@ from automationbench.schema.world import WorldState
 from automationbench.tools.zapier.action_utils import (
     _build_response,
     find_records,
+    values_match,
 )
 from automationbench.tools.zapier.types import register_metadata
 
@@ -1987,6 +1988,17 @@ def monday_find_item(
     results: List[Dict[str, Any]] = []
     records = find_records(app_state, "find_items", params)
     results = [record.to_result_dict() for record in records]
+    if board_id and name:
+        known_ids = {record.id for record in records}
+        for record in app_state.actions.get("create_item", ()):
+            item_name = record.params.get("item_name")
+            if (
+                record.id not in known_ids
+                and values_match(record.params.get("board_id"), board_id)
+                and values_match(item_name, name)
+            ):
+                results.append({**record.to_result_dict(), "name": item_name})
+                known_ids.add(record.id)
     template = {
         "success": True,
         "invocation_id": "d2411dea-12fc-45f5-afa1-ed273f750b2d",
