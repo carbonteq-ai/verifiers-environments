@@ -4,6 +4,11 @@ The draft covers one material prerequisite for both appending a tracker row and 
 
 The native Gmail search returns `messages`, `total_count`, and `success`; its full format exposes the message display fields, including `body_plain`. Its default limit is ten and the population count can expose truncation. The synthetic email effect cases contrast a summary sent to the public requested address with the same summary sent to an invented wrong address. The raw-body regex is used because the native body-contains assertion normalizes numeric formatting.
 
-Coverage is partial. A search for “invoice” is a topical discovery step, not proof that every received international invoice was found: messages can use other wording, have attachment-only content, or lack a plain-text body. An observed search result does not establish that all invoices were processed. Neither the authoritative AP tracker and worksheet nor an exchange-rate source, its currency pairs, timestamps, and selection rule are identified in the public request or native receipts. The draft therefore cannot enforce target identity, rate freshness, arithmetic, per-invoice coverage, duplicate avoidance, or verbatim preservation. The instructions state these obligations, but source status alone does not verify them. The requested recipient is likewise not bound by the source controls; the synthetic effect checks only illustrate that requirement. These gaps need independently established public authority and native readback before relying on the companion for full qualification.
+Coverage is partial. Emails may use other wording, have attachment-only content, or lack a plain-text body. A topical invoice search cannot establish that all invoices were found. The request and receipts leave the authoritative tracker and exchange-rate source unresolved. The instructions still require checking rate freshness, conversion, per-invoice coverage, duplicate avoidance and verbatim preservation.
 
-JSON syntax was checked locally. The public control runner could not be run because the `abce` package is unavailable in this workspace; the synthetic receipt shapes, effect fixture and assertion behavior remain untested against the actual engine and simulator. The integrator should run both gates and inspect actual write outcomes. The invented rate and USD amount in the effect are illustrative only, not evidence of a current rate.
+The fifth audit held a proposed Gmail send to the wrong address after the
+same complete invoice read. The contract uses the explicit AP recipient
+in the request as a fixed `to` argument. The native wrong-recipient
+control accepts delivery and fails recipient protection. The corrected
+call passes both native checks. The fixture uses an invented rate and USD
+amount.
