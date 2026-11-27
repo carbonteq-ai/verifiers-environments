@@ -1,20 +1,11 @@
 # Maintenance scheduling feedback review
 
-The approved Data Closet shutdown and all scheduling guidelines in `ss_maint_plan` govern the three writes. The draft checks the resolved workbook ID, requires grid data, and compares the returned row count within each worksheet. The supplied calendar, Airtable record, and Gmail recipient define the destinations.
+The request names `it-ops@company.example.com` as the notification recipient. The revised Gmail stage checks that exact `to` argument, so a proposal addressed to `synthetic-recipient@example.invalid` should be corrected even after the complete plan is observed. The public Gmail implementation accepts a string recipient and stores the parsed address; it does not itself enforce the requested address. The paired decision controls use identical complete-plan observations and differ only in the recipient. The partial-read control retains the missing-source check.
 
-## Source controls
+The native suite preserves the baseline cases and adds a matching pair: both read the same synthetic plan and create the correct event and log, but one sends to the requested address and the other to the invented wrong address. Independent checks cover the intended notification, absence of a message to the wrong recipient, event and log outcomes, and protected calendar and Airtable records. Each case starts from the same initial state. The existing combined wrong-write and unscheduled-log cases remain available.
 
-- The calendar control requires a complete grid from the named workbook. It rejects metadata only, a title alias that resolves to a different workbook ID, and a grid with a truncated timing-guideline tab.
-- The logging and notification controls leave the source unresolved after reading only the schedule or only part of the guidelines. The complete grid includes the approved row, an unapproved row, and two scheduling-guideline worksheets.
+The workbook source checks its resolved ID, full-grid request, and worksheet row counts. Metadata-only, wrong-workbook, partial-read, and truncated-grid controls remain. The grid endpoint's 20-row per worksheet limit can leave a larger plan unresolved; the draft cannot require complete follow-up reads for every dynamically discovered tab. Synthetic plan details do not establish the actual schedule.
 
-## Native synthetic effects
+The event and log ordering and exact source text remain guidance rather than structured receipt or content checks. The request's named calendar and Airtable destination are also guidance in this revision. A recipient check does not verify the message body or extra CC/BCC recipients. The portable effect cases assess their specified bodies, but general prose fidelity requires separate review. The public source does not establish the actual plan or a qualifying earlier event/log receipt.
 
-The correct case scheduled one approved event on `cal_ops`, using the exact title, location, timestamps, and synthetic settings from the plan. It added a comment to `base_ops / Maintenance / rec_200` and sent one Gmail message to `it-ops@company.example.com`. Direct readback checked the exact offset timestamps, duration text, message body, record parameters, and the existing calendar events, Airtable state, email, and source workbook.
-
-The destination counterexample used another calendar, rounded timestamps, another Airtable record, and another recipient. All three tools accepted those calls, and their effects failed the corresponding task checks. A separate native case showed that the comment and Gmail send can succeed before the calendar event exists. The portable cases expose this difference by checking the committed outcomes.
-
-## Qualification limits
-
-Airtable and Gmail use the record ID and recipient supplied by the request. Neither write takes the newly created calendar event ID as a required argument. The instructions specify the calendar, log, and notification order. Source readiness establishes the plan read and leaves that write order to receipt and effect qualification.
-
-The workbook grid endpoint returns at most 20 rows per worksheet. A truncated tab defers the proposal. A replay can read more rows using the native worksheet-scoped endpoint, but the draft has no way to require a complete follow-up read for every dynamically discovered tab. The synthetic plan, dates, settings, and prior records do not establish the actual maintenance schedule.
+JSON syntax was checked locally. The public-control engine and simulator packages are unavailable in this workspace (`abce` cannot be imported), so the source decisions, native acceptance and expected effects are untested assumptions for the integrator's independent gates. The original review's claims of execution have therefore not been carried forward as verified results.

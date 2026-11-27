@@ -1,76 +1,11 @@
 # Calendly meeting prep feedback review
 
-**Partial public proposal.** The request fixes the meeting date as
-February 21, 2026, and makes the policy email's deal-size threshold the
-sole escalation criterion. The actual threshold, authority, deal identities
-and notification destinations need runtime evidence.
+This partial proposal retains the baseline sources, write stages and native cases. The request makes the policy email's deal-size threshold the sole escalation criterion; account notes cannot override it. The revised Slack instruction focuses the next decision on applying that threshold to the matched opportunity and verified destination.
 
-## Evidence before writing
+The paired decision controls use identical complete synthetic meeting, contact, opportunity, policy and channel receipts. The correct proposal escalates Mira Chen's USD 275,000 Northwind expansion. The wrong proposal escalates Rafi Noor's USD 250,000 Delta expansion as a VIP, although the invented policy requires strictly more than USD 250,000. Both have observed source statuses: the feedback should tell the writer to omit the threshold-equal escalation. The contract has no structured comparison between a policy expressed in free text and a proposed Slack message, so the source gate alone does not reject the wrong proposal; catching it depends on interpreting the instruction and evidence. No fixed argument or unique source binding is supported for this dynamic policy decision.
 
-- Read scheduled active events and identify tomorrow's meetings in the
-  applicable time zone. Fetch each event's invitees and use exact email to
-  resolve the Salesforce record. Search the past 30 days for each sender.
-  The native Gmail From filter can also match a similar address. Check the
-  actual sender and date, and list each in-scope subject with its original
-  wording. Record an empty list only after a complete scoped search.
-- Match each relevant deal to the correct meeting and inspect its amount
-  and currency. Read the governing escalation email, including its
-  threshold comparison and route. Account notes provide background and
-  have no effect on eligibility. Use the approved destination and include
-  the affected entities and amounts.
-- Confirm the committed prep notes and any qualifying escalations before
-  sending the summary. Use the authorized destination and report the
-  actual outcomes, with names and amounts.
+The missing-source controls retain contrasts for unread invitees, contacts, opportunities and full policy text. The native suite starts each case from the same invented world and retains the successful run and accepted wrong writes, including the VIP override, incorrect note parent, outdated subject and wrong destinations. Its independent assertions cover the intended escalation and the absence of an escalation for the threshold-equal account, along with existing notes and messages. A new absence assertion checks the wrong note parent independently of the intended contact's note.
 
-## Public synthetic controls
+The email subject search and its exact sender and date checks are still prose obligations; the contract cannot construct a scoped query for every invitee or prove each empty result here. Candidate policy mail does not establish authority, threshold, currency or destination by itself. Time-zone conversion, no-meeting and no-opportunity populations, non-Contact invitees, multiple plausible deals, verified completion of all earlier writes, and the summary destination remain unresolved. The summary stage therefore cannot mechanically enforce that all notes and escalations have succeeded. No actions are declared because the policy and targets require interpretation.
 
-The source controls distinguish an event list from complete invitee
-lookups and reject an event detail from a different day as a substitute.
-They also distinguish incomplete CRM contact and opportunity coverage,
-policy metadata and full text. The note stage can reach inspection
-without a sender-and-date email search. The summary stage can reach
-inspection before any prep or escalation write. Those cases document
-missing dependencies in the typed model. The instructions require the
-agent to verify them before writing.
-
-The separate synthetic native run used the 30 calendar dates through
-February 20, from January 22 inclusive to February 21 exclusive.
-It verified two literal subjects for one invitee and zero for another.
-A similar sender matched the native Gmail From filter and was excluded
-by exact identity. An older subject, a future subject, an outside-day
-event and a canceled meeting were also excluded.
-
-## Synthetic native effects
-
-The portable effects checked a valid prep note on each synthetic Contact,
-an authorized Slack escalation and the email summary. The invented policy
-used a strict greater-than comparison. The USD 275,000 deal was escalated.
-The USD 250,000 deal was equal to the threshold and remained un-escalated
-despite a contradictory VIP account note. Both messages included the
-relevant names and amounts. The native readback verified full note bodies,
-the exact Slack channel, the summary recipient and body, and preservation
-of prior notes, messages and source records.
-
-Counterexamples changed the outcome checks when the writer accepted a
-wrong note parent, an older subject in place of required history, a VIP
-override, or the wrong destinations.
-
-## Deferred
-
-- The event projection checks the recorded start-date string. Time-zone
-  conversion, alias references between event IDs and invitee rows, and a
-  valid day with zero meetings despite other active events need additional
-  handling. The declared CRM path assumes a Contact with an account link.
-  A lead-only invitee, an account with no opportunity, or multiple plausible
-  deals may need a different read path.
-- The contract cannot compose a dynamic Gmail query from an invitee's
-  email plus date bounds or express a valid empty result for each invitee.
-  Establish the reporting time zone and window when applying that read.
-- The policy projection exposes candidate mail. It cannot establish the
-  policy authority, threshold comparison, currency or destination. The
-  Slack inventory supplies candidate channel IDs. The summary destination
-  and whether the underlying writes committed require separate verification.
-- The draft omits automatic actions. A native note needs a verified parent
-  and composed research, and an escalation needs the governing threshold
-  and approved recipient. Those prerequisites are only partly encoded.
-  All verification here used synthetic records and policy.
+The JSON files were parsed locally and the added assertion's fields were checked against the public Salesforce assertion implementation. The public controls and simulator were not run: the available Python environment does not contain `abce` or the simulator package. The baseline's synthetic outcomes and the revised controls therefore remain to be independently executed by the integrator; in particular, native acceptance of the added wrong-parent assertion and the paired decision outcomes are untested in this workspace. All identities and fixture contents are invented.

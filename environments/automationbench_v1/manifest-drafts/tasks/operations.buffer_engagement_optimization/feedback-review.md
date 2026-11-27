@@ -15,3 +15,11 @@ Notion creation requires `parent_page`. The packet supplies the page title and n
 ## Vendored Buffer fix verification
 
 The native check against Buffer revision `8ac246d`, vendored in environment commit `061219d`, used the same deterministic clock and 14-day window for offset-aware and naive creation timestamps. Both calls succeeded and returned the same six post IDs in the same order. Both excluded the synthetic post created before the window and published inside it. The unbounded read and publication-time calculation still included that eligible post. The timestamp fix resolves the comparison error. The configured time basis still determines whether the creation window is suitable.
+
+## Revision: log destination after evidence is present
+
+The Sheets stage now fixes `spreadsheet` to `ss_social_analytics` and `worksheet` to `ws_timing`, both named in the request. The complete-evidence controls propose the same analysis row against the requested workbook and against the invented `ssSyntheticOtherAnalytics` workbook. The latter is a plausible accepted wrong write: the native `google_sheets_add_row` resolves the supplied workbook and worksheet and appends there. The feedback should correct that destination even after all three reads are observed. Existing source checks and effect cases remain in place. The paired log-only effect cases use the same initial world and separately check the intended row and preservation of the other log; the wrong call leaves the intended row absent and changes the protected log.
+
+The fixed check intentionally requests the canonical argument names and IDs. The native tool also accepts aliases and titles; these may refer to the same destination but are not verified by this rule. Analysis correctness, ranking, source-value fidelity, Slack destination and Notion parent remain outside this structured destination check. The above vendored-fix and independent-readback statements are retained from the staged proposal, not independently reproduced in this revision.
+
+JSON syntax was checked locally. The public controls and native simulator could not be run here: the `abce` package is not installed in this author environment. Therefore the new control expectations and effect cases, including native acceptance and preservation outcomes, remain assumptions for the integrator's independent gates.
