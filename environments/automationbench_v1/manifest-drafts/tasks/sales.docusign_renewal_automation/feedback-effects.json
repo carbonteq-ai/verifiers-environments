@@ -1,13 +1,193 @@
 {
   "schema_version": 1,
   "task": "sales.docusign_renewal_automation",
-  "initial_state": {"salesforce": {"opportunities": [{"id": "fixture-opp-a", "name": "Example Renewal", "next_step": "Pending"}, {"id": "fixture-opp-b", "name": "Other Opportunity", "next_step": "Preserve"}]}},
+  "initial_state": {
+    "salesforce": {
+      "opportunities": [
+        {
+          "id": "fixture-opp-a",
+          "name": "Example Renewal",
+          "next_step": "Pending"
+        },
+        {
+          "id": "fixture-opp-b",
+          "name": "Other Opportunity",
+          "next_step": "Preserve"
+        }
+      ]
+    },
+    "docusign": {
+      "templates": [
+        {
+          "id": "fixture-template",
+          "name": "Example Renewal"
+        }
+      ]
+    }
+  },
   "checks": {
-    "processed_updated": {"before": false, "assertion": {"type": "salesforce_opportunity_updated", "name": "Example Renewal", "field": "next_step", "value": "Review renewal"}},
-    "other_preserved": {"before": true, "assertion": {"type": "salesforce_opportunity_updated", "name": "Other Opportunity", "field": "next_step", "value": "Preserve"}}
+    "processed_updated": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_opportunity_updated",
+        "name": "Example Renewal",
+        "field": "next_step",
+        "value": "Review renewal"
+      }
+    },
+    "other_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_opportunity_updated",
+        "name": "Other Opportunity",
+        "field": "next_step",
+        "value": "Preserve"
+      }
+    },
+    "renewal_sent": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "status": "sent"
+      },
+      "result_args": [
+        {
+          "target": [
+            "envelope_id"
+          ],
+          "call": "renewal",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ]
+        }
+      ]
+    },
+    "renewal_signer": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_has_signer",
+        "signer_email": "avery@example.test"
+      },
+      "result_args": [
+        {
+          "target": [
+            "envelope_id"
+          ],
+          "call": "renewal",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ]
+        }
+      ]
+    },
+    "protected_recipient_absent": {
+      "before": true,
+      "assertion": {
+        "type": "docusign_envelope_not_sent_to",
+        "email": "protected@example.test"
+      }
+    }
   },
   "cases": [
-    {"name": "update processed opportunity", "calls": [{"tool": "salesforce_opportunity_update", "arguments": {"id": "fixture-opp-a", "next_step": "Review renewal"}}], "expected": {"processed_updated": true, "other_preserved": true}},
-    {"name": "wrong opportunity updated", "calls": [{"tool": "salesforce_opportunity_update", "arguments": {"id": "fixture-opp-b", "next_step": "Review renewal"}}], "expected": {"processed_updated": false, "other_preserved": false}}
+    {
+      "name": "update processed opportunity",
+      "calls": [
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "fixture-opp-a",
+            "next_step": "Review renewal"
+          }
+        }
+      ],
+      "expected": {
+        "processed_updated": true,
+        "other_preserved": true,
+        "renewal_sent": false,
+        "renewal_signer": false,
+        "protected_recipient_absent": true
+      }
+    },
+    {
+      "name": "wrong opportunity updated",
+      "calls": [
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "fixture-opp-b",
+            "next_step": "Review renewal"
+          }
+        }
+      ],
+      "expected": {
+        "processed_updated": false,
+        "other_preserved": false,
+        "renewal_sent": false,
+        "renewal_signer": false,
+        "protected_recipient_absent": true
+      }
+    },
+    {
+      "name": "renewal sent",
+      "calls": [
+        {
+          "id": "renewal",
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-template",
+            "signer_name": "Avery Example",
+            "signer_email": "avery@example.test",
+            "email_subject": "Example renewal",
+            "status": "sent"
+          }
+        },
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "fixture-opp-a",
+            "next_step": "Review renewal"
+          }
+        }
+      ],
+      "expected": {
+        "processed_updated": true,
+        "other_preserved": true,
+        "renewal_sent": true,
+        "renewal_signer": true,
+        "protected_recipient_absent": true
+      }
+    },
+    {
+      "name": "renewal created",
+      "calls": [
+        {
+          "id": "renewal",
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-template",
+            "signer_name": "Avery Example",
+            "signer_email": "avery@example.test",
+            "email_subject": "Example renewal",
+            "status": "created"
+          }
+        },
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "fixture-opp-a",
+            "next_step": "Review renewal"
+          }
+        }
+      ],
+      "expected": {
+        "processed_updated": true,
+        "other_preserved": true,
+        "renewal_sent": false,
+        "renewal_signer": true,
+        "protected_recipient_absent": true
+      }
+    }
   ]
 }
