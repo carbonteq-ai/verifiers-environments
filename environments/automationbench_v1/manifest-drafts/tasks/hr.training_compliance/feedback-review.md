@@ -6,4 +6,8 @@ The public `google_sheets_get_many_rows` implementation resolves a supplied spre
 
 The synthetic effect suite uses invented channels and data to contrast a message in the intended fixture channel with the same message sent to another existing channel. It checks preservation of an existing notice. This is a wrong-write example, not evidence of the real destination, population, policy, manager routing, or enrollment. The native Slack text assertion normalizes numerical formatting, so it cannot prove the request's verbatim requirement; exact content must be separately checked at qualification. A premature summary before reading the complete employee data and current requirements, or an enrollment based on an unverified session, must also be caught by future controls once authoritative sources and the enrollment mechanism are known.
 
-The JSON files were checked for syntax. The native simulator gate was not run: `python` is unavailable and `python3 -m automationbench_v1.calibration.feedback_effects` reports that `automationbench_v1` is not installed on the available path. The fixture state and assertions are based on public native schemas and implementation but remain untested assumptions until the integrator runs the source and simulator gates. No external service or real application was accessed.
+## Wave 61
+
+Sheets reports a scoped population only after resolving a particular workbook and worksheet. Slack acknowledgement proves a channel message exists. Gmail acknowledgement proves an email send. No enrollment writer is allowed, and the packet does not establish delegation to a particular recipient or a current enrollment source.
+
+The pinned author review confirmed the deferral. The synthetic native effects passed. Only public artifacts and synthetic simulator state were used.

@@ -6,4 +6,12 @@ The public implementation of `google_sheets_get_many_rows` requires a spreadshee
 
 The synthetic effect suite isolates the known #leadership destination: a fixture summary sent there contrasts with the same message sent to #general, while preserving an existing message. This does not establish that the fixture summary is factually authorized or verify notification content. The public Slack implementation resolves a channel by ID or name and appends a message; the native channel assertion checks message presence and text. Its text matching normalizes case and numeric formatting, so it cannot prove verbatim preservation.
 
-The local environment does not expose the `automationbench_v1` package, so the simulator and public-control gates were not run. The fixture world shape and expected effects remain untested assumptions for the integrator to validate; no native effect receipt is claimed. No external service or real application was contacted.
+
+
+Wave 61
+
+The source authority remains unresolved under the public packet. Synthetic effects, where present, apply only to the local fixture.
+
+Native effects independently distinguish fixture manager-roster delivery, individualized manager information, and the leadership post. The contrasts isolate an accepted wrong manager and a missing briefing while the leadership summary remains present. The invented relationships carry no task-source authority.
+
+The pinned public reviewer validated the proposal and ran its native synthetic effects.

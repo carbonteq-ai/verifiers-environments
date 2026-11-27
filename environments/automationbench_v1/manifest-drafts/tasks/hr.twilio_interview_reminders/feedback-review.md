@@ -4,4 +4,8 @@ The user authorizes reminders only for candidates with interviews tomorrow who o
 
 The synthetic effect suite illustrates the unresolved decision using invented numbers: a reminder to the intended opted-in candidate versus an accepted SMS to a protected candidate. The latter is the wrong write a future companion should catch after complete authoritative reads. The native send tool queues either call without checking eligibility, notes, time, or type. The two checks independently inspect the intended message and the protected recipient. These fixtures do not establish that any actual candidate opted in, that the interview is tomorrow, or that notes permit contact. Content interpretation, date and timezone, source discovery, consent, and notes remain unverified; no structured binding or decision control is justified by the available evidence.
 
-The public bundle does not itself provide the installed simulator package or a source receipt for this task. The synthetic suite is provided for the integrator's independent gate; its execution here is unverified.
+## Wave 61
+
+The native Twilio queue receipt establishes that the supplied number was accepted by the simulator. It provides no evidence of consent, eligibility, notes or timezone. Scoped Sheets reads need an authoritative workbook or worksheet; no candidate booking or consent receipt is provided in the packet.
+
+The pinned author review confirmed the deferral. The synthetic native effects passed. Only public artifacts and synthetic simulator state were used.

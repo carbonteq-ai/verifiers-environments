@@ -8,4 +8,8 @@ The effect suite uses invented channels and an unrelated existing message. It in
 
 Public evidence inspected: `native_tools/zapier/slack/messaging.py`, `native_tools/zapier/slack/channels.py`, `native_world_schema/slack/base.py`, `native_world_schema/slack/channel.py`, `native_world_schema/slack/message.py`, and `native_assertions/slack.py`. The scoring digest is copied from the packet. The public packet is reserved and does not expose real initial state or scoring checks.
 
-Local JSON files were parsed successfully. The public control runner could not run here: `python3 -m abce.teacher.public_controls` reports `No module named 'abce'`. The identity status expectations, single-write behavior, simulator state loading, and effect assertions therefore remain untested assumptions for the integrator's independent gates. No real Slack action was taken.
+## Wave 61
+
+The allowlist holds a threaded reply while preserving the native message and channel parameter aliases. A batch of duplicate proposals triggers the existing single-write guard. The independent native count demonstrates the accepted duplicate effect, even though the requested summary is present. The native contrast changes the MRR direction with the same number and destination, so the content check verifies the association of the value and direction.
+
+The pinned public control gate passed. The synthetic native effects passed. Only public artifacts and synthetic simulator state were used.

@@ -4,4 +4,10 @@ The next decision is whether to append the requested row to `ss_projects` / `ws_
 
 Public evidence: `native_tools/zapier/google_sheets/row.py` resolves either destination, parses `cells`, appends a row, and returns `success`, resolved IDs, and the row; it errors when resolution fails. `_common.py` shows object keys are normalized to matching headers, while unmatched keys remain as supplied. `native_assertions/google_sheets.py` provides row existence and count checks. The synthetic world assumes headers named Task, Owner, Due Date, and Status; actual headers and any date formatting conventions are unavailable from the packet. The effects compare the requested append with an accepted append to an invented archive worksheet, independently checking the intended row, both existing rows, and archive row count. These fixtures are invented; no actual sheet was accessed.
 
-All JSON files parse successfully. The public control and effect runners could not execute here: the `abce` and `automationbench_v1` Python packages are not installed on the available Python path. Thus binding decisions, simulator acceptance, and effect outcomes remain untested and require the integrator's independent gates. No source-present/missing comparison applies because all material inputs for this stage come from the request and no native read is allowed. The single-row occurrence and exact cell contents are not structured decision checks; verification of the returned row and avoiding duplicate retries remain dependent on the instruction and subsequent review.
+All JSON files parse successfully.
+
+## Wave 61
+
+The populated-row check catches an accepted blank append and preserves all supported payload aliases. A worksheet count and separate wrong-owner contrast distinguish a successful append from the requested values. Exact headers and full payload equivalence remain review obligations. The fixed destination rule has the baseline canonical-argument limitation; the native effects also exercise the destination aliases.
+
+The pinned public control gate passed. The synthetic native effects passed. Only public artifacts and synthetic simulator state were used.

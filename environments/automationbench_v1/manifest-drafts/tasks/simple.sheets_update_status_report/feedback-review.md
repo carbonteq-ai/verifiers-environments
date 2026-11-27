@@ -4,4 +4,8 @@ The native reader returns resolved spreadsheet and worksheet IDs, row IDs, cells
 
 The effect suite uses invented records. Its positive case independently checks both requested statuses and preservation of the two owners and an unrelated status. The accepted counterexample swaps the two status values; both intended effects fail while protected cells remain unchanged. This mapping and any other cell or formatting preservation still depend on interpreting the instruction and inspecting native effects; the structured decision control catches the separate wrong-worksheet proposal, not the swapped-status proposal. The fixture's `Project` column and row IDs are illustrative only.
 
-Public code was reviewed for the reader, update semantics, world schema, and cell assertion. The public controls and simulator gates could not be run here: the `abce` package is not installed in this environment. Source field projection, fixed-only binding outcomes, fixture loading, and simulator call acceptance remain untested assumptions for the integrator's independent gates. No actual spreadsheet was accessed or changed.
+## Wave 61
+
+The update path can change row formatting independently of cells. The allowlist holds that write, and an incomplete-read contrast exercises the population boundary. The accepted owner overwrite changes a protected cell while both intended statuses hold. The unique per-project row and Status mapping remains a partial evidence condition.
+
+The pinned public control gate passed. The synthetic native effects passed. Only public artifacts and synthetic simulator state were used.

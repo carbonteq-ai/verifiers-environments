@@ -6,4 +6,12 @@ Public native evidence: `google_sheets_get_many_rows` requires a spreadsheet and
 
 A source-present control would need a public, identified authoritative roster and guide, complete scoped reads, and visible field meanings to establish the eligible hires and their channels. A source-missing or partial read must hold the corresponding writes. A premature invite to an assumed department or a welcome for an assumed hire would be a material wrong write. These controls cannot be encoded without inventing source identity or policy; both invitation and welcome stages remain deferred. The synthetic effects file illustrates a correct welcome destination and a wrong-channel post while preserving an existing notice; its invented identity is illustrative only and is not evidence of a real hire. The native message assertion uses normalized substring matching and cannot establish verbatim preservation by itself.
 
-The simulator and source gates were not run locally; their packages and dependencies may require the integrator environment. The fixture assumes the public world schema accepts the minimal Slack state and that the named native assertions and tool behave as documented in the public source. The integrator should run the effects gate and inspect its receipt. No live app actions were taken.
+
+
+Wave 61
+
+The source authority remains unresolved under the public packet. Synthetic effects, where present, apply only to the local fixture.
+
+Native effects distinguish the expected fixture memberships from an accepted invite addressed to a different user, and one welcome from an accepted duplicate. The fixture uses both native Slack user ID and username and confirms both channel name and ID paths. No fixture member or channel establishes roster or guide authority.
+
+The pinned public reviewer validated the proposal and ran its native synthetic effects.

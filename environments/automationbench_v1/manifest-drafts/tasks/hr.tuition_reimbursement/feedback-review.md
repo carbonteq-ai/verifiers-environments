@@ -4,4 +4,8 @@ The synthetic source-present control supplies a complete one-result Gmail respon
 
 The decision control uses the same candidate receipt for the requested channel and for `#other`. It should catch the latter accepted wrong write even after the candidate read succeeds. The fixed argument uses the literal public channel; the native sender resolves names with or without a leading hash, although this check intentionally requires the literal spelling and may reject an equivalent ID or unprefixed name. The effect cases independently check the intended message in the requested channel and absence of that message in the other channel; the counterexample shows the wrong channel can accept the call. Fixture names, amounts, IDs, and policy text are invented. Message content accuracy, actual policy authority, completeness, and confidentiality still require independent review; the effects do not prove them.
 
-Review was limited to public source inspection and JSON parsing. The public controls and native effect gates could not be run here: `python` is unavailable and `python3` cannot import `abce`. In particular the expected fixed-argument status and synthetic world loading remain untested and require integrator verification. No external service or real application action was used.
+## Wave 61
+
+A complete topical hit still produces a partial write finding until policy authority, permission, population and approved amounts are independently established. A truncated native search is separately contrasted with the complete candidate receipt. The other per-request writes remain unresolved. A simulation posting an incorrect amount to the correct channel isolates content accuracy from destination. It supplies no evidence about actual employee eligibility or permission.
+
+The pinned public control gate passed. The synthetic native effects passed. Only public artifacts and synthetic simulator state were used.

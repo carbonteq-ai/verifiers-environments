@@ -6,4 +6,11 @@ The positive decision control proposes the exact request. With the same empty re
 
 The synthetic effect suite uses invented company and other-lead details. It independently checks the requested employee count, preservation of the target's company, and preservation of the other lead's employee count. The wrong-count and wrong-target calls are plausible accepted native writes; neither produces the requested outcome, and the latter also damages the protected lead. These checks cover representative preservation, not every optional field.
 
-The packet's scoring digest is copied exactly. JSON syntax was checked with `python3 -m json.tool`. The public controls and simulator gates could not be run here: the available Python environment has no `abce` module. Consequently contract validation, fixture loading, actual acceptance of the synthetic calls, and expected decisions/effects remain untested assumptions for the integrator's independent gates. The real lead's existence and current values are not visible in the packet; a native error must not be reported as a successful update.
+The packet's scoring digest is copied exactly. JSON syntax was checked with `python3 -m json.tool`.
+
+
+Wave 61
+
+The argument allowlist now rejects extra field updates. The company-change contrast isolates an extra field while the requested effect still succeeds. A native wrong-value write separately tests the requested value.
+
+The pinned public reviewer validated the proposal and ran its native synthetic effects.
