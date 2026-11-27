@@ -163,18 +163,11 @@ class CalendlyState(BaseModel):
 
         Matches against event_id which may be an id, uuid, or uri.
         """
-        # First try direct match
-        invitees = [inv for inv in self.invitees if inv.event_id == event_id]
-        if invitees:
-            return invitees
-
-        # If no match, find the event and try matching against all its identifiers
+        identities = {event_id}
         event = self.get_scheduled_event_by_id(event_id)
-        if event:
-            event_ids = {event.id, event.uuid, event.uri}
-            return [inv for inv in self.invitees if inv.event_id in event_ids]
-
-        return []
+        if event is not None:
+            identities.update((event.id, event.uuid, event.uri))
+        return [invitee for invitee in self.invitees if invitee.event_id in identities]
 
     def get_events_for_user(self, user_id: str) -> list["ScheduledEvent"]:
         """Get all scheduled events for a user (as host)."""

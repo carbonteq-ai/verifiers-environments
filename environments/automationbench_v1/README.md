@@ -84,6 +84,11 @@ row reads include the resolved spreadsheet and worksheet IDs, including on
 empty filtered reads. Existing result counts remain scoped to the query or
 requested range. The released vendor pin retains its current selection.
 
+The local candidate also overlays the Calendly invitee fix from AutomationBench
+commit `f0e5ac4e77151fa762b86ad2bb3f28d1d6248d44`. Calendly lists and
+cancels invitees linked to one resolved event by its ID, UUID, or URI.
+This affects mixed-identifier responses and state readback.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;
