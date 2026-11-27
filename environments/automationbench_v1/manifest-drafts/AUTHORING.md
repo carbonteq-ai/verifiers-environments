@@ -1,5 +1,15 @@
 # Manifest authoring guide
 
+For a Sheets append that must add an actual record, set
+`require_populated_sheet_row: true` on the append writer. It checks the
+effective payload in the native tool's alias order. Omitted, malformed,
+empty and all-blank payloads need correction before inspection. Zero and
+false are populated values. A row check establishes payload presence.
+Use separate controls for the destination, correct columns and stored
+values. If column names collide after native normalization, the last
+value is checked. Public controls assert `expected_populated_sheet_row` and pair
+a valid row with an empty proposal after the same reads.
+
 Feedback source projections may declare `default_arguments` to require the
 native default for arguments that could bypass or change the scope of a
 read. Omitted and explicitly supplied native defaults are equivalent.

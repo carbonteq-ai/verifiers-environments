@@ -7,12 +7,46 @@ from automationbench_v1.feedback_contracts import (
     ExactMiss,
     FeedbackContract,
     Source,
+    has_populated_sheet_row,
     normalize_sheet_payload_field,
     parse_sheet_payload,
     validate_feedback_tools,
     validate_proposal_binding,
     validate_scoring_binding,
 )
+
+
+@pytest.mark.parametrize(
+    ("alias", "payload", "populated"),
+    [
+        ("add", {}, False),
+        ("add", {"cells": "{}"}, False),
+        ("add", {"cells": "[]"}, False),
+        ("add", {"cells": {"Value": "  "}}, False),
+        ("add", {"cells": {"Value": "x", "value": ""}}, False),
+        ("add", {"cells": "{invalid"}, False),
+        ("add", {"cells": {"Value": 0}}, True),
+        ("append", {"cells": [], "row_data": "[false]"}, True),
+        ("add", {"row": {"Value": 0}, "values": "{}"}, False),
+        ("append", {"row": {"Value": 0}, "values": "{}"}, True),
+    ],
+)
+def test_populated_sheet_row_follows_native_alias_order(alias, payload, populated):
+    from automationbench.tools.zapier.google_sheets.row import google_sheets_add_row, google_sheets_append_row
+
+    from automationbench_v1.world_codec import load_world
+
+    tool = google_sheets_add_row if alias == "add" else google_sheets_append_row
+    world = load_world({
+        "google_sheets": {
+            "spreadsheets": [{"id": "workbook", "title": "Example"}],
+            "worksheets": [{"id": "sheet", "spreadsheet_id": "workbook", "title": "Data", "headers": ["Value"]}],
+        },
+    })
+    native = json.loads(tool(world, spreadsheet="workbook", worksheet="sheet", **payload))
+    value = native.get("row", {}).get("cells", {}).get("Value")
+    assert (bool(value.strip()) if isinstance(value, str) else value is not None) is populated
+    assert has_populated_sheet_row(tool.__name__, payload) is populated
 
 
 def entry(n, split="unclassified"):

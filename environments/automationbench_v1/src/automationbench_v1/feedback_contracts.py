@@ -74,6 +74,32 @@ def parse_sheet_payload(value: object, headers: list[str]) -> dict:
     return parse_cells(value, headers)
 
 
+SHEET_APPEND_PAYLOAD_ARGUMENTS = {
+    "google_sheets_add_row": ("cells", "values", "row", "row_data", "fields"),
+    "google_sheets_append_row": ("cells", "row", "row_data", "values", "fields"),
+}
+
+
+def has_populated_sheet_row(tool: str, arguments: dict) -> bool:
+    """Check the effective native payload without inferring worksheet columns."""
+    payload = next((
+        arguments[name] for name in SHEET_APPEND_PAYLOAD_ARGUMENTS[tool] if arguments.get(name)
+    ), None)
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except (ValueError, RecursionError):
+            return False
+    if isinstance(payload, dict):
+        payload = list({normalize_sheet_payload_field(key): value for key, value in payload.items()}.values())
+    if not isinstance(payload, (list, tuple)):
+        return False
+    return any(
+        value.strip() if isinstance(value, str) else value is not None
+        for value in payload
+    )
+
+
 def normalize_sheet_payload_field(field: str) -> str:
     """Compare a declared column name with the same equivalence as the writer."""
     from automationbench.tools.zapier.google_sheets._common import _header_key
@@ -915,6 +941,7 @@ class Write(StrictModel):
     fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
     allowed_arguments: Annotated[tuple[Name, ...], Field(min_length=1, max_length=32)] = ()
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
+    require_populated_sheet_row: StrictBool = False
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
     completion: WriteCompletion | None = None
@@ -950,6 +977,8 @@ class Write(StrictModel):
             data.pop("allowed_arguments", None)
         if not self.empty_json_list_arguments:
             data.pop("empty_json_list_arguments", None)
+        if not self.require_populated_sheet_row:
+            data.pop("require_populated_sheet_row", None)
         if self.single_write is None:
             data.pop("single_write", None)
         if self.calculation is None:
@@ -984,6 +1013,14 @@ class Write(StrictModel):
             raise ValueError("a write argument can require only one handoff")
         if self.single_write and len(self.tools) != 1:
             raise ValueError("a single-write rule requires one writer with one receipt shape")
+        if self.require_populated_sheet_row and any(
+            tool not in SHEET_APPEND_PAYLOAD_ARGUMENTS
+            or (self.allowed_arguments and not set(self.allowed_arguments).intersection(
+                SHEET_APPEND_PAYLOAD_ARGUMENTS[tool]
+            ))
+            for tool in self.tools
+        ):
+            raise ValueError("a populated sheet row requires a Sheets append with a permitted payload argument")
         if self.payload_patch:
             if self.tools != ("google_sheets_update_row",):
                 raise ValueError("the Sheets payload patch needs one google_sheets_update_row writer")
@@ -1326,6 +1363,7 @@ class FeedbackContract(StrictModel):
                     or producer.calculation
                     or producer.observed_identities
                     or producer.payload_patch
+                    or producer.require_populated_sheet_row
                     or (producer.preserve_collection and not eligibility.category)
                 ):
                     raise ValueError("a qualified receipt producer must use reconstructible eligibility")
