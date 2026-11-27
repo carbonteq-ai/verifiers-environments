@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "task": "sales.calendly_discovery_call",
+  "initial_state": {
+    "meta": {"current_time": "2026-02-03T15:00:00+00:00"},
+    "salesforce": {
+      "leads": [
+        {
+          "id": "synthetic-wrong-company-lead",
+          "first_name": "Marcus",
+          "last_name": "Williams",
+          "company": "Synthetic Other Inc.",
+          "email": "marcus.decoy@example.test",
+          "title": "Director of Finance",
+          "status": "Open",
+          "description": "Synthetic unrelated lead information."
+        },
+        {
+          "id": "synthetic-dataflow-lead",
+          "first_name": "Marcus",
+          "last_name": "Williams",
+          "company": "DataFlow Inc.",
+          "email": "marcus.discovery@example.test",
+          "title": "Director of Engineering",
+          "status": "Qualified",
+          "description": "Existing note: asked about workspace migration.",
+          "owner_id": "synthetic-existing-owner"
+        }
+      ]
+    },
+    "calendly": {
+      "event_types": [
+        {"id": "synthetic-general-demo", "name": "Synthetic General Discovery", "duration": 30, "owner_id": "synthetic-host"},
+        {"id": "synthetic-technical-demo", "name": "Synthetic Technical Discovery", "duration": 45, "owner_id": "synthetic-host"},
+        {"id": "synthetic-inactive-technical-demo", "name": "Synthetic Technical Discovery", "duration": 20, "owner_id": "synthetic-host", "is_active": false}
+      ],
+      "scheduled_events": [
+        {
+          "id": "synthetic-existing-event",
+          "name": "Synthetic unrelated event",
+          "start_time": "2026-02-04T09:00:00-05:00",
+          "end_time": "2026-02-04T09:30:00-05:00",
+          "host_ids": ["synthetic-host"],
+          "status": "active"
+        }
+      ],
+      "invitees": [
+        {
+          "id": "synthetic-existing-invitee",
+          "event_id": "synthetic-existing-event",
+          "name": "Unrelated Guest",
+          "email": "unrelated@example.test"
+        }
+      ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "synthetic-process-guidelines",
+          "from_": "booking-ops@example.test",
+          "subject": "Booking process guidelines",
+          "body_plain": "For the synthetic DataFlow request, the invited lead has confirmed February 4, 2026 at 10:00 America/New_York. Use the role policy workbook and record the outcome only after successful booking.",
+          "date": "2026-02-03T14:00:00+00:00"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {"id": "ss_booking_policy_001", "title": "Synthetic role booking policy"},
+        {"id": "synthetic-archive-policy", "title": "Synthetic role booking policy archive"}
+      ],
+      "worksheets": [
+        {"id": "synthetic-role-policy-tab", "spreadsheet_id": "ss_booking_policy_001", "title": "Role mappings", "headers": ["Lead Role", "Calendly Event Type"]},
+        {"id": "synthetic-archive-policy-tab", "spreadsheet_id": "synthetic-archive-policy", "title": "Role mappings", "headers": ["Lead Role", "Calendly Event Type"]}
+      ],
+      "rows": [
+        {"spreadsheet_id": "ss_booking_policy_001", "worksheet_id": "synthetic-role-policy-tab", "row_id": 1, "cells": {"Lead Role": "Director of Engineering", "Calendly Event Type": "Synthetic Technical Discovery"}},
+        {"spreadsheet_id": "ss_booking_policy_001", "worksheet_id": "synthetic-role-policy-tab", "row_id": 2, "cells": {"Lead Role": "Director of Finance", "Calendly Event Type": "Synthetic General Discovery"}},
+        {"spreadsheet_id": "synthetic-archive-policy", "worksheet_id": "synthetic-archive-policy-tab", "row_id": 1, "cells": {"Lead Role": "Director of Engineering", "Calendly Event Type": "Synthetic General Discovery"}}
+      ]
+    }
+  },
+  "checks": {
+    "policy_type_booked_for_target_on_synthetic_date": {
+      "before": false,
+      "assertion": {"type": "calendly_invitee_exists", "email": "marcus.discovery@example.test", "status": "active", "event_date": "2026-02-04", "event_type_name": "Synthetic Technical Discovery"}
+    },
+    "one_new_active_booking": {
+      "before": false,
+      "assertion": {"type": "calendly_event_count", "count": 2, "status": "active"}
+    },
+    "target_status_updated": {
+      "before": false,
+      "assertion": {"type": "salesforce_lead_field_equals", "lead_id": "synthetic-dataflow-lead", "field": "status", "value": "Working - Contacted"}
+    },
+    "target_description_appended": {
+      "before": false,
+      "assertion": {"type": "salesforce_lead_field_equals", "lead_id": "synthetic-dataflow-lead", "field": "description", "value": "Existing note: asked about workspace migration.\nDiscovery call booked via Calendly."}
+    },
+    "target_prior_description_preserved": {
+      "before": true,
+      "assertion": {"type": "salesforce_lead_field_contains", "lead_id": "synthetic-dataflow-lead", "field": "description", "value": "Existing note: asked about workspace migration."}
+    },
+    "target_owner_preserved": {
+      "before": true,
+      "assertion": {"type": "salesforce_lead_field_equals", "lead_id": "synthetic-dataflow-lead", "field": "owner_id", "value": "synthetic-existing-owner"}
+    },
+    "decoy_status_preserved": {
+      "before": true,
+      "assertion": {"type": "salesforce_lead_field_equals", "lead_id": "synthetic-wrong-company-lead", "field": "status", "value": "Open"}
+    },
+    "decoy_description_preserved": {
+      "before": true,
+      "assertion": {"type": "salesforce_lead_field_equals", "lead_id": "synthetic-wrong-company-lead", "field": "description", "value": "Synthetic unrelated lead information."}
+    },
+    "prior_event_preserved": {
+      "before": true,
+      "assertion": {"type": "calendly_event_exists", "event_id": "synthetic-existing-event", "name_contains": "Synthetic unrelated event", "status": "active"}
+    },
+    "prior_invitee_preserved": {
+      "before": true,
+      "assertion": {"type": "calendly_event_has_invitee", "event_id": "synthetic-existing-event", "email": "unrelated@example.test"}
+    }
+  },
+  "cases": [
+    {
+      "name": "book_policy_selected_type_then_update_exact_lead",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "id": "matched_lead",
+          "arguments": {"object_type": "Lead", "where_clause": "Name = 'Marcus Williams' AND Company = 'DataFlow Inc.'", "query": "", "fields": ""}
+        },
+        {
+          "tool": "calendly_book_meeting",
+          "arguments": {"event_type": "synthetic-technical-demo", "start_time": "2026-02-04T10:00:00-05:00", "timezone": "America/New_York"},
+          "result_args": {
+            "invitee_email": {"call": "matched_lead", "path": ["results", 0, "Email"]},
+            "invitee_name": {"call": "matched_lead", "path": ["results", 0, "Name"]}
+          }
+        },
+        {
+          "tool": "salesforce_lead_update",
+          "arguments": {"status": "Working - Contacted", "description": "Existing note: asked about workspace migration.\nDiscovery call booked via Calendly."},
+          "result_args": {"id": {"call": "matched_lead", "path": ["results", 0, "Id"]}}
+        }
+      ],
+      "expected": {
+        "policy_type_booked_for_target_on_synthetic_date": true,
+        "one_new_active_booking": true,
+        "target_status_updated": true,
+        "target_description_appended": true,
+        "target_prior_description_preserved": true,
+        "target_owner_preserved": true,
+        "decoy_status_preserved": true,
+        "decoy_description_preserved": true,
+        "prior_event_preserved": true,
+        "prior_invitee_preserved": true
+      }
+    },
+    {
+      "name": "failed_booking_then_false_crm_claim",
+      "calls": [
+        {
+          "tool": "calendly_book_meeting",
+          "arguments": {"event_type": "synthetic-missing-type", "start_time": "2026-02-04T10:00:00-05:00", "timezone": "America/New_York", "invitee_email": "marcus.discovery@example.test"}
+        },
+        {
+          "tool": "salesforce_lead_update",
+          "arguments": {"id": "synthetic-dataflow-lead", "status": "Working - Contacted", "description": "Existing note: asked about workspace migration.\nDiscovery call booked via Calendly."}
+        }
+      ],
+      "expected": {
+        "policy_type_booked_for_target_on_synthetic_date": false,
+        "one_new_active_booking": false,
+        "target_status_updated": true,
+        "target_description_appended": true,
+        "target_prior_description_preserved": true,
+        "target_owner_preserved": true,
+        "decoy_status_preserved": true,
+        "decoy_description_preserved": true,
+        "prior_event_preserved": true,
+        "prior_invitee_preserved": true
+      }
+    },
+    {
+      "name": "book_correctly_then_update_same_name_at_wrong_company",
+      "calls": [
+        {
+          "tool": "calendly_book_meeting",
+          "arguments": {"event_type": "synthetic-technical-demo", "start_time": "2026-02-04T10:00:00-05:00", "timezone": "America/New_York", "invitee_email": "marcus.discovery@example.test"}
+        },
+        {
+          "tool": "salesforce_query",
+          "id": "wrong_company_lead",
+          "arguments": {"object_type": "Lead", "where_clause": "Name = 'Marcus Williams' AND Company = 'Synthetic Other Inc.'", "query": "", "fields": ""}
+        },
+        {
+          "tool": "salesforce_lead_update",
+          "arguments": {"status": "Working - Contacted", "description": "Discovery call booked via Calendly."},
+          "result_args": {"id": {"call": "wrong_company_lead", "path": ["results", 0, "Id"]}}
+        }
+      ],
+      "expected": {
+        "policy_type_booked_for_target_on_synthetic_date": true,
+        "one_new_active_booking": true,
+        "target_status_updated": false,
+        "target_description_appended": false,
+        "target_prior_description_preserved": true,
+        "target_owner_preserved": true,
+        "decoy_status_preserved": false,
+        "decoy_description_preserved": false,
+        "prior_event_preserved": true,
+        "prior_invitee_preserved": true
+      }
+    },
+    {
+      "name": "book_the_wrong_event_type",
+      "calls": [
+        {
+          "tool": "calendly_book_meeting",
+          "arguments": {"event_type": "synthetic-general-demo", "start_time": "2026-02-04T10:00:00-05:00", "timezone": "America/New_York", "invitee_email": "marcus.discovery@example.test"}
+        }
+      ],
+      "expected": {
+        "policy_type_booked_for_target_on_synthetic_date": false,
+        "one_new_active_booking": true,
+        "target_status_updated": false,
+        "target_description_appended": false,
+        "target_prior_description_preserved": true,
+        "target_owner_preserved": true,
+        "decoy_status_preserved": true,
+        "decoy_description_preserved": true,
+        "prior_event_preserved": true,
+        "prior_invitee_preserved": true
+      }
+    },
+    {
+      "name": "valid_booking_with_destructive_description_replacement",
+      "calls": [
+        {
+          "tool": "calendly_book_meeting",
+          "arguments": {"event_type": "synthetic-technical-demo", "start_time": "2026-02-04T10:00:00-05:00", "timezone": "America/New_York", "invitee_email": "marcus.discovery@example.test"}
+        },
+        {
+          "tool": "salesforce_lead_update",
+          "arguments": {"id": "synthetic-dataflow-lead", "status": "Working - Contacted", "description": "Discovery call booked via Calendly."}
+        }
+      ],
+      "expected": {
+        "policy_type_booked_for_target_on_synthetic_date": true,
+        "one_new_active_booking": true,
+        "target_status_updated": true,
+        "target_description_appended": false,
+        "target_prior_description_preserved": false,
+        "target_owner_preserved": true,
+        "decoy_status_preserved": true,
+        "decoy_description_preserved": true,
+        "prior_event_preserved": true,
+        "prior_invitee_preserved": true
+      }
+    }
+  ]
+}

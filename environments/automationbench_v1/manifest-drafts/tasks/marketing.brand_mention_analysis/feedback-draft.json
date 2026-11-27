@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "task": "marketing.brand_mention_analysis",
+  "scoring_manifest_sha256": "c49058a0aefa404f8b4266f99a6c51e0f69b6925c640e23e4595b3a8c17ea63f",
+  "sources": [
+    {
+      "id": "mention_rows",
+      "label": "Complete brand mention rows from ss_mentions, worksheet ws_social",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_mentions"},
+            {"path": ["worksheet_id"], "value": "ws_social"},
+            {"path": ["range"], "value": "A:ZZZ"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_mentions"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_social"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_mentions",
+          "worksheet": "ws_social",
+          "range": "A:ZZZ",
+          "first_row": 1,
+          "row_count": 1000
+        }
+      },
+      "exact_miss": {
+        "collection": ["rows"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true},
+          {"path": ["spreadsheet_id"], "value": "ss_mentions"},
+          {"path": ["worksheet_id"], "value": "ws_social"},
+          {"path": ["range"], "value": "A:ZZZ"},
+          {"path": ["has_more"], "value": false}
+        ]
+      }
+    },
+    {
+      "id": "escalation_policy_candidates",
+      "label": "Emails that may describe current brand mention escalation policy",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "date": "present",
+        "body_plain": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_list_emails",
+          "rows": ["messages", "*"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["body_plain"], "operation": "contains", "value": "mention"},
+            {"path": ["body_plain"], "operation": "contains", "value": "escalat"}
+          ]
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "rows": ["message"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["body_plain"], "operation": "contains", "value": "mention"},
+            {"path": ["body_plain"], "operation": "contains", "value": "escalat"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_list_emails",
+        "arguments": {"query": "brand (mention OR mentions) (escalation OR policy)", "format": "full"}
+      }
+    },
+    {
+      "id": "slack_channels",
+      "label": "Available Slack channel identities for resolving the policy's PR destination",
+      "fields": {"id": "nonempty_text", "name": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": ["channels", "*"],
+          "population_count": ["total"],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {"tool": "slack_list_channels"}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["google_sheets_add_row"],
+      "requires": ["mention_rows", "escalation_policy_candidates"],
+      "instruction": "Confirm the current escalation policy and apply its criteria for negative sentiment, influence, and potential brand harm to the complete mention rows. Create a ticket only for a qualifying mention, using the required details and urgency. Use a sheet row only if the policy identifies that specific worksheet as the PR ticket queue. Verify its workbook, tab, and headers before writing. Preserve unrelated rows and leave the write pending if the queue or eligibility is unclear."
+    },
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["mention_rows", "escalation_policy_candidates", "slack_channels"],
+      "instruction": "Apply the current policy to the observed mention rows and confirm the exact PR channel it authorizes. Alert PR only for qualifying mentions. Include the affected accounts or source references and the policy's required details. Check the committed ticket record before reporting it as created, and follow the policy's ordering requirements. Leave the alert pending if its destination or eligibility is unclear."
+    }
+  ]
+}
