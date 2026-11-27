@@ -762,6 +762,28 @@ class SingleWrite(StrictModel):
     result_path: ResultPath
     result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
     rejected_errors: Annotated[tuple[Text, ...], Field(max_length=8)] = ()
+    result_scope: Annotated[tuple[FixedReceiptMatch, ...], Field(max_length=8)] = ()
+
+    @model_serializer(mode="wrap")
+    def omit_empty_scope(self, handler):
+        data = handler(self)
+        if not self.result_scope:
+            data.pop("result_scope", None)
+        return data
+
+    @model_validator(mode="after")
+    def concrete_scope(self):
+        paths = {match.path for match in self.result_scope}
+        if (
+            len(paths) != len(self.result_scope)
+            or any("*" in path for path in paths)
+            or any(isinstance(match.value, str) and not match.value.strip() for match in self.result_scope)
+            or self.result_path in paths
+        ):
+            raise ValueError("single-write scope requires distinct concrete target or effect fields")
+        if any(match.path in paths for match in self.result_matches):
+            raise ValueError("single-write scope and acknowledgement require separate fields")
+        return self
 
 
 class WriteCompletion(StrictModel):
@@ -1325,6 +1347,14 @@ class Write(StrictModel):
             )
             if self.completion.result_arguments.keys() - known_arguments:
                 raise ValueError("completion result arguments must be fixed or bound")
+            scope = {match.path: match.value for match in self.single_write.result_scope}
+            if any(
+                argument in self.fixed_arguments and path in scope
+                and (type(self.fixed_arguments[argument]) is not type(scope[path])
+                     or self.fixed_arguments[argument] != scope[path])
+                for argument, path in self.completion.result_arguments.items()
+            ):
+                raise ValueError("single-write scope contradicts fixed completion evidence")
             if self.calculation and self.calculation.argument in known_arguments:
                 raise ValueError("a calculated argument cannot also have a completion binding")
         if self.fixed_arguments.keys() & dynamic_arguments:

@@ -509,6 +509,18 @@ one replacement only when the checked corrections converge on the same
 arguments and the required sources are observed. Preserved arguments
 outside the declared checks still require review before submission.
 
+If the same writer can perform other operations in the trace, declare
+`result_scope` as concrete equalities over canonical target and operation
+fields returned by the writer. Keep acknowledgement predicates in
+`result_matches`. An identified, complete and successful receipt that
+explicitly establishes a different operation does not count as a repeat.
+Unknown scope, failure and incomplete evidence retain verification
+guidance. Choose fields that distinguish the operation even when the
+writer accepts aliases. If only a destination is returned and different
+operations can share it, the destination alone cannot establish scope.
+Compare a genuine earlier repeat, an earlier accepted off-target write,
+and an unlinked attempt. Use the same proposed correction in all arms.
+
 In source controls, specify `expected_occurrence` for that writer.
 Use `additional_write_arguments` for other calls to the same tool in one
 assistant turn. Assert `expected_replacement_arguments` only when a
