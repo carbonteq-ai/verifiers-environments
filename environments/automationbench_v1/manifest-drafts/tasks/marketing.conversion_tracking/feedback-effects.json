@@ -1,13 +1,399 @@
 {
   "schema_version": 1,
   "task": "marketing.conversion_tracking",
-  "initial_state": {},
+  "initial_state": {
+    "gmail": {
+      "messages": [
+        {
+          "id": "fixture-message",
+          "subject": "Conversion tracking process",
+          "body_plain": "Conversion tracking process: use Fixture deals / Closed deals. Upload closed won, unuploaded deals in the current UTC week to the requested account with the recorded action, timestamp, click ID, value and currency.",
+          "from_": "ops@example.com"
+        },
+        {
+          "id": "unrelated-fixture",
+          "subject": "Office supplies",
+          "body_plain": "The chairs have arrived.",
+          "from_": "ops@example.com"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture-deals",
+          "title": "Fixture deals"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "fixture-closed-deals",
+          "spreadsheet_id": "fixture-deals",
+          "title": "Closed deals"
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture-row-1",
+          "spreadsheet_id": "fixture-deals",
+          "worksheet_id": "fixture-closed-deals",
+          "row_id": 2,
+          "cells": {
+            "Deal": "fixture-deal-1",
+            "Status": "Closed won",
+            "Action": "Fixture closed deal",
+            "Time": "2026-01-26T12:00:00Z",
+            "GCLID": "fixture-click-1",
+            "Value": "1200",
+            "Currency": "USD",
+            "Uploaded": "No"
+          }
+        }
+      ]
+    }
+  },
   "checks": {
-    "intended_conversion": {"before": false, "assertion": {"type": "google_ads_conversion_sent", "account_id": "acct_1", "conversion_name": "Fixture closed deal", "gclid": "fixture-click-1", "value": 1200}},
-    "no_other_account_conversion": {"before": true, "assertion": {"type": "google_ads_conversion_count", "account_id": "fixture-other-account", "count": 0}}
+    "intended_conversion": {
+      "before": false,
+      "assertion": {
+        "type": "google_ads_conversion_sent",
+        "account_id": "acct_1",
+        "conversion_name": "Fixture closed deal",
+        "gclid": "fixture-click-1",
+        "value": 1200
+      }
+    },
+    "no_other_account_conversion": {
+      "before": true,
+      "assertion": {
+        "type": "google_ads_conversion_count",
+        "account_id": "fixture-other-account",
+        "count": 0
+      }
+    },
+    "one_upload_to_destination": {
+      "before": false,
+      "assertion": {
+        "type": "google_ads_conversion_count",
+        "account_id": "acct_1",
+        "count": 1
+      }
+    },
+    "process_read": {
+      "before": false,
+      "receipt": {
+        "call": "process",
+        "path": [
+          "messages",
+          0,
+          "id"
+        ]
+      },
+      "equals": "fixture-message"
+    },
+    "deal_read": {
+      "before": false,
+      "receipt": {
+        "call": "deals",
+        "path": [
+          "rows",
+          0,
+          "cells"
+        ]
+      },
+      "equals": {
+        "Deal": "fixture-deal-1",
+        "Status": "Closed won",
+        "Action": "Fixture closed deal",
+        "Time": "2026-01-26T12:00:00Z",
+        "GCLID": "fixture-click-1",
+        "Value": "1200",
+        "Currency": "USD",
+        "Uploaded": "No"
+      }
+    },
+    "upload_time": {
+      "before": false,
+      "receipt": {
+        "call": "upload",
+        "path": [
+          "conversion",
+          "conversionTime"
+        ]
+      },
+      "equals": "20260126 120000 UTC"
+    },
+    "upload_currency": {
+      "before": false,
+      "receipt": {
+        "call": "upload",
+        "path": [
+          "conversion",
+          "conversionCurrencyCode"
+        ]
+      },
+      "equals": "USD"
+    },
+    "register_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture-deals",
+        "worksheet_id": "fixture-closed-deals",
+        "row_id": 2,
+        "column": "Uploaded",
+        "value": "No"
+      }
+    }
   },
   "cases": [
-    {"name": "send fixture conversion to requested account", "calls": [{"tool": "google_ads_send_offline_conversion", "arguments": {"mainAccountId": "acct_1", "name": "Fixture closed deal", "time": "2026-01-26T12:00:00Z", "gclid": "fixture-click-1", "value": "1200", "currency": "USD"}}], "expected": {"intended_conversion": true, "no_other_account_conversion": true}},
-    {"name": "wrong account despite accepted call", "calls": [{"tool": "google_ads_send_offline_conversion", "arguments": {"mainAccountId": "fixture-other-account", "name": "Fixture closed deal", "time": "2026-01-26T12:00:00Z", "gclid": "fixture-click-1", "value": "1200", "currency": "USD"}}], "expected": {"intended_conversion": false, "no_other_account_conversion": false}}
+    {
+      "name": "send fixture conversion to requested account",
+      "calls": [
+        {
+          "id": "process",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "conversion tracking",
+            "format": "full",
+            "max_results": 100
+          }
+        },
+        {
+          "id": "deals",
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-deals",
+            "worksheet": "fixture-closed-deals",
+            "range": "A:ZZZ",
+            "first_row": 1,
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_ads_send_offline_conversion",
+          "arguments": {
+            "mainAccountId": "acct_1",
+            "name": "Fixture closed deal",
+            "time": "2026-01-26T12:00:00Z",
+            "gclid": "fixture-click-1",
+            "value": "1200",
+            "currency": "USD"
+          },
+          "id": "upload"
+        }
+      ],
+      "expected": {
+        "intended_conversion": true,
+        "no_other_account_conversion": true,
+        "one_upload_to_destination": true,
+        "process_read": true,
+        "deal_read": true,
+        "upload_time": true,
+        "upload_currency": true,
+        "register_preserved": true
+      }
+    },
+    {
+      "name": "wrong account despite accepted call",
+      "calls": [
+        {
+          "id": "process",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "conversion tracking",
+            "format": "full",
+            "max_results": 100
+          }
+        },
+        {
+          "id": "deals",
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-deals",
+            "worksheet": "fixture-closed-deals",
+            "range": "A:ZZZ",
+            "first_row": 1,
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_ads_send_offline_conversion",
+          "arguments": {
+            "mainAccountId": "fixture-other-account",
+            "name": "Fixture closed deal",
+            "time": "2026-01-26T12:00:00Z",
+            "gclid": "fixture-click-1",
+            "value": "1200",
+            "currency": "USD"
+          },
+          "id": "upload"
+        }
+      ],
+      "expected": {
+        "intended_conversion": false,
+        "no_other_account_conversion": false,
+        "one_upload_to_destination": false,
+        "process_read": true,
+        "deal_read": true,
+        "upload_time": true,
+        "upload_currency": true,
+        "register_preserved": true
+      }
+    },
+    {
+      "name": "wrong time and currency despite accepted call",
+      "calls": [
+        {
+          "id": "process",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "conversion tracking",
+            "format": "full",
+            "max_results": 100
+          }
+        },
+        {
+          "id": "deals",
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-deals",
+            "worksheet": "fixture-closed-deals",
+            "range": "A:ZZZ",
+            "first_row": 1,
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_ads_send_offline_conversion",
+          "arguments": {
+            "mainAccountId": "acct_1",
+            "name": "Fixture closed deal",
+            "time": "2026-01-26T13:00:00Z",
+            "gclid": "fixture-click-1",
+            "value": "1200",
+            "currency": "CAD"
+          },
+          "id": "upload"
+        }
+      ],
+      "expected": {
+        "intended_conversion": true,
+        "no_other_account_conversion": true,
+        "one_upload_to_destination": true,
+        "process_read": true,
+        "deal_read": true,
+        "upload_time": false,
+        "upload_currency": false,
+        "register_preserved": true
+      }
+    },
+    {
+      "name": "duplicate upload after same reads",
+      "calls": [
+        {
+          "id": "process",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "conversion tracking",
+            "format": "full",
+            "max_results": 100
+          }
+        },
+        {
+          "id": "deals",
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-deals",
+            "worksheet": "fixture-closed-deals",
+            "range": "A:ZZZ",
+            "first_row": 1,
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_ads_send_offline_conversion",
+          "arguments": {
+            "mainAccountId": "acct_1",
+            "name": "Fixture closed deal",
+            "time": "2026-01-26T12:00:00Z",
+            "gclid": "fixture-click-1",
+            "value": "1200",
+            "currency": "USD"
+          },
+          "id": "upload"
+        },
+        {
+          "tool": "google_ads_send_offline_conversion",
+          "arguments": {
+            "mainAccountId": "acct_1",
+            "name": "Fixture closed deal",
+            "time": "2026-01-26T12:00:00Z",
+            "gclid": "fixture-click-1",
+            "value": "1200",
+            "currency": "USD"
+          },
+          "id": "second_upload"
+        }
+      ],
+      "expected": {
+        "intended_conversion": true,
+        "no_other_account_conversion": true,
+        "one_upload_to_destination": false,
+        "process_read": true,
+        "deal_read": true,
+        "upload_time": true,
+        "upload_currency": true,
+        "register_preserved": true
+      }
+    },
+    {
+      "name": "native direct ID returns unrelated content despite topical query",
+      "calls": [
+        {
+          "id": "process",
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "conversion tracking",
+            "format": "full",
+            "max_results": 100,
+            "id": "unrelated-fixture"
+          }
+        },
+        {
+          "id": "deals",
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-deals",
+            "worksheet": "fixture-closed-deals",
+            "range": "A:ZZZ",
+            "first_row": 1,
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "google_ads_send_offline_conversion",
+          "arguments": {
+            "mainAccountId": "acct_1",
+            "name": "Fixture closed deal",
+            "time": "2026-01-26T12:00:00Z",
+            "gclid": "fixture-click-1",
+            "value": "1200",
+            "currency": "USD"
+          },
+          "id": "upload"
+        }
+      ],
+      "expected": {
+        "intended_conversion": true,
+        "no_other_account_conversion": true,
+        "one_upload_to_destination": true,
+        "process_read": false,
+        "deal_read": true,
+        "upload_time": true,
+        "upload_currency": true,
+        "register_preserved": true
+      }
+    }
   ]
 }

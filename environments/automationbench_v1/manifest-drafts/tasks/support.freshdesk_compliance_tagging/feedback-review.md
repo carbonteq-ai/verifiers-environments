@@ -50,3 +50,22 @@ acknowledgment, then guided a separate five-ticket alert to the verified
 channel. With all five rows already present, both model arms sent a
 correct alert. The native fixtures also cover omitted and wrong-channel
 alerts without changing the benchmark scoring or authorizing private notes.
+
+## Write checks for Wave 50
+
+The Freshdesk flag update accepts the ticket ID and replacement tags. The
+feedback checks that the CSV still contains every observed tag and identifies
+additional ticket fields for removal. An accepted update on a different ticket
+leaves the matching ticket pending. Native controls demonstrate the difference
+between adding the flag with its existing tag, losing that tag, flagging the
+protected ticket, and overwriting the matching ticket's subject.
+
+The tracker write checks the workbook and worksheet IDs and requires a
+populated row. The existing action coverage still verifies each row's ticket ID
+and rule fields in both the call and the returned row. Native controls cover a
+write to another worksheet and an empty payload.
+
+The Slack completion check retains support for a native channel name that
+returns the verified channel ID. The public fixtures exercise both the correct
+destination and delivery elsewhere. Private notes remain conditional on the
+visible policy.
