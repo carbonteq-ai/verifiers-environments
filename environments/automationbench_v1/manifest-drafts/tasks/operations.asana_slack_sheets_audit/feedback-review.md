@@ -55,3 +55,7 @@ The request explicitly fixes the create call's workspace, project, and name. The
 The JSON files were syntax-checked locally. The public controls and native effect runner could not be run here: the `abce` package is not installed in this environment. The wrong-project acceptance and effect expectations therefore remain untested assumptions for the integrator's simulator gate.
 
 The effect contrast was revised to express the wrong-project check as an absence assertion. Its initial expectation is true, and the wrong-project case expects it to fail. The simulator gate remains untested locally.
+
+## Wave 62 public checks
+
+The new section writer checks the request’s explicit workspace, project, section and task ID. Identical calendar evidence and native create histories are paired with a Q1 placement and a wrong-section placement. The primary native suite preserves the broad absence of any section action in the original cases and checks that the wrong destination stays untouched. The companion suite at section-native-controls/feedback-effects.json checks the exact section action in the native ledger. Either simulator action can be recorded, and neither check binds the placement to the accepted create receipt’s identity. Tagging, log insertion, and Slack notification remain open.

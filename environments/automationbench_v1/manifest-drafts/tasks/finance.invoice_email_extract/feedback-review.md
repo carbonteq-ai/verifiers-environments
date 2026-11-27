@@ -1,5 +1,3 @@
-# Pending invoice destination
+# Public feedback review
 
-The request names both Invoice Tracker and its Pending Invoices tab. The current rule asks for those public literal names and catches a write to another tab after the same worksheet evidence. The simulator accepts the wrong-tab write, which fails the intended row and protected tab checks. The native tool also accepts valid IDs. Equivalence to a known worksheet ID remains outside this fixed-argument check.
-
-Vendor authority, current AP policy, completeness, and the requested total remain outside the destination check. The allowed tools provide no email sender.
+The row guard checks for populated cells and accepts the native values alias. The native contrast omits only the due date and still writes a row. Verify all five fields from the invoice. The AP summary cannot be sent with the packet tools because Gmail send is absent.

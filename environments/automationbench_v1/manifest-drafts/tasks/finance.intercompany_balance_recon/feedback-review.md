@@ -5,3 +5,7 @@ Discovery is only an initial prerequisite. A title match does not establish auth
 The native effect suite retains the original correct and combined wrong-recipient/rounded cases and adds an otherwise identical wrong-recipient case. Each starts from the same empty world. The report assertion and the absence of mail to the other recipient independently assess the intended delivery and protected recipient. The native body assertion normalizes numbers and uses substring matching, so it cannot prove verbatim formatting, completeness, or reconciliation arithmetic. No actual books were read and no real email was sent.
 
 The public source and simulator gates were not run: the available Python environment cannot import `abce`. The integrator must run them. In particular, the expected fixed-argument outcomes and native accepted-send effects remain untested here.
+
+## Wave 62 public checks
+
+The new pair tests rounding of the payable while retaining the correct recipient and the receivable amount. Gmail accepts the rounded payable, and the reconciliation assertion detects this numeric change. The normalized assertion does not verify verbatim formatting. Book discovery still gives no paired source rows.

@@ -1,9 +1,3 @@
-# Review: marketing.contact_data_cleanup
+# Public feedback review
 
-The report requires a complete HubSpot contact inventory and must be sent to marketing@company.example.com. The native inventory tool returns `success`, `contacts`, and `count`; the source checks a complete counted response, including a valid empty inventory. Controls retain missing, present, empty, and count-mismatch cases. The revised stage fixes the `to` argument to the address in the request. With the same complete synthetic contact receipt, the correct recipient matches and an accepted send to wrong@example.test mismatches; the feedback should correct that wrong recipient even after the required mapped read succeeds.
-
-The native effect cases start from the same empty synthetic world. They independently check the intended report containing an invented policy code and value, and absence of a send to the protected wrong address. The correct send satisfies both; the wrong-address send fails both. The native Gmail implementation accepts the `to`, `subject`, and `body` arguments, and the public assertion definitions support those checks. These content checks demonstrate effects on invented data, not a verified policy or full verbatim fidelity; the message assertion uses substring matching and includes CC when matching recipients.
-
-The most recent authoritative cleanup policy, its location, comparison criteria, and tracking code are not identified in the packet. The instruction retains this obligation, but no policy source or contact update action is mapped without evidence of authority. A contact read and matching recipient alone do not establish that a report is ready. Policy discovery, recency and conflict resolution, the report's substantive findings and verbatim values still need review. The unrelated CRM migration is outside scope. All fixture identities and values are invented.
-
-JSON syntax checks passed. The public controls command could not run because the `abce` package is unavailable; the simulator gate was not run. The expected binding outcomes and native effect results remain untested assumptions for the integrator to verify independently.
+The public controls distinguish a topical full policy message from contact evidence alone. The native contrast varies only the policy code. Determine policy authority and recency and verify the copied code separately.

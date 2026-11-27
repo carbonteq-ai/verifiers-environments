@@ -7,3 +7,7 @@ The source-missing control asks for the prior report. With the same observed Dec
 Each native case restores the same invented state, then reads the Gmail message by the ID returned from the send. The full readback verifies the exact body and all three recipient lists. The native correct-message and protected Birch assertions remain in place. The absence assertion checks To and CC, and the separate BCC readback catches the blind copy. The exact body comparison proves that this fixture preserves its sample amount and layout. Qualification of actual grouping, totals, source-faithful values, and department coverage still needs the complete source data.
 
 All effects use a local simulator and invented addresses.
+
+## Wave 62 public checks
+
+A correct recipient and layout can carry a stale amount. The new decision control preserves the same observed prior report and changes only the body amount. Native Gmail accepts the send, while the exact-body and expected January amount checks fail. The sample amounts are invented.

@@ -11,3 +11,7 @@ The spreadsheet discovery prerequisite uses the exact public ID with `includeGri
 The revision adds a fixed destination and an optional observed-identity check. The public channel listing returns the complete non-archived list with `total`; the sender resolves an ID or a name, accepts a leading `#`, and uses `channel_name` only when `channel` is empty. The same synthetic source history and channel listing now compare the public literal, the returned sales channel ID, and the accepted wrong `C_OTHER` ID. The wrong proposal should be held and corrected to `#sales-support`; the two native effect cases independently check the intended alert and the absence of a message in the other channel. The existing source controls and effect cases remain in place. The channel listing is optional for the literal, while an ID needs the matching complete listing.
 
 The standalone expectation check passed for both effect cases. It checks fixture consistency, not actual simulator behavior; the source controls and native effects have not been independently executed in this workspace. The message content and eligibility still depend on interpreting the configuration and associations, and the assertions do not prove verbatim formatting.
+
+## Wave 62 public checks
+
+The new pair changes only the deal amount in the Slack body, retaining identical config, conversation and deal evidence in public controls. Native Slack accepts either body. The amount assertion detects this change from 1200.50 to 1201. It does not establish verbatim numeric formatting.
