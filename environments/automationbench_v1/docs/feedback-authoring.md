@@ -405,6 +405,18 @@ A tool that creates a record on a search miss can have a guarded write
 stage. It cannot supply a read prerequisite. Check the native branch or
 stored effect before crediting a creation.
 
+An earlier write receipt can apply only when the proposal sets an exact
+collection member. Use `when_collection_contains` with `argument` and
+`member`. The interpreter compares trim-normalized CSV tokens or string
+list elements case-sensitively. Other proposals receive `inapplicable`.
+Use `from_text_argument` to require nonblank originating text and
+`result_identity_path` to require a native record identifier in addition to
+the confirmed target. For an atomic writer, `inline` declares its nonblank
+`text_argument` and native result scope. `inline_proposed` has no observed
+receipt. Add tests for an earlier acknowledgment, a competing same-turn
+write, and incomplete or unrelated receipts. A native effect check still
+verifies the correct text, visibility, and preservation.
+
 Use `completion` for a declared single write that must happen before an
 ordinary final reply, such as a summary alert after verified tracker rows.
 Give the write a `single_write` acknowledgment with its result identity.

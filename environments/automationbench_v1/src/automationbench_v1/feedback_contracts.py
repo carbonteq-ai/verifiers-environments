@@ -315,6 +315,23 @@ class WriteBinding(StrictModel):
         return data
 
 
+class ReceiptCollectionTrigger(StrictModel):
+    argument: Name
+    member: Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^,]+$")]
+
+    @model_validator(mode="after")
+    def canonical_member(self):
+        if not self.member.strip() or self.member != self.member.strip():
+            raise ValueError("a receipt collection member cannot be blank or padded")
+        return self
+
+
+class InlineReceipt(StrictModel):
+    text_argument: Name
+    result_path: ResultPath
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
+
+
 class ReceiptPrerequisite(StrictModel):
     id: Name
     from_tool: Name
@@ -323,11 +340,31 @@ class ReceiptPrerequisite(StrictModel):
     result_path: ResultPath
     fixed: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
     result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
+    when_collection_contains: ReceiptCollectionTrigger | None = None
+    from_text_argument: Name | None = None
+    result_identity_path: ResultPath | None = None
+    inline: InlineReceipt | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_optional_receipt_fields(self, handler):
+        data = handler(self)
+        for name in ("when_collection_contains", "from_text_argument", "result_identity_path", "inline"):
+            if data[name] is None:
+                data.pop(name)
+        return data
 
     @model_validator(mode="after")
     def target_argument_is_distinct(self):
         if self.from_argument in self.fixed:
             raise ValueError("the prior receipt target cannot also be a fixed argument")
+        if self.from_text_argument == self.from_argument:
+            raise ValueError("a receipt text argument must be distinct from its target")
+        if self.inline and (
+            self.when_collection_contains is None
+            or self.from_text_argument is None
+            or self.inline.text_argument in {self.argument, self.when_collection_contains.argument}
+        ):
+            raise ValueError("inline evidence needs a collection trigger and text in both write forms")
         return self
 
 
@@ -830,8 +867,14 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     raise ValueError(
                         f"{tool} requires an optional empty default for JSON list checks"
                     )
-                if any(receipt.argument not in parameters for receipt in step.after_receipts):
-                    raise ValueError(f"{tool} declares an unknown receipt target argument")
+                for receipt in step.after_receipts:
+                    inputs = {receipt.argument}
+                    if receipt.when_collection_contains:
+                        inputs.add(receipt.when_collection_contains.argument)
+                    if receipt.inline:
+                        inputs.add(receipt.inline.text_argument)
+                    if inputs - parameters:
+                        raise ValueError(f"{tool} declares an unknown receipt argument")
                 if any(
                     check.target_argument and check.target_argument[0] not in parameters
                     for check in step.after_actions
@@ -846,7 +889,10 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
         for receipt in step.after_receipts:
             producer = validate(receipt.from_tool, write_kinds)
             parameters = inspect.signature(producer).parameters.keys() - {"world"}
-            if not {receipt.from_argument, *receipt.fixed} <= parameters:
+            inputs = {receipt.from_argument, *receipt.fixed}
+            if receipt.from_text_argument:
+                inputs.add(receipt.from_text_argument)
+            if inputs - parameters:
                 raise ValueError(f"{receipt.from_tool} declares unknown receipt scope arguments")
         for requirement in step.after_actions:
             if coverage := requirement.coverage:
