@@ -147,6 +147,13 @@ array. A current-batch proposal cannot satisfy the requirement. An
 unlinked or incomplete attempt, or more than one qualifying receipt, needs
 resolution before the dependent write.
 
+For mutable state, set `latest_attempt: true` and scope `from_matches` to
+the same target across every accepted argument spelling. Only attempts in
+the latest observed turn for that scope can authorize the dependent write.
+An unqualified result or a pending same-batch change can supersede an
+earlier match. Keep the historical receipt behavior for durable events,
+such as an earlier creation with its own returned identity.
+
 In public controls use `same_batch_calls` to add a declared precursor in
 the same batch as the proposed dependent write. Compare no attempt, a
 same-batch proposal, one earlier qualified result, and an earlier effect

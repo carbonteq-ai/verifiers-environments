@@ -609,11 +609,21 @@ class FixedReceiptPrerequisite(StrictModel):
     from_matches: Annotated[tuple[FixedReceiptMatch, ...], Field(max_length=8)] = ()
     result_path: ResultPath
     result_matches: Annotated[tuple[FixedReceiptMatch, ...], Field(min_length=1, max_length=12)]
+    latest_attempt: StrictBool = False
+
+    @model_serializer(mode="wrap")
+    def omit_default_latest(self, handler):
+        data = handler(self)
+        if not self.latest_attempt:
+            data.pop("latest_attempt", None)
+        return data
 
     @model_validator(mode="after")
     def concrete_evidence(self):
         if not self.from_matches and len(self.result_matches) < 2:
             raise ValueError("a fixed receipt needs result scope when there is no argument scope")
+        if self.latest_attempt and not self.from_matches:
+            raise ValueError("latest fixed receipt requires an exact attempted write scope")
         if "*" in self.result_path or any("*" in test.path for test in (*self.from_matches, *self.result_matches)):
             raise ValueError("fixed receipt evidence requires concrete equality checks")
         if len({match.path for match in self.result_matches}) != len(self.result_matches):
