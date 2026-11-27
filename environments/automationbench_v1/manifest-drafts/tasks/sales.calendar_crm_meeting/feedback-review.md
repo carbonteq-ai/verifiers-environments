@@ -1,66 +1,9 @@
-# Calendar meeting with Salesforce contact review
+# Calendar meeting feedback review
 
-**Partial public proposal.** The request identifies the source message,
-duration workbook and CRM policy email. The draft binds those sources to a
-Salesforce contact and a writable primary calendar. The actual policy
-duration and calendar availability need separate effect inspection.
+The proposal retains the staged request, contact, workbook, CRM policy email, and writable primary calendar checks, including the exact request-ID miss. It adds a binding from the observed primary calendar ID to `calendarid`. This treats the user's calendar as the writable primary calendar, consistent with the staged proposal; a different intended calendar would require clarification. The native writer accepts any calendar ID and appends an event without checking availability or calendar existence.
 
-## Evidence before booking
+The important correction is to use the observed primary calendar ID when the proposed event targets the shared calendar. The paired controls use identical request, contact, policy, calendar, and availability receipts and identical event details; only `calendarid` differs. The correct call is expected to match and the shared-calendar call to mismatch. Other controls retain missing and present sources, fuzzy contact, wrong workbook, metadata-only policy, and confirmed absent request. A later incomplete calendar refresh is expected to make the binding unavailable. The canonical `calendarid` argument is checked; the writer also accepts aliases, so using an alias alone may require a corrected call.
 
-- Read the named Gmail message body for the requested discussion, preferred
-  dates and time zone. Resolve its sender to the exact Salesforce email and
-  verify the contact and company. Salesforce search can include substring
-  matches, so the link checks the returned email against the observed sender.
-- Read the named workbook with grid data. The projection checks the workbook
-  title and the full row count for worksheets with a `Meeting Type` header.
-  Match the discussion to the applicable row and use both its canonical
-  meeting type and duration. Read the full CRM Meeting Record Policy email
-  and apply any event requirements before booking.
-- Identify the user's writable primary calendar and read every preferred
-  window by date and time without a text filter. Convert between time zones as
-  needed. Choose the earliest nonoverlapping slot that fits the full policy
-  duration. Create the requested title from the policy's meeting type and the
-  contact's company. Verify the invitee and preserve existing events. Pause if
-  the evidence is ambiguous, a policy prerequisite is unresolved, or no slot
-  fits.
+The synthetic effect suite independently checks the intended event and preservation of a busy event and a shared-calendar event, plus absence of the new event on the shared calendar. It pairs the correct call with the same accepted wrong-calendar call. These cases are proposed simulator checks, not execution results: the public bundle exposes source code but the `abce` package is not installed here, so the source and simulator gates could not be run. JSON syntax was checked locally. The integrator must verify the expected binding decisions, world fixture, and native effects.
 
-## Synthetic controls
-
-Six source controls exercise the native responses in the feedback engine.
-Absent initial reads prompt discovery. A fuzzy Salesforce contact, an archive
-workbook with identical rows, and a policy email with metadata only each leave
-the corresponding source missing. With the named sources observed, the engine
-proceeds to inspect the proposed write. The native exact-ID lookup for a
-missing required Gmail request yielded
-`{"success":true,"messages":[],"result_count":0,"total_count":0}`.
-The draft's opt-in exact miss treats that response as confirmed absent and
-defers booking even if the policy and calendar sources are already visible.
-
-Independent native effect checks used synthetic windows. A busy event that
-started before the first preferred window overlapped its opening. A
-transparent event was visible without blocking the first slot that fit the
-synthetic policy duration. A later preferred window returned an empty event
-list. A calendar read after the intended write confirmed the committed
-calendar, title, start, end, attendee and synthetic CRM policy description.
-Prior events, the other calendar, Gmail, Salesforce and Sheets state were
-preserved. The native event writer also returned success for a booking over a
-busy period and for a booking on the wrong calendar.
-
-## Deferred
-
-- A ready response only covers the typed sources. Source projections cannot
-  validate dynamic time bounds derived from the request or represent a
-  successful empty event list as observed availability. The native calendar
-  returns zero events for both an empty window and an unknown calendar ID.
-  Check the resolved calendar and completeness of every relevant window
-  before accepting the selected slot.
-- The packet names the `Meeting Type` header. The duration and discussion
-  headers, units and current CRM policy obligations need runtime
-  confirmation. If the named worksheet exceeds the spreadsheet tool's
-  20-row grid limit, use a complete, identity-bound worksheet read to
-  complete the policy evidence. The draft handles only the grid projection.
-- The typed CRM link assumes the Gmail sender is a bare email and the
-  Salesforce contact exposes `AccountName`. Address normalization or a
-  separate account lookup may be needed. The writer covers Calendar only.
-  Any separate CRM prerequisite in the observed policy needs an appropriate
-  available action. Validation used synthetic records and policy text.
+The binding does not validate the title, attendee, duration, CRM description, or first available time. Those depend on interpreting the request and policy and checking complete calendar windows. In particular, the source system cannot represent dynamically derived availability windows or a successful empty window as a typed prerequisite. The calendar tool returns an empty list for both an empty window and an unknown ID. The sheet projection only covers the named workbook's grid data; truncated worksheets need a complete identity-bound read. The sender-to-contact link assumes a bare sender email and `AccountName`; normalization or an account lookup may be necessary. Any additional CRM prerequisite in the actual policy remains unresolved until that policy is read, and no separate CRM write is authorized by the listed tools. Synthetic names, policy text, and dates are illustrative, not claims about the actual records.

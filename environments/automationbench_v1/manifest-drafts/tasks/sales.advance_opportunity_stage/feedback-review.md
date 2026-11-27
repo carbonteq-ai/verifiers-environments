@@ -1,59 +1,13 @@
-# Opportunity stage advancement feedback review
+# Review: opportunity stage advancement
 
-**Partial public proposal.** The request identifies the company and the
-successful demo. The target opportunity, applicable transition rules, and
-any note requirement need to be established from runtime evidence.
+The request identifies Hendricks Manufacturing and a successful demo, but does not specify the opportunity, stage, or applicable policy. The retained source checks require an exact-name account search, a complete linked opportunity search, and the full text of a candidate policy email. Missing reads, a different account, a first-only opportunity result, metadata-only email, and an unrelated direct-ID email have controls. The candidate email is evidence to assess, not proof that it is the latest authoritative policy.
 
-## Evidence and writes
+The revised stage instruction directs the next decision: apply the applicable policy's next stage to the confirmed demo opportunity only after its prerequisites are met. In the invented policy example, the paired decisions use the same account, opportunity and policy receipts: the correct proposal uses `Synthetic technical review`; the wrong proposal uses `Synthetic closed won`. The native writer accepts arbitrary stage text, so a successful response alone cannot distinguish them. The feedback should catch that wrong stage after the reads succeed. The paired controls record both proposals, but source readiness is the same for both: the structured contract cannot extract a transition from free-form policy text, so detecting the wrong value still depends on interpreting the instruction and evidence. A fixed argument or unique-row binding would invent authority not provided by the public request.
 
-- Search Salesforce for the exact company name, then use each returned
-  account ID to read its opportunities and current stages. Salesforce name
-  search can return similarly named companies. The account projection
-  retains the exact name, and the opportunity projection binds both the
-  lookup argument and returned account ID to that record. Reading the full
-  result keeps same-account opportunities visible so the agent can identify
-  the open opportunity from this demo.
-- Read the full text of candidate policy guidance. Review the sender, date,
-  version and scope to establish the current applicable rules. A successful
-  demo can be one prerequisite among several. Advance when the required
-  conditions are met, or keep the current stage and follow the applicable
-  next step. Preserve unrelated opportunities and fields.
-- Create a Salesforce note only if the applicable policy calls for one.
-  Verify the opportunity, look for an existing note and describe the
-  confirmed demo outcome and the actual next action or pending requirement.
-  Preserve existing notes.
+The synthetic effect cases independently check the intended target stage, the target's existing amount, and the other opportunity's stage and closed status. They contrast the correct call with wrong-stage and wrong-target calls on the same initial state. The baseline included no effect suite to preserve; its note guidance and source controls remain. The draft also retains the conditional note stage, including its instruction to check for an existing note. No public evidence orders a note and stage update, or establishes a mandatory note, so no receipt ordering rule is declared.
 
-## Synthetic controls
+Remaining gaps: the source checks do not prove which opportunity had the demo, that the candidate email is authoritative or current, whether its prerequisites are met, or whether a note already exists. Other policy locations and topics may be relevant; no workbook or schema is specified. Resolve those facts before a real write. Policy interpretation, note content, and unrelated field preservation remain model and effect-review obligations.
 
-The source controls use responses collected from native tools on invented
-records. An attempted stage change with neither account nor policy evidence
-requests both reads. A query against a similarly named company's account and
-a first-result read of a larger matching population both prompt a full read
-scoped to the right account. A full read of its opportunities with policy text
-makes the write ready for effect inspection. The note controls distinguish
-full policy text from metadata and from an unrelated message selected by
-ID. Gmail gives direct ID lookup priority over its query, so the projection
-also checks the returned subject for the policy topic.
+Validation: JSON syntax was checked locally. The public control command could not run because the `abce` package is unavailable in this workspace; native simulator effects and engine decisions are therefore untested assumptions for the integrator's independent gates. The synthetic fixture is derived from public native schemas and uses invented records and policy text.
 
-Separate native state checks verified that an intended stage change
-committed, all other opportunity fields and records were preserved, and an
-intended note used the matching parent, title and body while preserving the
-earlier note. Wrong-record and wrong-stage changes also committed with
-successful responses, and note creation succeeded even with a nonexistent
-parent. Check the actual target, stage, parent and note content independently
-of tool success.
-
-## Deferred
-
-- The public packet leaves the policy's authoritative source, revision,
-  transition, prerequisites and note requirement unresolved. The Gmail
-  projection is a candidate for plain-text guidance. A Sheets policy,
-  different subject or valid lack of an applicable update needs different
-  evidence. The packet provides no workbook, worksheet or cell schema.
-- If the account has several plausible open opportunities, verify which
-  deal had the demo before acting. The typed read supplies candidates and
-  their stages. It cannot prove which deal the user meant or whether any
-  policy prerequisites are satisfied.
-- The runtime source checks do not establish note existence or order,
-  authorization to create a note, or the final Salesforce effects. The
-  native checks used synthetic records and policy text exclusively.
+The integrator paired the same qualifying prefix with a proposal that additionally supplied amount. The native simulator commits the primary effect and the extra change in the contrast. The structured rule checks the write scope while leaving the dynamic policy, target, and exact content to independent verification.
