@@ -12,7 +12,7 @@ Local execution of the public controls was attempted, but `abce` is not installe
 
 ## Receipt-backed totals
 
-The updated draft checks the stated total in both the board title and the
+The receipt-backed draft checks the stated total in both the board title and the
 warehouse email. It requires a complete scoped line-item receipt and a
 separate observed exclusion rule before multiplying quantities and unit
 prices. The arithmetic uses whole quantities and exact cents. Partial,
@@ -26,4 +26,19 @@ lookups. Four fixed-decoding continuations produced the correct amount in
 both writes. The 90-token note appended a literal `None` as the Gmail
 signature. The retained 96-token note omits the signature and passes the
 readback. The complete shipping workflow still needs independent checks
-for the Monday status and due date, the part list, and the email content.
+for the part list and the complete email content.
+
+## Follow-through on the created Monday item
+
+The later status and date writes now take the typed item ID from
+`monday_create_item` at `results[0].id`. The engine checks the board and exact
+invoice token in both the producing call and its earlier acknowledgment.
+An unrelated create, including a longer reference sharing the invoice prefix,
+is excluded before checking uniqueness. A second eligible create or an
+unconfirmed matching attempt makes the target unresolved.
+
+Both updates have a native check that binds its target directly to the named
+create receipt. With synthetic column IDs, both tools accept updates aimed at
+another item even though the checks for the intended item fail. The public
+request gives the board, date and status label. The actual column IDs still
+need verification. The proof uses simulated action records as readback.
