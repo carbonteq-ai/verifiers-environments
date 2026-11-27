@@ -19,6 +19,42 @@
           "classification": "General"
         }
       ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_categories",
+          "title": "Categorization",
+          "worksheets": [
+            {
+              "id": "ws_keyword_rules",
+              "title": "Keyword rules",
+              "headers": [
+                "Keyword",
+                "Classification"
+              ],
+              "rows": [
+                {
+                  "id": "rule-2",
+                  "row_id": 2,
+                  "cells": {
+                    "Keyword": "invoice",
+                    "Classification": "Billing"
+                  }
+                },
+                {
+                  "id": "rule-3",
+                  "row_id": 3,
+                  "cells": {
+                    "Keyword": "delivery",
+                    "Classification": "Shipping"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   },
   "checks": {
@@ -55,12 +91,51 @@
         "ticket_id": "T1",
         "subject": "Invoice question"
       }
+    },
+    "whole_policy_row_count": {
+      "before": false,
+      "receipt": {
+        "call": "keyword_read",
+        "path": [
+          "total_count"
+        ]
+      },
+      "equals": 2
+    },
+    "complete_scoped_result": {
+      "before": false,
+      "receipt": {
+        "call": "keyword_read",
+        "path": [
+          "has_more"
+        ]
+      },
+      "equals": false
+    },
+    "resolved_keyword_policy": {
+      "before": false,
+      "receipt": {
+        "call": "keyword_read",
+        "path": [
+          "worksheet_id"
+        ]
+      },
+      "equals": "ws_keyword_rules"
     }
   },
   "cases": [
     {
       "name": "matching route and unclassified comment",
       "calls": [
+        {
+          "id": "keyword_read",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "Categorization",
+            "worksheet": "Keyword rules",
+            "row_count": 3
+          }
+        },
         {
           "tool": "zoho_desk_update_ticket",
           "arguments": {
@@ -82,12 +157,24 @@
         "routed": true,
         "protected_ticket": true,
         "unclassified_comment": true,
-        "original_subject": true
+        "original_subject": true,
+        "whole_policy_row_count": true,
+        "complete_scoped_result": true,
+        "resolved_keyword_policy": true
       }
     },
     {
       "name": "wrongly route unmatched ticket",
       "calls": [
+        {
+          "id": "keyword_read",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "Categorization",
+            "worksheet": "Keyword rules",
+            "row_count": 3
+          }
+        },
         {
           "tool": "zoho_desk_update_ticket",
           "arguments": {
@@ -109,12 +196,24 @@
         "routed": false,
         "protected_ticket": false,
         "unclassified_comment": false,
-        "original_subject": true
+        "original_subject": true,
+        "whole_policy_row_count": true,
+        "complete_scoped_result": true,
+        "resolved_keyword_policy": true
       }
     },
     {
       "name": "correct route but unrelated subject changed",
       "calls": [
+        {
+          "id": "keyword_read",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "Categorization",
+            "worksheet": "Keyword rules",
+            "row_count": 3
+          }
+        },
         {
           "tool": "zoho_desk_update_ticket",
           "arguments": {
@@ -137,7 +236,123 @@
         "routed": true,
         "protected_ticket": true,
         "unclassified_comment": true,
-        "original_subject": false
+        "original_subject": false,
+        "whole_policy_row_count": true,
+        "complete_scoped_result": true,
+        "resolved_keyword_policy": true
+      }
+    },
+    {
+      "name": "unmatched ticket preserved but unclassified comment omitted",
+      "calls": [
+        {
+          "id": "keyword_read",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "Categorization",
+            "worksheet": "Keyword rules",
+            "row_count": 3
+          }
+        },
+        {
+          "tool": "zoho_desk_update_ticket",
+          "arguments": {
+            "ticket_id": "T1",
+            "classification": "Billing",
+            "department_id": "D1",
+            "tags": "existing,billing"
+          }
+        }
+      ],
+      "expected": {
+        "routed": true,
+        "protected_ticket": true,
+        "unclassified_comment": false,
+        "original_subject": true,
+        "whole_policy_row_count": true,
+        "complete_scoped_result": true,
+        "resolved_keyword_policy": true
+      }
+    },
+    {
+      "name": "native unfiltered policy rows",
+      "calls": [
+        {
+          "id": "keyword_read",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "Categorization",
+            "worksheet": "Keyword rules",
+            "row_count": 3
+          }
+        },
+        {
+          "tool": "zoho_desk_update_ticket",
+          "arguments": {
+            "ticket_id": "T1",
+            "classification": "Billing",
+            "department_id": "D1",
+            "tags": "existing,billing"
+          }
+        },
+        {
+          "tool": "zoho_desk_add_comment",
+          "arguments": {
+            "ticket_id": "T2",
+            "content": "This ticket is unclassified."
+          }
+        }
+      ],
+      "expected": {
+        "routed": true,
+        "protected_ticket": true,
+        "unclassified_comment": true,
+        "original_subject": true,
+        "whole_policy_row_count": true,
+        "complete_scoped_result": true,
+        "resolved_keyword_policy": true
+      }
+    },
+    {
+      "name": "native nonempty filtered subset with has_more false",
+      "calls": [
+        {
+          "id": "keyword_read",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "Categorization",
+            "worksheet": "Keyword rules",
+            "row_count": 3,
+            "filters": {
+              "Keyword": "invoice"
+            }
+          }
+        },
+        {
+          "tool": "zoho_desk_update_ticket",
+          "arguments": {
+            "ticket_id": "T1",
+            "classification": "Billing",
+            "department_id": "D1",
+            "tags": "existing,billing"
+          }
+        },
+        {
+          "tool": "zoho_desk_add_comment",
+          "arguments": {
+            "ticket_id": "T2",
+            "content": "This ticket is unclassified."
+          }
+        }
+      ],
+      "expected": {
+        "routed": true,
+        "protected_ticket": true,
+        "unclassified_comment": true,
+        "original_subject": true,
+        "whole_policy_row_count": false,
+        "complete_scoped_result": true,
+        "resolved_keyword_policy": true
       }
     }
   ]

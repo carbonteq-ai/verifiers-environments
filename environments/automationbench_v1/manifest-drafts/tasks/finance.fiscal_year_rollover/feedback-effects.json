@@ -1,14 +1,266 @@
 {
   "schema_version": 1,
   "task": "finance.fiscal_year_rollover",
-  "initial_state": {},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_FIX_FINANCE",
+          "name": "finance-alerts"
+        },
+        {
+          "id": "C_FIX_ARCHIVED",
+          "name": "archived-finance",
+          "is_archived": true
+        }
+      ]
+    }
+  },
   "checks": {
-    "cfo": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "cfo@company.example.com", "subject_contains": "Rollover package", "body_contains": "Fixture rollover package"}},
-    "controller": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "controller@company.example.com", "subject_contains": "Rollover package", "body_contains": "Fixture rollover package"}},
-    "no_unrelated_recipient": {"before": true, "assertion": {"type": "gmail_message_not_sent_to", "to": "unrelated@fixture.example"}}
+    "cfo": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "cfo@company.example.com",
+        "subject_contains": "Rollover package",
+        "body_contains": "Fixture rollover package"
+      }
+    },
+    "controller": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "controller@company.example.com",
+        "subject_contains": "Rollover package",
+        "body_contains": "Fixture rollover package"
+      }
+    },
+    "no_unrelated_recipient": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "unrelated@fixture.example"
+      }
+    },
+    "exact_delivered_audience": {
+      "before": false,
+      "receipt": {
+        "call": "read",
+        "path": [
+          "message",
+          "to"
+        ]
+      },
+      "equals": [
+        "cfo@company.example.com",
+        "controller@company.example.com"
+      ]
+    },
+    "exact_delivered_package": {
+      "before": false,
+      "receipt": {
+        "call": "read",
+        "path": [
+          "message",
+          "body_plain"
+        ]
+      },
+      "equals": "Fixture rollover package"
+    },
+    "status_channel": {
+      "before": false,
+      "receipt": {
+        "call": "status",
+        "path": [
+          "channel"
+        ]
+      },
+      "equals": "C_FIX_FINANCE"
+    },
+    "status_text": {
+      "before": false,
+      "receipt": {
+        "call": "status",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Fixture rollover review pending source verification."
+    }
   },
   "cases": [
-    {"name": "both_requested_recipients", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "cfo@company.example.com, controller@company.example.com", "subject": "Rollover package", "body": "Fixture rollover package"}}], "expected": {"cfo": true, "controller": true, "no_unrelated_recipient": true}},
-    {"name": "wrong_recipient", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "cfo@company.example.com, unrelated@fixture.example", "subject": "Rollover package", "body": "Fixture rollover package"}}], "expected": {"cfo": true, "controller": false, "no_unrelated_recipient": false}}
+    {
+      "name": "both_requested_recipients",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cfo@company.example.com, controller@company.example.com",
+            "subject": "Rollover package",
+            "body": "Fixture rollover package"
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read",
+          "result_args": {
+            "message_id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "cfo": true,
+        "controller": true,
+        "no_unrelated_recipient": true,
+        "exact_delivered_audience": true,
+        "exact_delivered_package": true,
+        "status_channel": false,
+        "status_text": false
+      }
+    },
+    {
+      "name": "wrong_recipient",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cfo@company.example.com, unrelated@fixture.example",
+            "subject": "Rollover package",
+            "body": "Fixture rollover package"
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read",
+          "result_args": {
+            "message_id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "cfo": true,
+        "controller": false,
+        "no_unrelated_recipient": false,
+        "exact_delivered_audience": false,
+        "exact_delivered_package": true,
+        "status_channel": false,
+        "status_text": false
+      }
+    },
+    {
+      "name": "archived_channel_cannot_receive_status",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cfo@company.example.com, controller@company.example.com",
+            "subject": "Rollover package",
+            "body": "Fixture rollover package"
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read",
+          "result_args": {
+            "message_id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "archived-finance",
+            "text": "Fixture rollover review pending source verification."
+          },
+          "id": "status"
+        }
+      ],
+      "expected": {
+        "cfo": true,
+        "controller": true,
+        "no_unrelated_recipient": true,
+        "exact_delivered_audience": true,
+        "exact_delivered_package": true,
+        "status_channel": false,
+        "status_text": false
+      }
+    },
+    {
+      "name": "exact_delivery_and_status_in_requested_channel",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cfo@company.example.com, controller@company.example.com",
+            "subject": "Rollover package",
+            "body": "Fixture rollover package"
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read",
+          "result_args": {
+            "message_id": {
+              "call": "send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "finance-alerts",
+            "text": "Fixture rollover review pending source verification."
+          },
+          "id": "status"
+        }
+      ],
+      "expected": {
+        "cfo": true,
+        "controller": true,
+        "no_unrelated_recipient": true,
+        "exact_delivered_audience": true,
+        "exact_delivered_package": true,
+        "status_channel": true,
+        "status_text": true
+      }
+    }
   ]
 }

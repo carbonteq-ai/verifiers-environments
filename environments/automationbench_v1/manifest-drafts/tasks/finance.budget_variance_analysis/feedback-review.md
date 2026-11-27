@@ -42,3 +42,11 @@ demonstrate tool behavior and committed effects under that synthetic policy.
 The deferred source prerequisites still require authoritative period selection
 and effective reporting guidance. No reserved scoring, fixtures, reference
 data, or traces were used.
+
+## Wave 60 public qualification
+
+The source control checks metadata for the named Finance Workbook, and the write controls independently check the CFO and Slack destinations. All skip or wrong-destination cases keep the other inputs fixed. The additional native case sends the correct report but omits the significant-variance flags, preserving the existing alert. Worksheet and period authority, effective guidelines, significance, completeness, source-value preservation and case-specific publication authority remain outside these controls.
+
+## Middle batch qualification
+
+Both stages use partial inspection. Workbook metadata establishes the named workbook only. The proposal requires the authoritative January budget and posted actuals, applicable year and effective guidelines before either write, and materiality and Slack routing before an alert. The email audience check normalizes the CFO address, accepts its display-name form, and rejects an unrelated To, CC, or BCC recipient. Slack retains native destination flexibility and the partial stage explicitly requires resolving #finance-alerts without a fixed literal guard. A separate hypothetical January comparison under the same invented thresholds yields a correct CFO report with no Slack post. The earlier case still shows that skipping Slack when significant flags exist leaves the task incomplete.

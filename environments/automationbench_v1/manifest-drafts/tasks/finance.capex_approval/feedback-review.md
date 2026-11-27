@@ -42,3 +42,7 @@ The controls use invented data, classifications, and routes. They establish
 committed effects under that synthetic policy. The task remains deferred until
 the current intake and policy can be verified from public evidence along with
 the requestor routing. No task fixture, scoring definition, or trace was used.
+
+## Wave 60 synthetic qualification
+
+The late-start read now has executable receipt checks for its first returned row ID and has_more flag. It reports no remaining rows despite omitting the earlier requests. The baseline policy contrast and all state-preservation checks remain in the suite.

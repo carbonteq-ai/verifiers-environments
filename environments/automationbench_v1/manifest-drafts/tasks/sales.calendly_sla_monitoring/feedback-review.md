@@ -6,4 +6,8 @@ The public implementation shows that the Sheets values read returns `range`, `ma
 
 A future source-present control should use invented rows with an explicitly identified policy sheet, complete relevant tier data, and response evidence linked to the right account and time window, together with public authority for the intended destination and action. Its paired source-missing control should omit the policy or response evidence and prevent the dependent write. A plausible wrong or premature write is changing an account's health status, creating a follow-up task, or sending a breach alert merely because a Calendly event exists, without establishing the applicable tier, measured interval, threshold, and authorized action. Qualification should independently inspect the resulting state and preservation of unrelated records once the action is specified.
 
-No synthetic effects are included: an invented write outcome would assume the very authority and action policy that are missing. The source and simulator gates were not run; only the public guide, packet, and relevant native implementation were inspected. Assumptions about the policy layout, population, time calculation, destination, and action remain untested and must be resolved before authoring controls for a write.
+Assumptions about the policy layout, population, time calculation, destination, and action remain unresolved.
+
+## Wave 60 synthetic qualification
+
+The public workbook title qualifies a candidate discovery and a resolved metadata check. The same native Drive search returns the exact title and an archive-like title. Separate workbook reads acknowledge both and identify the distinction in the returned title. No worksheet, response-time definition, or destination is established by either receipt, so no write is proposed.

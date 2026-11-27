@@ -41,3 +41,9 @@ All inputs and dates were invented. The native outcomes verify journal
 preparation and the controller email in a synthetic world. Qualification
 still needs public authority for the current January population, closing
 procedure, and journal destination.
+
+## Wave 60 public qualification
+
+The original closing cases are retained. The Gmail send ID binds the full message read, which checks the primary controller address and exact report body. The additional accepted email changes the formatting of the source literal $92,500.0000 without changing the journal or net close. The legacy line-content check still holds and exact plain-body equality fails. Journal preparation, effective policy, and the real January trial balance remain dependent on authoritative inputs.
+
+The task-local author receipt recomputes the synthetic native effects.

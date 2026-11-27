@@ -5,3 +5,13 @@ The public positive and wrong-ticket controls use identical synthetic reads. The
 The spreadsheet receipt establishes inventory and first grid pages. Read all applicable policy rows, verify each ticket's CRM match, and use the policy to determine exclusions, comment content and visibility, and any Salesforce follow-up. The actual policy tabs, columns, and values are unspecified in the public packet. Salesforce follow-ups retain the baseline ticket and policy prerequisites. They still require applying the policy to the matched CRM record.
 
 The public author review passed all four synthetic controls. Both native simulator effect cases passed.
+
+## Wave 60 public qualification
+
+The additional native contrast posts a generic comment to the correct synthetic ticket while leaving the unrelated ticket intact. The write succeeds, but the explicit annotation obligation is not satisfied by a comment that omits the fixture CRM context. Policy and CRM evidence are still required to determine the real annotation content and any follow-up.
+
+The task-local author receipt recomputes the synthetic native effects.
+
+## Middle-wave review
+
+The workbook receipt establishes identity and worksheet inventory. Without includeGridData, it returns metadata only. With includeGridData, the native lookup returns up to 20 rows per tab and flags remaining rows. A 21-row fixture demonstrates the grid warning and obtains the final policy literal through a separately scoped row read. The public packet does not identify the policy tabs, relevant cells, or key for the CRM join. The feedback therefore declares those checks as unmapped evidence. Even with observed ticket and workbook identity, it supports partial inspection rather than qualification of content or follow-up. The original target mismatch and duplicate-ID controls remain.

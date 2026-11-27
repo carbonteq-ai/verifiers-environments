@@ -7,3 +7,9 @@ The public `google_drive_find_multiple_files` implementation returns `success`, 
 A future source-present control should use a confirmed authoritative matrix and complete January cost and recipient reads, with their real public identities and schema established, before assessing a write. A source-missing control should withhold the matrix or a required recipient and expect the dependent write to pause. Qualification should catch an email sent using a guessed percentage or address, a rounded source value, and an appended row presented as an update to an existing cost center. Those are proposed controls, not executed receipts.
 
 No source or write stage is declared: a search hit is not enough to identify the authoritative matrix, and inventing worksheet names or columns would impose unsupported prerequisites. The spreadsheet update and email obligations remain deferred. No action controls or synthetic effect suite are supplied: the public packet does not establish a suitable source or target schema, and no simulator assertion definitions or initial state are provided here to substantiate a native effect fixture. The integrator must establish those details and run source and simulator gates independently; no gate or real app action was run.
+
+## Wave 60 public qualification
+
+The task explicitly calls for updating each department’s cost center. The packet omits google_sheets_update_row. The exposed google_sheets_add_row appends at the next row ID and leaves the existing center untouched. A fixture read-only hold preserves its sole original row. The accepted append creates a second row while retaining the exact original charge, and native readback catches the duplicate. The contrast qualifies the operation mismatch for an existing center. It assumes no actual workbook layout, department mapping, recipient, calculation or policy.
+
+The task-local author receipt recomputes the synthetic native effects.

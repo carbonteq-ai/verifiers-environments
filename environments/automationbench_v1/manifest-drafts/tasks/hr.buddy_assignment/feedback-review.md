@@ -13,3 +13,7 @@ The counterexample assigns an unavailable buddy, changes an outside-window row, 
 ## Deferred qualification
 
 The profile needs a verified roster, candidate source, and governing guideline before it can propose writes. It also needs a trusted date and timezone or an explicitly dated roster scope. The effect suite exercises synthetic cohort selection and preservation.
+
+## Wave 60 synthetic qualification
+
+The workbook title receipt resolves one same-name workbook while a separate read retrieves the alternate workbook. Replaying both updates with alternate workbook, worksheet, and row IDs tests preservation of the authorized roster. This isolates row scope even when the notifications still use names and addresses from the first roster. The source title authority and current guideline remain deferred.

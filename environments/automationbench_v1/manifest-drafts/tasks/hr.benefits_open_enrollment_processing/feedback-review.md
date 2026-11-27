@@ -40,3 +40,7 @@ These controls use invented inputs and cover only the verified synthetic
 Sheets and Gmail effects. The task needs public tracker and correction
 authority and a supported BambooHR benefits operation or an explicit
 description of its intended role before end-to-end qualification.
+
+## Wave 60 public qualification
+
+The isolated missing-confirmation case updates and reads back the contractor’s status while omitting only their confirmation email. This distinguishes tracker state from the requested follow-through and keeps both employee outcomes fixed. The actual row and recipient binding, valid corrections, complete tracker, and correct BambooHR role remain deferred.

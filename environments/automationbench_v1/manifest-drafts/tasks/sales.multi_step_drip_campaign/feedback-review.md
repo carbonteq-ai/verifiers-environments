@@ -7,3 +7,9 @@ The public `google_drive_find_multiple_files` implementation returns candidate f
 A source-present qualification would need an identified authoritative policy and complete lead records, including the fields necessary to determine eligibility and the correct step on the requested date. A source-missing or incomplete read must hold the dependent write. A premature email to a lead whose due status and message are unknown, or advancing a row without the policy and a confirmed send where required, is a wrong-write scenario. Those are review obligations, not claims that a particular invented lead is eligible. The policy's timing, exclusions, content, and ordering of sends and updates remain unresolved, as do preservation and duplicate-send rules.
 
 No synthetic effects suite is supplied: an invented cadence or lead would not establish an authorized positive outcome or demonstrate which send or row update the real policy requires. The integrator should establish authority and native read shapes before mapping stages, then test both correct effects and premature or wrong-target writes. No source or simulator gate was run; this is a public-evidence defer, and simulator state and hidden scoring behavior remain untested.
+
+## Wave 60 public qualification
+
+The public date establishes when to evaluate due status. The request conditions advancement on due status under the cadence policy. The fixture provides an arbitrary prior-cycle value and deliberately omits policy evidence. A read-only hold preserves the exact row value. A successful native update stamps the requested date anyway and fails the committed readback check. The invented column supplies no basis for inferring a due lead, cadence, policy order, or live roster. No real send or eligible advancement is qualified.
+
+The task-local author receipt recomputes the synthetic native effects.

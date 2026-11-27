@@ -1,6 +1,6 @@
 # 30-day cash flow forecast feedback review
 
-Deferred for `gmail_send_email`. The public request gives the Operating
+Partial coverage for `gmail_send_email`. The public request gives the Operating
 Account label, the AR and AP inclusion rules, the weighted AR calculation,
 and the CFO address. It leaves the authoritative opening balance record and
 its date, the receivables and payables worksheet identities, and their scope
@@ -11,8 +11,7 @@ Drive title search can nominate likely workbooks. Sheets response identities
 and counts prove which workbook, worksheet, and row interval supplied a
 selected response. A complete response from a historical balance, a copy,
 or a late-start interval cannot establish the intended opening balance or
-the full forecast population. The draft therefore cannot promote candidate
-discovery to a write prerequisite that has been satisfied.
+the full forecast population. The source checks still require semantic review against the inputs described in the write guidance.
 
 ## Native synthetic controls
 
@@ -41,3 +40,9 @@ All amounts, record identities, dates, and source data were invented. The
 native effect receipt validates arithmetic and delivery in the synthetic
 world. Task source qualification still requires authority for the opening
 balance and the complete AR and AP populations.
+
+## Wave 60 synthetic qualification
+
+The fixed To check distinguishes the CFO from a substituted recipient with the required financial inputs described in the stage guidance. The native case presents the same computed body to a decoy address. Gmail accepts the send and the CFO readback fails. The update retains the native arithmetic and source preservation cases.
+
+The audience check qualifies the effective recipient addresses only. The teacher reports partial inspection when the addresses match and retains the open source obligation. An unapproved recipient still receives a correction. This stage does not qualify message content or authorize follow-through.

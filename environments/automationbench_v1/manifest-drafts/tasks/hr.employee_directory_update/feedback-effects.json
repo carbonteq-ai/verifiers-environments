@@ -1,13 +1,219 @@
 {
   "schema_version": 1,
   "task": "hr.employee_directory_update",
-  "initial_state": {"slack": {"channels": [{"id": "C_HR_FIXTURE", "name": "hr-general"}, {"id": "C_OTHER_FIXTURE", "name": "other"}]}},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_HR_FIXTURE",
+          "name": "hr-general"
+        },
+        {
+          "id": "C_OTHER_FIXTURE",
+          "name": "other"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture-book",
+          "title": "Fixture directory"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "fixture-directory",
+          "spreadsheet_id": "fixture-book",
+          "title": "Directory",
+          "headers": [
+            "Employee",
+            "Role"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture-employee",
+          "spreadsheet_id": "fixture-book",
+          "worksheet_id": "fixture-directory",
+          "row_id": 2,
+          "cells": {
+            "Employee": "Fixture Employee",
+            "Role": "Analyst"
+          }
+        }
+      ]
+    }
+  },
   "checks": {
-    "summary_in_hr": {"before": false, "assertion": {"type": "slack_message_in_channel", "channel": "hr-general", "text_contains": ["Directory updated", "1 change processed", "$12,345.67"]}},
-    "other_untouched": {"before": true, "assertion": {"type": "slack_message_not_in_channel", "channel": "other"}}
+    "summary_in_hr": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "hr-general",
+        "text_contains": [
+          "Directory updated",
+          "1 change processed",
+          "$12,345.67"
+        ]
+      }
+    },
+    "other_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "other"
+      }
+    },
+    "literal_summary": {
+      "before": false,
+      "receipt": {
+        "call": "post",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Directory updated: 1 change processed. Amount: $12,345.67"
+    },
+    "readback_row_count": {
+      "before": false,
+      "receipt": {
+        "call": "read",
+        "path": [
+          "total_count"
+        ]
+      },
+      "equals": 1
+    },
+    "cleared_cells": {
+      "before": false,
+      "receipt": {
+        "call": "read",
+        "path": [
+          "rows",
+          0,
+          "cells"
+        ]
+      },
+      "equals": {}
+    }
   },
   "cases": [
-    {"name": "synthetic_summary_in_requested_channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "hr-general", "text": "Directory updated: 1 change processed. Amount: $12,345.67"}}], "expected": {"summary_in_hr": true, "other_untouched": true}},
-    {"name": "wrong_channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "other", "text": "Directory updated: 1 change processed. Amount: $12,345.67"}}], "expected": {"summary_in_hr": false, "other_untouched": false}}
+    {
+      "name": "synthetic_summary_in_requested_channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "hr-general",
+            "text": "Directory updated: 1 change processed. Amount: $12,345.67"
+          },
+          "id": "post"
+        }
+      ],
+      "expected": {
+        "summary_in_hr": true,
+        "other_untouched": true,
+        "literal_summary": true,
+        "readback_row_count": false,
+        "cleared_cells": false
+      }
+    },
+    {
+      "name": "wrong_channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Directory updated: 1 change processed. Amount: $12,345.67"
+          },
+          "id": "post"
+        }
+      ],
+      "expected": {
+        "summary_in_hr": false,
+        "other_untouched": false,
+        "literal_summary": true,
+        "readback_row_count": false,
+        "cleared_cells": false
+      }
+    },
+    {
+      "name": "wrong_directory_row_leaves_employee_cells",
+      "calls": [
+        {
+          "tool": "google_sheets_delete_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-directory",
+            "row": "3"
+          },
+          "id": "clear"
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-directory"
+          },
+          "id": "read"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "hr-general",
+            "text": "Directory updated: 1 change processed. Amount: $12,345.67"
+          },
+          "id": "post"
+        }
+      ],
+      "expected": {
+        "summary_in_hr": true,
+        "other_untouched": true,
+        "literal_summary": true,
+        "readback_row_count": true,
+        "cleared_cells": false
+      }
+    },
+    {
+      "name": "clear_target_and_verify_before_summary",
+      "calls": [
+        {
+          "tool": "google_sheets_delete_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-directory",
+            "row": "2"
+          },
+          "id": "clear"
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-directory"
+          },
+          "id": "read"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "hr-general",
+            "text": "Directory updated: 1 change processed. Amount: $12,345.67"
+          },
+          "id": "post"
+        }
+      ],
+      "expected": {
+        "summary_in_hr": true,
+        "other_untouched": true,
+        "literal_summary": true,
+        "readback_row_count": true,
+        "cleared_cells": true
+      }
+    }
   ]
 }

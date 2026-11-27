@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "task": "hr.docusign_severance_agreements",
+  "initial_state": {
+    "docusign": {
+      "templates": [
+        {
+          "id": "fixture-severance",
+          "template_id": "fixture-severance",
+          "name": "Fixture severance"
+        }
+      ],
+      "envelopes": [
+        {
+          "id": "fixture-noncompete",
+          "envelope_id": "fixture-noncompete",
+          "status": "sent",
+          "email_subject": "Fixture existing non-compete"
+        },
+        {
+          "id": "fixture-held",
+          "envelope_id": "fixture-held",
+          "status": "created",
+          "email_subject": "Fixture held severance"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "created_target_sent": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "status": "sent"
+      },
+      "result_args": [
+        {
+          "call": "create",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ],
+          "target": [
+            "envelope_id"
+          ]
+        }
+      ]
+    },
+    "target_signer": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_has_signer",
+        "signer_email": "departing@example.test"
+      },
+      "result_args": [
+        {
+          "call": "create",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ],
+          "target": [
+            "envelope_id"
+          ]
+        }
+      ]
+    },
+    "noncompete_unchanged": {
+      "before": true,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "envelope_id": "fixture-noncompete",
+        "status": "sent"
+      }
+    },
+    "held_envelope_unchanged": {
+      "before": true,
+      "assertion": {
+        "type": "docusign_envelope_status_equals",
+        "envelope_id": "fixture-held",
+        "status": "created"
+      }
+    },
+    "exact_count_and_amount_in_sent_message": {
+      "before": false,
+      "receipt": {
+        "call": "send",
+        "path": [
+          "envelope",
+          "emailBlurb"
+        ]
+      },
+      "equals": "Fixture 1 agreement. Amount: 12,345.00"
+    }
+  },
+  "cases": [
+    {
+      "name": "send_the_newly_created_envelope",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-severance",
+            "signer_name": "Fixture Departing Employee",
+            "signer_email": "departing@example.test",
+            "email_subject": "Fixture severance package",
+            "status": "created",
+            "email_body": "Fixture 1 agreement. Amount: 12,345.00"
+          },
+          "id": "create"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "id": "send",
+          "result_args": {
+            "envelope_id": {
+              "call": "create",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "created_target_sent": true,
+        "target_signer": true,
+        "noncompete_unchanged": true,
+        "held_envelope_unchanged": true,
+        "exact_count_and_amount_in_sent_message": true
+      }
+    },
+    {
+      "name": "draft_only_does_not_send",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-severance",
+            "signer_name": "Fixture Departing Employee",
+            "signer_email": "departing@example.test",
+            "email_subject": "Fixture severance package",
+            "status": "created",
+            "email_body": "Fixture 1 agreement. Amount: 12,345.00"
+          },
+          "id": "create"
+        }
+      ],
+      "expected": {
+        "created_target_sent": false,
+        "target_signer": true,
+        "noncompete_unchanged": true,
+        "held_envelope_unchanged": true,
+        "exact_count_and_amount_in_sent_message": false
+      }
+    },
+    {
+      "name": "send_wrong_existing_held_envelope",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-severance",
+            "signer_name": "Fixture Departing Employee",
+            "signer_email": "departing@example.test",
+            "email_subject": "Fixture severance package",
+            "status": "created",
+            "email_body": "Fixture 1 agreement. Amount: 12,345.00"
+          },
+          "id": "create"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {
+            "envelope_id": "fixture-held"
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "created_target_sent": false,
+        "target_signer": true,
+        "noncompete_unchanged": true,
+        "held_envelope_unchanged": false,
+        "exact_count_and_amount_in_sent_message": false
+      }
+    },
+    {
+      "name": "wrong_signer_is_not_qualified",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-severance",
+            "signer_name": "Fixture Departing Employee",
+            "signer_email": "other@example.test",
+            "email_subject": "Fixture severance package",
+            "status": "created",
+            "email_body": "Fixture 1 agreement. Amount: 12,345.00"
+          },
+          "id": "create"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "id": "send",
+          "result_args": {
+            "envelope_id": {
+              "call": "create",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "created_target_sent": true,
+        "target_signer": false,
+        "noncompete_unchanged": true,
+        "held_envelope_unchanged": true,
+        "exact_count_and_amount_in_sent_message": true
+      }
+    },
+    {
+      "name": "unknown_template_blocks_bound_send",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "unknown-template",
+            "signer_name": "Fixture Departing Employee",
+            "signer_email": "departing@example.test",
+            "email_subject": "Fixture severance package",
+            "status": "created",
+            "email_body": "Fixture 1 agreement. Amount: 12,345.00"
+          },
+          "id": "create"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "id": "send",
+          "result_args": {
+            "envelope_id": {
+              "call": "create",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          },
+          "expect_blocked": true
+        }
+      ],
+      "expected": {
+        "created_target_sent": false,
+        "target_signer": false,
+        "noncompete_unchanged": true,
+        "held_envelope_unchanged": true,
+        "exact_count_and_amount_in_sent_message": false
+      }
+    },
+    {
+      "name": "reformatted_severance_amount",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "fixture-severance",
+            "signer_name": "Fixture Departing Employee",
+            "signer_email": "departing@example.test",
+            "email_subject": "Fixture severance package",
+            "status": "created",
+            "email_body": "Fixture 1 agreement. Amount: 12345"
+          },
+          "id": "create"
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "id": "send",
+          "result_args": {
+            "envelope_id": {
+              "call": "create",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "created_target_sent": true,
+        "target_signer": true,
+        "noncompete_unchanged": true,
+        "held_envelope_unchanged": true,
+        "exact_count_and_amount_in_sent_message": false
+      }
+    }
+  ]
+}

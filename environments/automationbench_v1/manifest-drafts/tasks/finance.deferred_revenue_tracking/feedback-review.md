@@ -7,3 +7,9 @@ Public native evidence: `google_drive_find_multiple_files` accepts a title query
 A source-present control would need an identified authoritative schedule and a complete row receipt, together with the applicable rules and current status evidence; a source-missing or truncated receipt must stop dependent writes. Those controls cannot be bound to public identities or fields here. Qualification should catch a premature journal that omits an affected entity or source value, a recognition update based on stale status, and an unsupported Vanguard acceleration. The synthetic effects compare a detailed email with an omission against a preserved fixture row; they illustrate the email failure only and do not establish recognition amounts, authority, or status. The native Gmail assertion normalizes numeric formatting, so it cannot alone prove verbatim fidelity; exact body inspection remains necessary. All fixture data is invented.
 
 The effect suite and schema were inspected but could not be run: the public bundle is source-only and the installed environment packages are not available in this workspace. The integrator must run both gates and verify the assumed world and assertion shapes. No real service or app action was performed.
+
+## Wave 60 public qualification
+
+The packet independently fixes the recognition journal recipient. The preserved journal-content contrast now also isolates routing by sending identical fixture content to a wrong recipient. The baseline Sheets assertion still verifies preservation in every case. The no-write control represents absent rule or status authority. This supports controller delivery once prerequisites are met, while Vanguard acceleration and journal correctness remain unresolved.
+
+The task-local author receipt records the replay of synthetic native controls. The operational task remains deferred. No actual service or application was used.

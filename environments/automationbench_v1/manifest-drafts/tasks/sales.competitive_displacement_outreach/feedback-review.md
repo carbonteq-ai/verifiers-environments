@@ -5,3 +5,9 @@
 A future source-present control should bind the identified authoritative spreadsheet and worksheet, obtain all relevant rows and exact displayed date strings, and establish the current guidelines before creating the relevant lead. A source-missing control should withhold either the scoped sheet read or the authoritative guidelines and prevent the dependent write. A partial sheet result must not establish complete population coverage. Qualification must catch a premature lead or a description that reformats the date, omits the competitor product or campaign code, or applies stale targeting. Recipient selection and the content and authority for sending outreach remain unresolved as well. No actions are declared because no targets or acknowledged per-target operations are visible.
 
 The synthetic effect suite illustrates a correct description and a plausible date-reformatting error on the same invented world, while checking preservation of an unrelated lead. The example values are fixtures, not claims about the task's actual records or policy. The suite has not been executed: the candidate simulator and context engine are not available in this workspace (`python` is absent). Its world decoding and assertion invocation therefore remain untested assumptions; the integrator must run the native effect and source gates. No real service was contacted and no real application action was taken.
+
+## Wave 60 public qualification
+
+The exact Salesforce description assertion compares stored fields by direct equality. The same fixture now drops the competitor product and campaign code in separate accepted writes while preserving the original date literal, and retains the existing date-reformatting contrast. Each omitted public requirement independently defeats the same exact description check. The invented code, source literal and company establish no live targeting authority.
+
+The task-local author receipt recomputes the synthetic native effects.

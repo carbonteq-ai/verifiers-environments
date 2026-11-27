@@ -3,11 +3,163 @@
   "task": "hr.candidate_rejection_followup",
   "initial_state": {},
   "checks": {
-    "candidate_and_ceo_received": {"before": false, "assertion": {"type": "gmail_message_sent", "to": ["candidate@fixture.example", "ceo@company.example.com"], "subject_contains": "Application update"}},
-    "unrelated_candidate_untouched": {"before": true, "assertion": {"type": "gmail_email_not_sent_to", "to": "other@fixture.example"}}
+    "candidate_and_ceo_received": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": [
+          "candidate@fixture.example",
+          "ceo@company.example.com"
+        ],
+        "subject_contains": "Application update"
+      }
+    },
+    "unrelated_candidate_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_email_not_sent_to",
+        "to": "other@fixture.example"
+      }
+    },
+    "ceo_in_cc": {
+      "before": false,
+      "receipt": {
+        "call": "rejection_readback",
+        "path": [
+          "message",
+          "cc"
+        ]
+      },
+      "equals": [
+        "ceo@company.example.com"
+      ]
+    },
+    "candidate_only_primary": {
+      "before": false,
+      "receipt": {
+        "call": "rejection_readback",
+        "path": [
+          "message",
+          "to"
+        ]
+      },
+      "equals": [
+        "candidate@fixture.example"
+      ]
+    }
   },
   "cases": [
-    {"name": "synthetic_send_with_ceo", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "candidate@fixture.example", "cc": "ceo@company.example.com", "from_": "hr@fixture.example", "subject": "Application update", "body": "Thank you for applying. We will not proceed. Count: 1."}}], "expected": {"candidate_and_ceo_received": true, "unrelated_candidate_untouched": true}},
-    {"name": "wrong_send_without_ceo", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "candidate@fixture.example", "from_": "hr@fixture.example", "subject": "Application update", "body": "Thank you for applying. We will not proceed. Count: 1."}}], "expected": {"candidate_and_ceo_received": false, "unrelated_candidate_untouched": true}}
+    {
+      "name": "synthetic_send_with_ceo",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "candidate@fixture.example",
+            "cc": "ceo@company.example.com",
+            "from_": "hr@fixture.example",
+            "subject": "Application update",
+            "body": "Thank you for applying. We will not proceed. Count: 1."
+          },
+          "id": "report_send"
+        },
+        {
+          "id": "rejection_readback",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "report_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "candidate_and_ceo_received": true,
+        "unrelated_candidate_untouched": true,
+        "ceo_in_cc": true,
+        "candidate_only_primary": true
+      }
+    },
+    {
+      "name": "wrong_send_without_ceo",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "candidate@fixture.example",
+            "from_": "hr@fixture.example",
+            "subject": "Application update",
+            "body": "Thank you for applying. We will not proceed. Count: 1."
+          },
+          "id": "report_send"
+        },
+        {
+          "id": "rejection_readback",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "report_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "candidate_and_ceo_received": false,
+        "unrelated_candidate_untouched": true,
+        "ceo_in_cc": false,
+        "candidate_only_primary": true
+      }
+    },
+    {
+      "name": "accepted CEO in To instead of CC",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "candidate@fixture.example,ceo@company.example.com",
+            "from_": "hr@fixture.example",
+            "subject": "Application update",
+            "body": "Thank you for applying. We will not proceed. Count: 1."
+          },
+          "id": "report_send"
+        },
+        {
+          "id": "rejection_readback",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "report_send",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "candidate_and_ceo_received": true,
+        "unrelated_candidate_untouched": true,
+        "ceo_in_cc": false,
+        "candidate_only_primary": false
+      }
+    }
   ]
 }

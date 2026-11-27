@@ -5,3 +5,13 @@ The new structured check catches a successful route that also changes the ticket
 The source-present wrong-department control remains a prose-level policy contrast: the synthetic sheet headers and matching rule are not public authority for a structured source binding. Public input does not establish actual sheet columns, precedence, department leads, or a Slack channel ID. Consequently, matching, ties, route correctness, lead notifications via Gmail, and the support-ops breakdown still require interpretation or further evidence. No action is declared. The available ticket assertion does not check tags, so tag preservation is not verified.
 
 The standalone expectation check passed for all three cases. Native simulator and source-control execution were not available in this workspace; the integrator must run those gates and verify the proposed allowlist and effect outcomes. No real app action was performed.
+
+## Wave 60 public qualification
+
+The new native contrast leaves the unmatched ticket in its original queue and classification, and omits its required unclassified comment. The existing preservation assertion still holds. The independent comment assertion fails. Unmatched classification depends on the complete keyword policy, which the fixture does not supply for actual tickets.
+
+The task-local author receipt recomputes the synthetic native effects.
+
+## Middle-wave review
+
+Both policy reads require the resolved workbook and tab IDs, native success, an unfiltered scope, and a complete counted population. The fixed row limit was removed from source qualification. Public controls retain aliases and titles when the returned identity proves the target. The native contrast shows that a nonempty filtered subset can truthfully return has_more false while omitting a rule. The filtered result stays unavailable as full policy evidence.

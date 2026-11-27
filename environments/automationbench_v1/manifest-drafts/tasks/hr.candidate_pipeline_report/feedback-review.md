@@ -7,3 +7,9 @@ For future qualification, a source-present control should show an identified aut
 The synthetic effect suite illustrates a report containing invented values versus a premature unsupported report, with an unrelated recipient protected. It does not establish real source authority, freshness, closure policy, or report completeness. The Gmail body assertion normalizes text, so it cannot prove verbatim preservation or exact number formatting. The positive example is only a native-effect illustration, not evidence that sending is authorized in the unknown actual world. No actions are declared.
 
 The simulator and source gates were not available or run here; the suite's empty-world initialization, assertion dispatch, and expected outcomes remain untested assumptions. No native effect receipt is claimed.
+
+## Wave 60 public qualification
+
+The talent-team address in the public request is independently checkable as the primary audience. A fixture send moves talent to CC and addresses the primary message to the unrelated recipient. Native Gmail accepts the write, and the full message read bound to the send ID keeps the exact sample report body while exposing the wrong primary recipient. Sample text tests preservation through delivery only. The source freshness, stage totals, stalled roles, days open, source amounts and qualifying closures remain unresolved.
+
+The task-local author receipt recomputes the synthetic native effects.

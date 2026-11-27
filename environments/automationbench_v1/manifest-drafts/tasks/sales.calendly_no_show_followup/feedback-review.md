@@ -59,3 +59,7 @@ invitee and verify that the marker will update only that record. If the
 email and type point to multiple occurrences, an event-and-invitee-bound
 write is needed. The synthetic effects verify the fixed fork. The real
 report and procedure were outside this public check.
+
+## Wave 60 public qualification
+
+The new fixture retains a correctly bound mark and omits only the CRM task. The state checks record the isolated absence of follow-through under the baseline synthetic procedure. The public request itself does not specify a Salesforce Task. Qualification still needs the actual Slack report, governing procedure and exact occurrence, plus any CRM requirements the procedure establishes.

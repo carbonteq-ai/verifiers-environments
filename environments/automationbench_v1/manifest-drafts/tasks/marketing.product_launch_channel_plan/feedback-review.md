@@ -7,3 +7,7 @@ The public `google_sheets_get_spreadsheet_by_id` tool needs an ID or title; `goo
 A future source-present control should use an independently established spreadsheet and worksheet identity and a complete row read, alongside evidence of the relevant changes and channel timing; a missing or incomplete read should hold publishing, status updates and source-derived notifications. A qualification counterexample should publish an unapproved or outdated item, or write to the wrong destination, and must be caught even if the native call succeeds. The synthetic effects contrast an invented intended page with an invented wrong page; the Facebook tool creates a page when the supplied ID is absent, so successful acceptance alone does not establish the correct destination. These fixtures do not establish the user's actual page or approved content.
 
 The effect suite is based on the public world schema and assertion implementations. It has not been run here; simulator availability, default-world loading, and the integrator's independent gates remain unverified. No real app action was performed.
+
+## Wave 60 public qualification
+
+The added native cases independently check both explicit mailbox destinations for a hypothetical blocked item. A final summary can be stored while its separate re-approval request is missing. The available Gmail writer also sends blasts, so a global destination restriction would be inaccurate. Actual launch tracker, current authority, channel timing, resolved recipients and page, eligibility and truthful row statuses remain deferred.

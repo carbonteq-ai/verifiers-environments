@@ -5,3 +5,9 @@ The packet gives no source identifiers, policy terms, accounting period, registe
 No material stage can be mapped safely from the public evidence alone. In particular, a synthetic file or column name would make an invented fixture appear to be a real task prerequisite. A useful positive qualification control would supply independently identified policy, complete asset data and a valid posting target, then verify policy-based charges and the complete report. Its missing-source counterpart should withhold the policy or asset data and prevent the dependent write. A wrong-write control should use an incorrect charge or unrelated destination and verify both the failed intended effect and preservation of protected rows. Actual policy interpretation, full-population coverage, period, posting mechanics, calculations and verbatim source amounts remain deferred.
 
 No native effect suite was authored: the available public bundle contains the effect runner but no public world schema or native assertion definitions from which to establish a reproducible, valid synthetic assertion. No simulator or source gate was run; the integrator must independently qualify any later companion and effect controls.
+
+## Wave 60 public qualification
+
+The report's fixed controller address and required monthly charge and accumulated depreciation are explicit. Synthetic native Gmail cases vary recipient and literal amount formatting independently; the raw body regex checks both labelled values in the same stored body. The figures and asset are invented test data. The no-write control represents unresolved policy or source. The packet's Sheets writer merges cells and has no native ledger posting operation; the report fixtures prove no calculation or posting.
+
+The task-local author receipt records the replay of synthetic native controls. The operational task remains deferred. No actual service or application was used.

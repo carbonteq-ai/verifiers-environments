@@ -8,4 +8,8 @@ The native Sheets read requires a spreadsheet and worksheet and may return a lim
 
 The only allowed Calendly writer, calendly_create_event_type, accepts name, owner_id, duration, kind and is_active; its receipt returns the event type. It has no weekly availability argument, and the allowed tools include no Calendly cancellation writer or existing event read. Therefore creation alone cannot establish the requested weekly schedule, and cancellation cannot be carried out through this tool set. Gmail send returns a summary without the body, so a state readback is needed to verify exact notification text. The task's intended source locations and any simulator-specific interpretation of weekly office hours remain untested assumptions.
 
-No feedback draft, controls, actions, or effects suite is proposed: the public files do not expose a justified source identity or native assertion registry sufficient to make a reliable synthetic effect suite. No simulator or source gate was run; the integrator should reassess when source authority, tool coverage, and native assertion definitions are available.
+The authorized manager roster, organizational changes, weekly schedule, and who receives each team notice all remain deferred.
+
+## Wave 60 synthetic qualification
+
+Native create acknowledges the supplied owner in the returned event type for both a fictional current owner and a fictional former owner. It does not verify the role. The public writer at automationbench/tools/zapier/calendly/users.py accepts no weekly availability fields and does not cancel an existing event. An independent state check uses the created event type ID, and a second check confirms the former event type is still active. Scheduling, cancellation, and authorized team recipients remain unqualified.

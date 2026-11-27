@@ -42,3 +42,9 @@ receipt covers simulated Sheets writes and notifications. It records no
 settlement or market execution. Public source qualification still depends on
 verifying the live ledger, effective limits and permissible destination
 accounts, and establishing how the requested movements are recorded.
+
+## Wave 60 public qualification
+
+The original ledger effects are retained. The Gmail send receipt supplies the ID for the full message read. A new contrast strips a comma from the opening balance while preserving the simulated amounts, ledger effects and Slack delivery. Exact plain-body equality rejects the change. A separate successful send to a fixture recipient fails the exact primary treasury audience check. These checks qualify reporting syntax and destination in the fixture. Settlement still requires a native transaction receipt that the packet’s tools cannot produce.
+
+The task-local author receipt recomputes the synthetic native effects.
