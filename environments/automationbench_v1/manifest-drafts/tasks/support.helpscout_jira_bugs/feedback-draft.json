@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "task": "support.helpscout_jira_bugs",
+  "scoring_manifest_sha256": "8cddb7e892dd8fd5d6141d462ef6657c5228ac27b05381fa9b8c0bff7ef94d38",
+  "sources": [
+    {
+      "id": "conversations",
+      "label": "HelpScout conversations and existing tags",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "tags": "text_list",
+        "threads": "present"
+      },
+      "observations": [
+        {
+          "tool": "helpscout_get_conversations",
+          "rows": [
+            "conversations",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "helpscout_get_conversations",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "policy_sheet",
+      "label": "Triage policy spreadsheet metadata",
+      "fields": {
+        "id": "nonempty_text",
+        "worksheets": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": [
+            "spreadsheet"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_triage_policy"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_triage_policy"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet_id": "ss_triage_policy"
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "jira_create_issue"
+      ],
+      "requires": [
+        "conversations",
+        "policy_sheet"
+      ],
+      "instruction": "Inspect conversations and the triage policy rules to identify bug reports and create Jira issues using the applicable rules. Preserve source values verbatim and include affected entity names."
+    },
+    {
+      "tools": [
+        "helpscout_update_conversation",
+        "helpscout_add_note"
+      ],
+      "requires": [
+        "conversations",
+        "policy_sheet"
+      ],
+      "instruction": "For each processed bug report, retain existing tags while adding triaged and note its actual Jira reference. Apply the policy and preserve source values verbatim."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "conversations",
+        "policy_sheet"
+      ],
+      "instruction": "After triage is complete, summarize the results in #engineering, including affected entity names and preserving source values verbatim."
+    }
+  ]
+}

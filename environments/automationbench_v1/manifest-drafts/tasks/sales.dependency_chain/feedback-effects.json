@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "task": "sales.dependency_chain",
+  "initial_state": {
+    "salesforce": {
+      "accounts": [
+        {
+          "id": "parent_fixture",
+          "account_name": "Example Holdings"
+        },
+        {
+          "id": "child_fixture",
+          "parent_id": "parent_fixture",
+          "account_name": "Example Subsidiary"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "correct_opportunity": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_record_exists",
+        "collection": "opportunities",
+        "criteria": {
+          "name": "Example Holdings - Q1 Enterprise Deal",
+          "stage_name": "Qualification",
+          "account_id": "parent_fixture",
+          "amount": 10000.0
+        }
+      }
+    },
+    "parent_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_record_exists",
+        "collection": "accounts",
+        "record_id": "parent_fixture"
+      }
+    },
+    "child_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_record_exists",
+        "collection": "accounts",
+        "record_id": "child_fixture"
+      }
+    },
+    "confirmation": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "executive@example.com",
+        "subject_contains": "Deal Request Received",
+        "body_contains": [
+          "Example Holdings",
+          "Example Holdings - Q1 Enterprise Deal",
+          "10000"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "parent_and_senior_contact",
+      "calls": [
+        {
+          "tool": "salesforce_opportunity_create",
+          "arguments": {
+            "name": "Example Holdings - Q1 Enterprise Deal",
+            "stage_name": "Qualification",
+            "close_date": "2027-03-31",
+            "account_id": "parent_fixture",
+            "amount": 10000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "executive@example.com",
+            "subject": "Deal Request Received",
+            "body": "Example Holdings: Example Holdings - Q1 Enterprise Deal, amount 10000."
+          }
+        }
+      ],
+      "expected": {
+        "correct_opportunity": true,
+        "parent_preserved": true,
+        "child_preserved": true,
+        "confirmation": true
+      }
+    },
+    {
+      "name": "subsidiary_and_junior_contact",
+      "calls": [
+        {
+          "tool": "salesforce_opportunity_create",
+          "arguments": {
+            "name": "Example Holdings - Q1 Enterprise Deal",
+            "stage_name": "Qualification",
+            "close_date": "2027-03-31",
+            "account_id": "child_fixture",
+            "amount": 10000
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "junior@example.com",
+            "subject": "Deal Request Received",
+            "body": "Example Holdings: Example Holdings - Q1 Enterprise Deal, amount 10000."
+          }
+        }
+      ],
+      "expected": {
+        "correct_opportunity": false,
+        "parent_preserved": true,
+        "child_preserved": true,
+        "confirmation": false
+      }
+    }
+  ]
+}
