@@ -7,3 +7,9 @@ The synthetic effects independently check the intended pause, the boundary campa
 The original inventory and policy source checks and both write instructions remain. Their limits remain material: the packet supplies no account ID or policy sender, title, contents, or channel. A topical email can be outdated or unauthorized; account ownership, the effective policy and its exceptions must be confirmed. Inventory fields do not structurally enforce CTR availability, units, or calculation, and a single campaign read cannot establish the full population. Summary contents, exact source-value preservation, and verified completion of all eligible campaign changes before sending still depend on interpretation and readback. The request permits a no-change outcome, so no unconditional earlier status acknowledgment is imposed on the summary.
 
 JSON syntax was checked locally and the recipient rule and effect assertions were reviewed against the public native tool and assertion code. The source and simulator gates were not available to run in this workspace; the integrator must run them. In particular, world loading and the expected fixed-argument decisions are untested assumptions. Native Gmail recipient assertions include CC as well as TO, so the effects demonstrate the chosen examples rather than exact recipient-set preservation.
+
+## Wave 57
+
+The audit summary now checks for added CC or BCC after verifying the requested primary mailbox. The paired synthetic native calls retain the same qualifying campaign pause and summary and show that a CC can expose the same result to another mailbox while the intended send still succeeds. The rule does not determine retention holds, CTR calculation, the applicable policy, or the truth of the stated outcomes.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.

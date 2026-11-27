@@ -11,3 +11,9 @@ The request orders overdue prerequisite completion before course assignment. A c
 JSON syntax was checked locally. The public control and simulator gates were not run in this workspace; the integrator must run them. In particular, the native effect fixture and decision-control parsing remain untested assumptions. All names, IDs, policies, and values in the new examples are invented.
 
 The structured notice rule checks CC and BCC scope. The same permitted primary send succeeds natively with an extra CC, and independent readback flags the extra address. The rule does not establish the primary recipient, policy eligibility, or completion for each record.
+
+## Wave 57
+
+Each plan now requires one primary To entry. A paired control changes only the primary recipient list, and native paired cases keep the current course creation as a common prefix. Gmail accepts the second To address, and readback records the disclosure. Policy authority, full prerequisite completion, course selection, and employee address matching still require interpretation.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.

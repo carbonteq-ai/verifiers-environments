@@ -21,3 +21,9 @@ The log writer now binds its explicit `spreadsheet` and `worksheet` arguments to
 The baseline source checks and other write guidance remain. No action rules or baseline effect suite were supplied. The new synthetic suite covers the log destination rather than reproducing the baseline review's unrecorded manual ticket simulation. The request's merge-before-log relationship and the actual same-requester pairing are still dependent on prose and effect evaluation; the visible native writers do not expose a merge operation. The synthetic example assumes a prior confirmed disposition, and its amount and identities are invented. No live application actions were taken.
 
 The public control and simulator runners were not available in this workspace (`abce` is not installed on the accessible Python path), so the integrator must run both gates. The effect expectations follow the public tool and assertion code and remain untested here.
+
+## Wave 57
+
+The worksheet append now requires a populated effective payload, preserving the native payload aliases. The paired public proposals keep the same verified destination and observations. The native writer still accepts an empty append and increments the log row count without recording the intended disposition. The shape check cannot establish all required columns, requester equivalence, amount fidelity, or a genuine Freshdesk merge. Only native disposition actions actually taken should be reported.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.

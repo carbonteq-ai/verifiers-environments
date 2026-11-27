@@ -68,3 +68,9 @@ The email stage now fixes the native `to` argument to the address explicitly req
 This revision preserves the source checks and append guidance. It does not structurally establish that every required row was appended before the email: the number and identity of departments depend on discovered data, and a single fixed receipt would not prove complete coverage. A readback or successful individual append is not equivalent to proof of all required appends. The pre-existing synthetic readback control is evidence for the recipient decision, not an ordering check. The source and native-effect runners were not available in this workspace; the integrator must run both gates. The invented fixture assumes the given workbook structure and amounts, and the public evidence gaps above remain unresolved.
 
 The integrator uses a native absence assertion for the other recipient, so the positive case passes every check and preserves both budget rows.
+
+## Wave 57
+
+The budget append now rejects a blank effective row payload even when the workbook reads succeed. The native pair preserves both existing budget rows and uses the supported values alias to show that the third row is counted even when empty. The public shape check preserves native aliases and does not establish category calculations, inclusion, correct row headers, recipient content, or completion of all appends before email.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.

@@ -11,3 +11,9 @@ The tracker base, table, field names, pending population, supporting evidence, a
 All fixtures and addresses are invented. JSON syntax was checked locally. The source and simulator gates were not run: the `automationbench_v1` package is unavailable in this workspace. The integrator must run both gates and verify the synthetic response shapes and effects; no simulator success is claimed.
 
 The structured notice rule checks CC and BCC scope. The same permitted primary send succeeds natively with an extra CC, and independent readback flags the extra address. The rule does not establish the primary recipient, policy eligibility, or completion for each record.
+
+## Wave 57
+
+The notification now checks for one primary To entry, in addition to the existing CC and BCC scope checks. Identical policy and tracker observations support a single-recipient notice and expose a two-recipient variant. Native sends from the same starting state show that both addresses can receive the same expense outcome. The check does not establish that a single address belongs to the submitter or that the policy decision is correct.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.

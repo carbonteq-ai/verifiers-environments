@@ -1,11 +1,5 @@
-# Benefits enrollment review feedback
+# hr.benefits_enrollment_review
 
-The request requires enrollment of eligible employees, individual confirmation or missing-item emails containing each person's full name, and a summary in #benefits. The draft retains the complete topical Gmail guideline-candidate prerequisite for all three writers and the staged guidance for reviewing eligibility, tracker updates, and individual notifications.
+The added native effect changes only the full name in the not-yet-eligible notice. An accepted send to the right employee with the right reason still fails the requested notification when the surname is omitted. Tracker selection, policy authority, eligibility and counts remain inspection-level checks.
 
-The revised Slack stage fixes `channel` to `benefits`, the native spelling of the explicitly requested #benefits destination. The paired full-guideline controls propose the same summary with the same evidence: `benefits` matches, while `general` is a mismatch and should prompt correction. The unrelated and truncated searches still exercise missing and unavailable source evidence. This check addresses the accepted wrong-channel write after the required guideline read; it does not establish that the summary's counts or underlying work are correct.
-
-The retained synthetic native cases independently check the intended Slack message and preservation of the general channel. The correct case posts to benefits; the wrong-channel case posts the same text to general and fails both checks. The suite also retains cases for enrollment of an ineligible employee, a misdirected individual email, and disclosure of an employee's details in Slack, alongside checks of tracker rows and individual messages. The fixture's people, policy, records, and contents are invented.
-
-The packet does not identify an authoritative policy sender or location, tracker ID, review population, join key, or eligibility predicates. A complete candidate search is not proof of policy authority, tracker coverage, correct eligibility, recipient matching, completion of prior updates or emails, or accurate summary counts. Those remain dependent on further evidence and inspection; the draft does not assert structured coverage for them. The literal channel check does not resolve native channel IDs or aliases. The instruction to use aggregate counts and avoid personal details reflects the staged proposal and synthetic policy, rather than an explicit request for that exact format.
-
-JSON syntax was checked locally. The public source and simulator gates were not run here; the integrator must run them, including verifying the assumed fixed-argument decision statuses and native channel behavior.
+Public packet and synthetic evidence only. Existing source cases and native effect assertions were retained.

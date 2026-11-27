@@ -1,4 +1,7 @@
-# Calendar invite and reply
-The same-sender decoy receives the reply when the call uses its thread ID. A recipient/body assertion passes even though the thread-specific native check fails. The simulator also accepts a message-ID selector for the intended thread. The proposed hard thread_id binding was held so the manifest can preserve that legitimate native path.
+# simple.email_calendar_meeting_reply
 
-The instruction tells the model to use the verified target thread or message ID. A shared binding needs to qualify both forms with native selector precedence. Event timing, copied values, and event-before-reply ordering still rely on the email, instruction, and native effect checks.
+Confirmation requires an earlier successful Calendar receipt with the requested summary and an event ID. Controls distinguish completed creation, a same-batch proposal and a different event. Both Gmail selector forms remain. Timing, time zone and verified thread remain instruction and native effect checks.
+
+Public packet and synthetic evidence only. Existing source cases and native effect assertions were retained.
+
+The same-title, wrong-interval control passes the narrow receipt linkage while the native event assertion fails. The public request does not fix a timezone encoding. The instruction separately requires date, time and duration verification in the source context.

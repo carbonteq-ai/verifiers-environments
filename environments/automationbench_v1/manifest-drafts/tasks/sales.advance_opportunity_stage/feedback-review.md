@@ -11,3 +11,9 @@ Remaining gaps: the source checks do not prove which opportunity had the demo, t
 Validation: JSON syntax was checked locally. The public control command could not run because the `abce` package is unavailable in this workspace; native simulator effects and engine decisions are therefore untested assumptions for the integrator's independent gates. The synthetic fixture is derived from public native schemas and uses invented records and policy text.
 
 The integrator paired the same qualifying prefix with a proposal that additionally supplied amount. The native simulator commits the primary effect and the extra change in the contrast. The structured rule checks the write scope while leaving the dynamic policy, target, and exact content to independent verification.
+
+## Wave 57
+
+A full-text result is insufficient when Gmail reports that additional Opportunity Stage search matches were omitted. The added paired control holds the visible guidance and proposed stage constant while varying the reported population. Native pairs read the same account opportunities and then update the intended demo or the closed renewal. Search completeness does not prove authority, stage eligibility, or which opportunity is the demo. The native comparison establishes persistence of the write and protection of the other record.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.

@@ -44,7 +44,9 @@ REQUIRED_LOOKUP_ALIASES = {
 }
 
 # These native handlers only search records and record tool usage.
-OBSERVATIONAL_SEARCH_OR_WRITE = frozenset({"airtable_findManyRecords", "airtable_findRecord"})
+OBSERVATIONAL_SEARCH_OR_WRITE = frozenset({
+    "airtable_findManyRecords", "airtable_findRecord", "google_sheets_lookup_row",
+})
 
 # This callable mutates an email and remains available in benchmark task tool lists.
 # The upstream native API maps read status to label removal instead of registering this name.

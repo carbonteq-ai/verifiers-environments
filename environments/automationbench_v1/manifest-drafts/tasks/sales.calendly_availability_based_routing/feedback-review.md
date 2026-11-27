@@ -1,9 +1,5 @@
-# Review
+# sales.calendly_availability_based_routing
 
-The request identifies the prospect by exact email. The complete Salesforce Lead search can return a similar address as well as the exact match. The revised ownership stage binds `id` to the unique exact-email row. After the same policy, workbook, lead and booking evidence, the controls compare the exact Lead ID with the decoy ID. The latter is a plausible accepted write that would change the wrong lead; feedback should correct the target before the call. Existing source-present and source-missing controls remain in place.
+Calendly booking checks the exact invitee in the request. The paired synthetic call changes only the address. The event type, slot, host and Salesforce owner mapping still require policy and availability checks.
 
-The synthetic native suite starts each case with the same two invented leads. The correct call checks the requested owner and independently checks preservation of the prospect description and decoy owner. The wrong call updates the decoy and should fail both the intended-owner and decoy-preservation assertions. The public native implementation accepts these IDs and updates an existing lead; actual simulator execution remains untested here.
-
-The policy and workbook content determine rep eligibility, priority, timezone and availability. Their interpretation, the mapping from Calendly host to Salesforce user, and the booked date and slot remain model-interpreted: the public request does not supply those values or a fixed cross-system identity. The workbook grid may be incomplete beyond its native limit, and a booking readback alone does not establish that the host or date is correct. The original source checks and booking guidance remain; no unsupported ordering of the booking and ownership writes is asserted. The earlier proposal did not include an effects file, so the added suite covers the ownership target, not its described booking scenarios.
-
-Local JSON parsing succeeded. The public controls and simulator gates could not be run because the `abce` package is unavailable in this workspace; the integrator must run them. Synthetic receipts and expected outcomes are assumptions pending that independent validation.
+Public packet and synthetic evidence only. Existing source cases and native effect assertions were retained.

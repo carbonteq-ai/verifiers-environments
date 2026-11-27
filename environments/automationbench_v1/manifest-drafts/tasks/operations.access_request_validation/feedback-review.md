@@ -9,3 +9,9 @@ The new native effect cases independently check the intended R-17 creation, abse
 JSON was parsed locally. The public controls runner could not start because `abce` is unavailable; native effect cases and decision outcomes have not been run. The integrator must run both gates and verify the prose decision contrast and simulated effects. Source values in message bodies also need independent inspection because the available checks do not establish verbatim fidelity.
 
 The combined matching-route and returned-ID placement case now expects every effect assertion to pass, including both protected-record absence checks. The wrong-route and unrelated-placement cases each fail the corresponding effect or protection checks against the same initial world. This repairs the effect-contrast schema issue; simulator execution remains unverified locally.
+
+## Wave 57
+
+The task ID handoff now requires the success markers from the creation receipt. A synthetic receipt containing the ID but lacking the native single-result count cannot establish the handoff. A separate native pair uses the same task creation and generated ID, revealing that the simulator can accept placement in an unrouted section. Section and project routing, approval eligibility, and processed-row exclusion still require interpretation. Native readback records an Asana action and does not show production placement.
+
+The Wave 57 local receipt records public-control and native-effect results from the current sibling sources. Prior gate limitations above describe the baseline revision.
