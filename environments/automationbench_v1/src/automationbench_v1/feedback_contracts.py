@@ -41,6 +41,10 @@ REQUIRED_LOOKUP_ALIASES = {
 # These native handlers only search records and record tool usage.
 OBSERVATIONAL_SEARCH_OR_WRITE = frozenset({"airtable_findManyRecords", "airtable_findRecord"})
 
+# This callable mutates an email and remains available in benchmark task tool lists.
+# The upstream native API maps read status to label removal instead of registering this name.
+LEGACY_FEEDBACK_WRITES = frozenset({"gmail_mark_as_read"})
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -477,6 +481,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     def validate(tool: str, kinds: set[str]):
         action = _ZAPIER_TOOLS.get(tool)
         kind = TOOL_METADATA.get(action, {}).get("type")
+        if tool in LEGACY_FEEDBACK_WRITES:
+            kind = "write"
         if kind == "search_or_write" and tool in OBSERVATIONAL_SEARCH_OR_WRITE:
             kind = "search"
         if action is None or kind not in kinds:

@@ -34,6 +34,28 @@ def test_unscored_proposal_does_not_qualify_as_installed_feedback(action_payload
         validate_proposal_binding(registered)
 
 
+def test_visible_legacy_gmail_mark_as_read_is_a_feedback_write():
+    contract = FeedbackContract.model_validate(
+        {
+            "schema_version": 1,
+            "task": "support.example",
+            "scoring_manifest_sha256": "a" * 64,
+            "sources": [],
+            "writes": [
+                {
+                    "tools": ["gmail_mark_as_read"],
+                    "requires": [],
+                    "request_only": True,
+                    "instruction": "Mark only the message named in the user request as read.",
+                }
+            ],
+        }
+    )
+    validate_feedback_tools(contract, {"gmail_mark_as_read"})
+    with pytest.raises(ValueError, match="is not visible"):
+        validate_feedback_tools(contract, {"gmail_find_email"})
+
+
 def test_authoring_batches_include_reserved_tasks_with_public_inputs_only():
     items = [entry(n, "reserved" if n == 4 else "development") for n in range(11)]
     batches = build_feedback_authoring_batches(items)
