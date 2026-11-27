@@ -205,6 +205,22 @@ class Source(StrictModel):
         return data
 
     @model_validator(mode="after")
+    def validate_projection_defaults(self):
+        by_tool = {}
+        for projection in self.observations:
+            defaults = projection.default_arguments
+            if by_tool.setdefault(projection.tool, defaults) != defaults:
+                raise ValueError("source projections for the same tool require identical native defaults")
+        defaults = by_tool.get(self.lookup.tool, {})
+        if self.lookup.record_argument in defaults or any(
+            name in self.lookup.arguments
+            and (type(self.lookup.arguments[name]) is not type(value) or self.lookup.arguments[name] != value)
+            for name, value in defaults.items()
+        ):
+            raise ValueError("lookup cannot override a declared source default")
+        return self
+
+    @model_validator(mode="after")
     def validate_reference(self):
         if self.alternate_workbook_lookup:
             self.validate_alternate_workbook()
