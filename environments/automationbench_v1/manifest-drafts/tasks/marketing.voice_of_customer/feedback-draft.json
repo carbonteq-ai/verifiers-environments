@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "task": "marketing.voice_of_customer",
+  "scoring_manifest_sha256": "8480fe3345e9cb7be2ddf26ef799f6f9d1e821444693b6d5d3cd2aca065b10df",
+  "sources": [
+    {
+      "id": "feedback_log",
+      "label": "Feedback submissions in ss_feedback / ws_log",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_feedback"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_log"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_feedback"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_log"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_feedback",
+          "worksheet": "ws_log",
+          "row_count": 1000
+        }
+      }
+    },
+    {
+      "id": "framework",
+      "label": "Recent CX team messages containing the VoC framework update",
+      "fields": {
+        "text": "nonempty_text",
+        "ts": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channel_messages",
+          "rows": [
+            "messages",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "channel"
+              ],
+              "value": "cx-team"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channel_messages",
+        "arguments": {
+          "channel": "cx-team",
+          "limit": 100
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "google_sheets_update_row"
+      ],
+      "requires": [
+        "feedback_log",
+        "framework"
+      ],
+      "fixed_arguments": {
+        "spreadsheet": "ss_feedback",
+        "worksheet": "ws_log"
+      },
+      "instruction": "Use the observed submissions and latest applicable CX framework to categorize and classify the relevant rows. Preserve source values verbatim and update only the intended row and fields."
+    },
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "feedback_log",
+        "framework"
+      ],
+      "instruction": "Route the relevant submissions to appropriate teams using the observed feedback and current framework. Preserve source values verbatim and include relevant counts; establish recipients and routing authority before sending."
+    }
+  ]
+}
