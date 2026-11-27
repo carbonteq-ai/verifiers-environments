@@ -216,6 +216,8 @@ def _validate_action_controls(evidence: dict) -> None:
         raise ValueError("action control receipt must pass and match the composite receipt")
 
     case_kinds: dict[str, str] = {}
+    completion_tools: dict[str, str] = {}
+    acknowledged_completions: dict[str, set[str]] = {}
     cases = actions.get("cases")
     if not isinstance(cases, list) or not cases:
         raise ValueError("action control receipt needs passing cases")
@@ -230,11 +232,29 @@ def _validate_action_controls(evidence: dict) -> None:
             or case.get("observed") != case["expected"]
             or not isinstance(next_action := case.get("next_action"), dict)
             or (kind := next_action.get("kind"))
-            not in ("action", "read", "defer", "unmapped", "inspect_write")
+            not in ("action", "read", "defer", "unmapped", "inspect_write", "complete_write")
             or kind != case.get("expected_next_kind")
         ):
             raise ValueError("action control receipt needs distinct passing cases")
         case_kinds[name] = kind
+        expected = case.get("expected_completions")
+        if expected is not None or "observed_completions" in case:
+            if not isinstance(expected, dict) or case.get("observed_completions") != expected:
+                raise ValueError("action control receipt needs matching completion outcomes")
+            acknowledged_completions[name] = {
+                tool for tool, status in expected.items() if status == "acknowledged"
+            }
+        if kind == "complete_write":
+            tool = next_action.get("tool")
+            if (
+                not isinstance(tool, str)
+                or not tool.strip()
+                or not isinstance(next_action.get("known_arguments"), dict)
+                or expected is None
+                or expected.get(tool) != "missing"
+            ):
+                raise ValueError("action control receipt needs a verified missing completion")
+            completion_tools[name] = tool
     positive = _case_names(actions.get("positive_cases"))
     contrast = _case_names(actions.get("contrast_cases"))
     if (
@@ -242,7 +262,13 @@ def _validate_action_controls(evidence: dict) -> None:
         or not contrast
         or len(positive | contrast) < 2
         or not contrast <= case_kinds.keys()
-        or any(case_kinds.get(name) != "action" for name in positive)
+        or any(case_kinds.get(name) not in {"action", "complete_write"} for name in positive)
+        or any(
+            not any(
+                tool in acknowledged_completions.get(case, ()) for case in contrast if case != name
+            )
+            for name, tool in completion_tools.items()
+        )
     ):
         raise ValueError(
             "action control receipt needs distinct passing positive and contrast cases"

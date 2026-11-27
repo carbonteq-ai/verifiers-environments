@@ -201,6 +201,79 @@ def test_composite_action_receipt_records_on_the_existing_queue(tmp_path, mixed)
     assert status(path)[0]["attempts"][0]["evidence"] == receipt
 
 
+def completion_receipt(assignment):
+    receipt = action_receipt(assignment, mixed=True)
+    nested = receipt["action_controls"]
+    missing, acknowledged = nested["cases"]
+    missing.update(
+        expected={},
+        observed={},
+        expected_next_kind="complete_write",
+        next_action={
+            "kind": "complete_write",
+            "tool": "airtable_create_record",
+            "known_arguments": {"name": "Ada"},
+        },
+        expected_completions={"airtable_create_record": "missing"},
+        observed_completions={"airtable_create_record": "missing"},
+    )
+    acknowledged.update(
+        expected={},
+        observed={},
+        expected_next_kind="unmapped",
+        next_action={"kind": "unmapped"},
+        expected_completions={"airtable_create_record": "acknowledged"},
+        observed_completions={"airtable_create_record": "acknowledged"},
+    )
+    return receipt
+
+
+def test_completion_positive_and_acknowledged_contrast_record(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    receipt = completion_receipt(assignment)
+    published = []
+
+    record(path, "author", assignment.claim, receipt, publish=lambda: published.append(True))
+
+    assert published == [True]
+    assert status(path)[0]["attempts"][0]["evidence"] == receipt
+
+
+@pytest.mark.parametrize(
+    ("case_index", "updates"),
+    [
+        (0, {"observed_completions": {"airtable_create_record": "acknowledged"}}),
+        (
+            0,
+            {
+                "expected_completions": {"different_writer": "missing"},
+                "observed_completions": {"different_writer": "missing"},
+            },
+        ),
+        (
+            1,
+            {
+                "expected_completions": {"different_writer": "acknowledged"},
+                "observed_completions": {"different_writer": "acknowledged"},
+            },
+        ),
+        (0, {"next_action": {"kind": "verify_write"}, "expected_next_kind": "verify_write"}),
+    ],
+)
+def test_completion_receipt_rejects_unverified_or_unsupported_outcomes(tmp_path, case_index, updates):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    receipt = completion_receipt(assignment)
+    receipt["action_controls"]["cases"][case_index].update(updates)
+
+    with pytest.raises(ValueError, match="action control receipt"):
+        record(path, "author", assignment.claim, receipt, publish=lambda: pytest.fail("published"))
+    assert status(path)[0]["attempts"][0]["state"] == "active"
+
+
 def test_matching_composite_labels_cannot_reclassify_a_reserved_claim(tmp_path):
     path = tmp_path / "wave.sqlite"
     initialize(path, inventory(1), 1)
