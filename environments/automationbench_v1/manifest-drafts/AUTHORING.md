@@ -1,5 +1,15 @@
 # Manifest authoring guide
 
+Set `unavailable_evidence` on a writer only when the task requires evidence
+that its public tools cannot retrieve or establish. Describe the missing
+evidence and why the available tools cannot supply it. Keep locator receipts
+as separate observations. The teacher defers that writer even after a
+complete locator read. Each public control asserts
+`expected_unavailable_evidence`; every held writer needs a control after
+all its related observations are present. Native effect fixtures may show
+the consequences of dispatching a held proposal. Revisit the declaration
+when the task can obtain the missing evidence.
+
 Use `require_single_gmail_to: true` when the public request requires one
 direct Gmail recipient whose address comes from task evidence. Pass
 `expected_single_gmail_to` in each public case for that writer. Pair a

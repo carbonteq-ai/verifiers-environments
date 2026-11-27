@@ -84,6 +84,17 @@ def entry(n, split="unclassified"):
     }
 
 
+def test_unavailable_evidence_cannot_coexist_with_an_executable_action_for_the_same_tool(action_payload):
+    action_payload["writes"] = [{
+        "tools": ["zendesk_update_ticket"],
+        "requires": ["tickets"],
+        "instruction": "Wait for the conversation contents.",
+        "unavailable_evidence": "The public tools only expose metadata.",
+    }]
+    with pytest.raises(ValueError, match="an action cannot propose a writer held for unavailable evidence"):
+        FeedbackContract.model_validate(action_payload)
+
+
 def test_unscored_proposal_does_not_qualify_as_installed_feedback(action_payload):
     contract = FeedbackContract.model_validate({**action_payload, "scoring_manifest_sha256": None})
     validate_proposal_binding(contract)

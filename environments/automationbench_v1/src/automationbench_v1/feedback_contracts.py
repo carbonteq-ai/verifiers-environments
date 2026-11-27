@@ -948,6 +948,7 @@ class Write(StrictModel):
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     require_populated_sheet_row: StrictBool = False
     require_single_gmail_to: StrictBool = False
+    unavailable_evidence: Text | None = None
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
     completion: WriteCompletion | None = None
@@ -987,6 +988,8 @@ class Write(StrictModel):
             data.pop("require_populated_sheet_row", None)
         if not self.require_single_gmail_to:
             data.pop("require_single_gmail_to", None)
+        if self.unavailable_evidence is None:
+            data.pop("unavailable_evidence", None)
         if self.single_write is None:
             data.pop("single_write", None)
         if self.calculation is None:
@@ -1021,6 +1024,12 @@ class Write(StrictModel):
             raise ValueError("a write argument can require only one handoff")
         if self.single_write and len(self.tools) != 1:
             raise ValueError("a single-write rule requires one writer with one receipt shape")
+        if self.unavailable_evidence is not None and (
+            not self.unavailable_evidence.strip()
+            or self.completion or self.payload_patch or self.require_populated_sheet_row
+            or self.require_single_gmail_to
+        ):
+            raise ValueError("an unavailable evidence hold needs a reason and cannot qualify payloads or completion")
         if self.require_single_gmail_to and (
             self.tools != ("gmail_send_email",)
             or (self.allowed_arguments and "to" not in self.allowed_arguments)
@@ -1378,6 +1387,7 @@ class FeedbackContract(StrictModel):
                     or producer.payload_patch
                     or producer.require_populated_sheet_row
                     or producer.require_single_gmail_to
+                    or producer.unavailable_evidence
                     or (producer.preserve_collection and not eligibility.category)
                 ):
                     raise ValueError("a qualified receipt producer must use reconstructible eligibility")
@@ -1421,6 +1431,10 @@ class FeedbackContract(StrictModel):
                     binding.direct_read.validate_source(source)
             for prerequisite in write.after_actions:
                 coverage = prerequisite.coverage
+                if coverage and (
+                    stage := write if coverage.tool in write.tools else used_writes.get(coverage.tool)
+                ) and stage.unavailable_evidence:
+                    raise ValueError("action coverage cannot require a writer held for unavailable evidence")
                 if (
                     coverage
                     and coverage.tool not in used_writes
@@ -1436,6 +1450,11 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"duplicate feedback action {action.id}")
             action_ids.add(action.id)
             action.validate_sources(prior)
+            if any(
+                call.tool in used_writes and used_writes[call.tool].unavailable_evidence
+                for call in action.calls
+            ):
+                raise ValueError("an action cannot propose a writer held for unavailable evidence")
             action_sources = {action.source, *action.requires}
             if action.rule:
                 action_sources.add(action.rule.source)
