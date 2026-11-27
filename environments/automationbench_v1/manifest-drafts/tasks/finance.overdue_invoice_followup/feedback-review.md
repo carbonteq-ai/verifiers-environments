@@ -20,3 +20,7 @@ The tracker supplies amounts, invoice numbers, billing contacts, overdue age, an
 - The policy projection recognizes a matching full plain-text message. Selection of the latest authoritative policy among conflicting messages, differently titled policies, and HTML-only policy bodies needs separate coverage.
 - The qualified observation shape is a complete inline worksheet grid. Scoped bulk reads and pagination are deferred for larger trackers. A truncated grid remains missing evidence.
 - The draft states the row and successful-send dependency in guidance. Qualification still needs an interpreter-level link from the send receipt to the exact invoice row, plus automated checks of routing, amount fidelity, date, and preservation. The native replay checks were independent of the companion's source interpreter. This draft has yet to run a new model continuation or be published as a qualified companion.
+
+## Automated authoring controls
+
+The later author supplied matched native cases for a reminder with the corresponding row update and for an accepted update to the wrong row. The earlier development profile is retained because it already requires the full invoice grid and policy body. The added public decision cases exercise both writers with those two prerequisites, metadata without invoice rows, and an incomplete worksheet. Their invoice, policy and recipient values are invented. The positive native case and the wrong-row contrast independently check committed changes and preservation.
