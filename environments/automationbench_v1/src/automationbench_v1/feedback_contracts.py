@@ -427,6 +427,38 @@ class WriteCompletion(StrictModel):
         return self
 
 
+class CollectionPreservation(StrictModel):
+    source: Name
+    target_argument: Name
+    target_field: Text
+    argument: Name
+    field: Text
+    encoding: Literal["csv", "list"]
+    empty_csv_noop: bool = False
+    invalidated_by: Annotated[dict[Name, Name], Field(max_length=8)] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_encoding(self):
+        if self.empty_csv_noop and self.encoding != "csv":
+            raise ValueError("empty text no-op requires CSV encoding")
+        return self
+
+    def replaces(self, value):
+        return value is not None and not (self.empty_csv_noop and value == "")
+
+    def validate_source(self, required, sources):
+        if self.source not in required:
+            raise ValueError("collection preservation needs a required source")
+        source = sources[self.source]
+        if source.fields.get(self.target_field) != "nonempty_text":
+            raise ValueError("collection preservation needs a nonempty target field")
+        if source.fields.get(self.field) != "text_list":
+            raise ValueError("collection preservation needs a projected text list")
+        projections = [item for item in source.observations if item.tool == source.lookup.tool]
+        if source.reference or not projections or any(not p.population_count for p in projections):
+            raise ValueError("collection preservation needs a complete direct lookup")
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -441,6 +473,7 @@ class Write(StrictModel):
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
     completion: WriteCompletion | None = None
+    preserve_collection: CollectionPreservation | None = None
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -472,6 +505,8 @@ class Write(StrictModel):
             data.pop("calculation", None)
         if self.completion is None:
             data.pop("completion", None)
+        if self.preserve_collection is None:
+            data.pop("preserve_collection", None)
         return data
 
     @model_validator(mode="after")
@@ -496,10 +531,19 @@ class Write(StrictModel):
         dynamic_arguments = {handoff.argument for handoff in self.handoffs}
         if self.binding:
             dynamic_arguments.update(self.binding.arguments)
+        if rule := self.preserve_collection:
+            if rule.argument == rule.target_argument:
+                raise ValueError("collection preservation requires a separate target argument")
+            if rule.argument in dynamic_arguments | self.fixed_arguments.keys() | set(self.empty_json_list_arguments):
+                raise ValueError("collection preservation cannot overlap another argument constraint")
+            if self.calculation and self.calculation.argument == rule.argument:
+                raise ValueError("collection preservation cannot overlap a calculation")
+            if set(self.tools) & rule.invalidated_by.keys():
+                raise ValueError("collection preservation already tracks its own writers")
         if self.completion:
             if not self.single_write:
                 raise ValueError("completion requires one writer with a declared native acknowledgment")
-            if self.handoffs or self.after_receipts or self.calculation or any(
+            if self.handoffs or self.after_receipts or self.calculation or self.preserve_collection or any(
                 item.target_argument is not None for item in self.after_actions
             ):
                 raise ValueError("completion requires a single write with aggregate prerequisites")
@@ -714,6 +758,8 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
             if write.calculation:
                 write.calculation.validate_sources(write.requires, prior)
+            if write.preserve_collection:
+                write.preserve_collection.validate_source(write.requires, prior)
             if binding := write.binding or (write.completion.binding if write.completion else None):
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
@@ -847,6 +893,7 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 or step.fixed_arguments
                 or step.empty_json_list_arguments
                 or step.calculation
+                or step.preserve_collection
             ):
                 signature = inspect.signature(action).parameters
                 parameters = signature.keys() - {"world"}
@@ -858,6 +905,10 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     raise ValueError(f"{tool} declares an unknown fixed write argument")
                 if step.calculation and step.calculation.argument not in parameters:
                     raise ValueError(f"{tool} declares an unknown calculated write argument")
+                if step.preserve_collection and {
+                    step.preserve_collection.argument, step.preserve_collection.target_argument
+                } - parameters:
+                    raise ValueError(f"{tool} declares an unknown collection preservation argument")
                 if not set(step.empty_json_list_arguments) <= parameters:
                     raise ValueError(f"{tool} declares an unknown empty JSON list argument")
                 if any(
@@ -894,6 +945,11 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 inputs.add(receipt.from_text_argument)
             if inputs - parameters:
                 raise ValueError(f"{receipt.from_tool} declares unknown receipt scope arguments")
+        if step.preserve_collection:
+            for tool, target in step.preserve_collection.invalidated_by.items():
+                mutator = validate(tool, write_kinds | {"search_or_write"})
+                if target not in inspect.signature(mutator).parameters.keys() - {"world"}:
+                    raise ValueError(f"{tool} declares an unknown collection target argument")
         for requirement in step.after_actions:
             if coverage := requirement.coverage:
                 native = validate(coverage.tool, write_kinds)

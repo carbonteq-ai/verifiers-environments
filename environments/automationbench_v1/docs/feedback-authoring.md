@@ -111,6 +111,38 @@ write that qualification must catch. State which obligations the draft
 covers and any deferred gap. Sources and tool limitations that recur across
 tasks belong in one integrator-owned adapter issue.
 
+For an important write with all source reads satisfied, compare a correct
+proposal and a plausible wrong proposal. Where the request or a visible tool
+result establishes the correct target, value, occurrence, or prerequisite,
+use the matching structured write check. Keep the source history the same
+between the two controls. In native effects, check the intended change and
+protected records independently. Record any part of the effect that still
+depends on the model interpreting prose.
+
+Use `preserve_collection` for a writer whose optional argument replaces a
+whole collection that the request expects it to extend. Declare the required
+`source`, the write's `target_argument` and corresponding source
+`target_field`, the collection `argument`, its projected `field`, and
+`encoding` (`csv` or `list`). The source needs a complete direct lookup
+with a native count, a nonempty identity field, and a text-list field. The
+engine checks the same target in the latest exact lookup and holds changes
+if a later replacement attempt makes the collection uncertain. In
+`invalidated_by`, map any other allowed writer that can change the collection
+to its target argument. Omitted and null values leave the check inactive.
+Set `empty_csv_noop` only when the native writer ignores an exact empty
+string. The check treats values as a
+case-sensitive set. When a single replacement omits existing values and an
+acknowledged conditional write prerequisite supplies the only proposed
+addition, the engine can render the corrected collection. Other additions
+still need explicit authority.
+
+In the public case set `expected_preservation` to a list in proposed-call
+order for effective replacements. Use `matched`, `drops_values`, `unavailable`,
+`ambiguous`, `invalid`, or `conflict`. Exercise a successful extension and
+an accepted removal of an existing member. A receipt confirms a prior write
+occurred. Keep any policy eligibility in the guidance unless the contract
+also checks it.
+
 The authoring queue defaults to ten tasks per batch. Assign each worker
 exclusive ownership of one task directory. The integrator owns shared source
 schemas, runtime adapters, and admission. Compile and inspect each proposal,
