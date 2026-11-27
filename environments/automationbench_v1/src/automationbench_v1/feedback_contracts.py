@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import json
 import re
 from functools import lru_cache
 from importlib.resources import files
@@ -48,6 +49,18 @@ LEGACY_FEEDBACK_WRITES = frozenset({"gmail_mark_as_read"})
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+def empty_json_list(value: object) -> bool:
+    """Recognize the supported empty forms of an optional JSON string argument."""
+    if value is None or value == "":
+        return True
+    if not isinstance(value, str):
+        return False
+    try:
+        return json.loads(value) == []
+    except (ValueError, RecursionError):
+        return False
 
 
 class Match(StrictModel):
@@ -246,6 +259,7 @@ class Write(StrictModel):
     binding: WriteBinding | None = None
     after_receipts: Annotated[tuple[ReceiptPrerequisite, ...], Field(max_length=8)] = ()
     fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
+    empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -269,6 +283,8 @@ class Write(StrictModel):
             data.pop("after_receipts", None)
         if not self.fixed_arguments:
             data.pop("fixed_arguments", None)
+        if not self.empty_json_list_arguments:
+            data.pop("empty_json_list_arguments", None)
         return data
 
     @model_validator(mode="after")
@@ -293,6 +309,13 @@ class Write(StrictModel):
             dynamic_arguments.update(self.binding.arguments)
         if self.fixed_arguments.keys() & dynamic_arguments:
             raise ValueError("a fixed write argument cannot also be a binding or handoff")
+        empty_lists = set(self.empty_json_list_arguments)
+        if len(empty_lists) != len(self.empty_json_list_arguments):
+            raise ValueError("empty JSON list arguments must be distinct")
+        if empty_lists & (self.fixed_arguments.keys() | dynamic_arguments):
+            raise ValueError(
+                "an empty JSON list argument cannot also have a fixed value or binding"
+            )
         if len({requirement.action for requirement in self.after_actions}) != len(
             self.after_actions
         ):
@@ -607,14 +630,25 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 or step.binding
                 or step.after_receipts
                 or step.fixed_arguments
+                or step.empty_json_list_arguments
             ):
-                parameters = inspect.signature(action).parameters.keys() - {"world"}
+                signature = inspect.signature(action).parameters
+                parameters = signature.keys() - {"world"}
                 if any(handoff.argument not in parameters for handoff in step.handoffs):
                     raise ValueError(f"{tool} declares an unknown handoff argument")
                 if step.binding and not step.binding.arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown binding argument")
                 if not step.fixed_arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown fixed write argument")
+                if not set(step.empty_json_list_arguments) <= parameters:
+                    raise ValueError(f"{tool} declares an unknown empty JSON list argument")
+                if any(
+                    not empty_json_list(signature[name].default)
+                    for name in step.empty_json_list_arguments
+                ):
+                    raise ValueError(
+                        f"{tool} requires an optional empty default for JSON list checks"
+                    )
                 if any(receipt.argument not in parameters for receipt in step.after_receipts):
                     raise ValueError(f"{tool} declares an unknown receipt target argument")
                 if any(

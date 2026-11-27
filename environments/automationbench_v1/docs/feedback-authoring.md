@@ -195,6 +195,13 @@ and source-backed arguments use the same public binding controls.
 Include fixed values in `expected_bound_arguments` even when a source
 binding is unresolved. Fixed values must not overlap another binding or handoff.
 
+Use `empty_json_list_arguments` when the task requires an optional
+JSON-encoded list to stay empty. Omission, null, an empty string and a
+serialized empty list satisfy the check. A populated list or invalid
+encoding produces a request to omit that field. Cover the allowed empty
+forms and include `expected_clear_arguments` for rejected proposals.
+The native parameter must have an empty default.
+
 Build synthetic initial states from the native world schema. A tool
 argument or display field can differ from its stored field name. For example,
 stored Salesforce accounts need `account_name`; search results display `Name`.
