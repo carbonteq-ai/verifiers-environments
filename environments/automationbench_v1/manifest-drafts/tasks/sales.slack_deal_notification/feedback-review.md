@@ -7,3 +7,7 @@ The latest process guidelines are not identified by the request or by a visible 
 All IDs, state, and receipt contents are synthetic; the opportunity name and channel reference come from the public request. The exact-name eligibility assumption may exclude a real opportunity whose displayed name differs from the request, and requires review against real receipts. The fixed stage checks only the stage argument, not any separate won/closed flags. The effect suite covers a stage update, not the full announcement workflow.
 
 JSON syntax was checked locally. The public control and simulator gates could not be run: `python3 -m abce.teacher.public_controls` failed because the `abce` package is not installed in this workspace. Consequently the binding statuses, partial-refresh behavior, world loading, and effect assertions are untested assumptions for independent integrator review.
+
+## Wave 63 check
+
+The native pair posts the same win in the same Slack channel and updates the same opportunity to Closed Won. Only the Salesforce note differs. Native next_step is a synthetic vehicle for the location, and the current public binding verifies the opportunity and stage without cross-checking the note against Slack.

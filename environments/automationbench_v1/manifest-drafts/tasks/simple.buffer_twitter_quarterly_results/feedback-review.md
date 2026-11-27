@@ -10,9 +10,6 @@ The source only establishes that a complete list includes at least one Twitter r
 
 The public native post assertions check channel, text substring, and status, but do not verify method, due_at, organization, full wording, or tone. The synthetic scheduled timestamp is illustrative, not a claim about the task clock or timezone. The requested relative date and local noon must be resolved at execution; the packet supplies no timezone. The write response's display fields omit method and due_at, so verifying the scheduled time requires state readback or an independent suitable inspection. Qualification must inspect the full content, actual schedule and destination, and preservation independently.
 
-JSON syntax was checked locally. The public source and effect gates were not run: `python3 -m abce.teacher.public_controls` failed because the `abce` package is unavailable in this environment. Consequently the control statuses, assertion encoding, world fixture, and simulator outcomes remain untested assumptions for the integrator's independent gates. The scoring digest is copied from the packet and was not independently validated against an installed manifest.
-## Evidence-backed write destination
-
 The write now binds `channel_id` and `organization_id` to the same eligible
 row from the latest complete `buffer_list_channels(organization_id="org_001")`
 result. The row must be owned by the requested organization, use Twitter, and
@@ -37,3 +34,12 @@ the exact stored timestamp. The scheduled control passes. The queue default
 and a scheduled post one hour late both stay on Twitter and preserve the
 existing post, while failing the timestamp check. The explicit UTC fixture is
 illustrative. Deriving local noon for the real request remains separate.
+
+
+## Wave 63 refinement
+
+The Buffer receipt supplies post_id for retry protection. Same-prefix duplicate, acknowledged and uncertain cases exercise that guard, and native replay counts the resulting posts independently. The relative schedule and full wording still require interpretation. The timestamp check uses an illustrative clock.
+
+A qualified destination and scheduling mode yield a partial decision while the relative time and requested copy remain unresolved.
+
+Integration review retained the native repeat cases. Verify prior outcomes against the exact intended target and effect before retrying. The public rule does not treat an unrelated acknowledgement from the same tool as a duplicate.

@@ -7,3 +7,7 @@ The source-present control is only a prerequisite, not authority to send. The pa
 Synthetic effects illustrate a correct fictional summary and a plausible wrong full-roster summary over the same world; their invented policy and amounts are examples, not evidence of the actual guidelines. Native Gmail body assertions normalize formatting, so they cannot independently prove comma placement or verbatim numeric formatting. No external service or real app action was used. Public source and simulator gates are left to the integrator; local execution depends on the candidate engine being available.
 
 Local review: all JSON files parse with Python 3. The public controls runner could not be executed because the `abce` package is not installed in this workspace (`ModuleNotFoundError`); the effect runner shares that unavailable environment. Source statuses, fixed-argument behavior, empty initial world loading, native effects, and assertion outcomes therefore remain untested assumptions for the integrator. The projection requires explicit empty query, where clause, and field-selection arguments to exclude filtered reads; the lookup is intentionally narrow and equivalent calls omitting defaults are not covered.
+
+## Wave 63 review
+
+The structured Gmail audience checks effective To, CC and BCC entries and accepts empty copy fields. Matched controls vary one recipient field at a time. The native Gmail effects keep the payload constant and independently check that an added CC reaches an unintended recipient.

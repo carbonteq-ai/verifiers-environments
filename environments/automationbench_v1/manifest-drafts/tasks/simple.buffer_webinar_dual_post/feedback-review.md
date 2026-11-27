@@ -7,3 +7,7 @@ The revised decision check fixes `organization_id` to `org_001` and `method` to 
 The native cases start from the same invented world. They retain the two-channel success and wrong-destination comparison and add a queue-instead-of-schedule case. The scheduled-time assertion independently checks the Twitter post's `due_at`; the existing post and absence of a post on the wrong channel are checked separately. The schedule timestamp is illustrative: the request does not specify a posting time or timezone for Thursday, and the webinar year and reference date need context. Content completeness, exact destination selection, duplicate posts, and the LinkedIn schedule still require interpretation or independent inspection. The public assertion supports `due_at`, but does not check method or organization; the fixed-argument control checks those submitted arguments.
 
 Public native code and schemas were reviewed. The integrator must run the independent source and simulator gates; these synthetic cases have not been executed here. No external service was called.
+
+## Wave 63 check
+
+Buffer records a due timestamp independently for each channel. The synthetic pair holds Twitter unchanged and moves LinkedIn to the next Thursday. Both posts still exist and use the schedule method, but only one pair has the fixture due time on both channels. The date remains illustrative and is not a request-derived patch.

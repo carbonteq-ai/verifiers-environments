@@ -7,3 +7,10 @@ The existing history, subscriber, and legal-channel prerequisites carry forward.
 The public author gate passed all ten controls and five native effect cases using both sibling sources. The proposal uses public tool contracts and invented fixture data in local simulator calls.
 
 The subscriber write binds the explicit workbook and worksheet. Native replay uses the same worksheet ID in another workbook to verify the destination contrast. An empty or incomplete legal-channel history still needs inspection before changing subscribers.
+
+
+## Wave 63 refinement
+
+The newsletter checks the prior SENT acknowledgment before retrying. Readback of the first delivery still passes when another is sent, while the independent count fails. Article selection and subscriber policy remain partial.
+
+Integration review retained the native repeat cases. Verify prior outcomes against the exact intended target and effect before retrying. The public rule does not treat an unrelated acknowledgement from the same tool as a duplicate.

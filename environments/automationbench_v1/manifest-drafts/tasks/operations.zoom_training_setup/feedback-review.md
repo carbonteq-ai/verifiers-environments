@@ -9,3 +9,7 @@ The paired decision controls hold that trainer receipt constant and compare the 
 The draft maps creation of the Zoom meeting, Monday item, Gmail message, and Airtable record, with fixed public destinations and Zoom meeting type. Monday status and attendee-count updates, their created-item handoff, meeting time and trainer host, the Airtable field content/status, and exact source-value fidelity remain unmapped or prose-dependent. Current policy may impose additional requirements. The synthetic native calls do not prove that policy or schedule requirements were met.
 
 Local verification: JSON files were generated, but the public source and simulator gates could not run because the `abce` package is absent from the available Python environment. The integrator must independently validate the schema, source projections, decision outcomes, and simulator effects; no real service was called.
+
+## Wave 63 review
+
+The structured Gmail audience checks effective To, CC and BCC entries and accepts empty copy fields. Matched controls vary one recipient field at a time. The native Gmail effects keep the payload constant and independently check that an added CC reaches an unintended recipient.

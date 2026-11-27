@@ -5,3 +5,7 @@ Public evidence: the request names the base and table. The public Airtable write
 The request supplies no message ID, exact subject, or unique selection rule. The suggested `inquiry` search is not proof of completeness or identity: an unrelated message can satisfy the source, and a relevant one may use other wording. The structured destination check does not validate the sender, email, topic, field names, or uniqueness; those still need interpretation and independent verification. HTML-only messages and messages without a plain body remain outside this conservative source projection. No action is declared because the intended inquiry cannot be uniquely identified from public evidence.
 
 The JSON files were syntax-checked. The public source and simulator gates were not run: the candidate `abce` package is unavailable in this workspace. The integrator must run those gates, including the fixed-argument statuses and both native effect cases.
+
+## Wave 63 review
+
+The paired controls exercise recovery from a metadata-only search through a full direct read. The native pair reads the same message and changes only the Airtable Email field, contrasting the mailbox with the full display header. Interpreting the email and enforcing its extracted fields remain review steps.

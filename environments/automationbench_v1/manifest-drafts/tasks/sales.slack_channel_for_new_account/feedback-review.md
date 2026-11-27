@@ -5,3 +5,7 @@ The user specifically requires pinned guidelines in #general. The allowed Slack 
 The effects suite uses an invented hypothetical channel naming convention solely to demonstrate a correct-versus-wrong customer write and preservation of another channel. It does not assert that this is the real convention. Native source code shows channel creation normalizes names and refuses an existing name; the assertion checks channel existence. The initial empty world and all synthetic controls are assumptions pending the integrator's simulator gate.
 
 Local review checked JSON syntax and public tool response shapes. The public controls runner could not run here: the `abce` package is not installed on the available Python path. Binding behavior for a superseding incomplete result, simulator world defaults, and the native effect outcomes therefore remain untested and require independent gates. No external service or real app action was used.
+
+## Wave 63 check
+
+The public account lookup binds the account ID. The synthetic native pair creates the same channel and then writes either its name or a different name into the account description. Both Salesforce writes can succeed. Description is a fixture mechanism rather than an authoritative note location, and the current contract cannot tie note content to the channel creation receipt.

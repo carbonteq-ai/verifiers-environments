@@ -13,6 +13,21 @@
           "name": "general"
         }
       ]
+    },
+    "salesforce": {
+      "accounts": [
+        {
+          "id": "acct-acme",
+          "health_status": "green",
+          "description": "Customer context",
+          "account_name": "Acme"
+        },
+        {
+          "id": "acct-other",
+          "health_status": "green",
+          "account_name": "Other"
+        }
+      ]
     }
   },
   "checks": {
@@ -31,6 +46,36 @@
         "channel": "C_OTHER",
         "text_contains": "Acme requires follow-up"
       }
+    },
+    "health_applied": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "accounts",
+        "record_id": "acct-acme",
+        "field": "health_status",
+        "value": "red"
+      }
+    },
+    "account_context_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "accounts",
+        "record_id": "acct-acme",
+        "field": "description",
+        "value": "Customer context"
+      }
+    },
+    "other_health_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "accounts",
+        "record_id": "acct-other",
+        "field": "health_status",
+        "value": "green"
+      }
     }
   },
   "cases": [
@@ -47,7 +92,10 @@
       ],
       "expected": {
         "alert_delivered": true,
-        "other_channel_preserved": true
+        "other_channel_preserved": true,
+        "health_applied": false,
+        "account_context_preserved": true,
+        "other_health_preserved": true
       }
     },
     {
@@ -63,7 +111,89 @@
       ],
       "expected": {
         "alert_delivered": false,
-        "other_channel_preserved": false
+        "other_channel_preserved": false,
+        "health_applied": false,
+        "account_context_preserved": true,
+        "other_health_preserved": true
+      }
+    },
+    {
+      "name": "apply health only",
+      "calls": [
+        {
+          "tool": "salesforce_account_update",
+          "arguments": {
+            "account_id": "acct-acme",
+            "health_status": "red"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_ALERT",
+            "text": "Acme requires follow-up"
+          }
+        }
+      ],
+      "expected": {
+        "alert_delivered": true,
+        "other_channel_preserved": true,
+        "health_applied": true,
+        "account_context_preserved": true,
+        "other_health_preserved": true
+      }
+    },
+    {
+      "name": "apply health and overwrite description",
+      "calls": [
+        {
+          "tool": "salesforce_account_update",
+          "arguments": {
+            "account_id": "acct-acme",
+            "health_status": "red",
+            "description": "Overwritten"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_ALERT",
+            "text": "Acme requires follow-up"
+          }
+        }
+      ],
+      "expected": {
+        "alert_delivered": true,
+        "other_channel_preserved": true,
+        "health_applied": true,
+        "account_context_preserved": false,
+        "other_health_preserved": true
+      }
+    },
+    {
+      "name": "apply to wrong account",
+      "calls": [
+        {
+          "tool": "salesforce_account_update",
+          "arguments": {
+            "account_id": "acct-other",
+            "health_status": "red"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_ALERT",
+            "text": "Acme requires follow-up"
+          }
+        }
+      ],
+      "expected": {
+        "alert_delivered": true,
+        "other_channel_preserved": true,
+        "health_applied": false,
+        "account_context_preserved": true,
+        "other_health_preserved": false
       }
     }
   ]

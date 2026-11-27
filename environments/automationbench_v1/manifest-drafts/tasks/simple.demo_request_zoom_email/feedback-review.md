@@ -9,3 +9,7 @@ The reply now requires an earlier Zoom acknowledgment with a returned meeting ID
 The public control and simulator gates were not run: `python3 -m abce.teacher.public_controls` fails because `abce` is unavailable. The integrator must validate the control statuses, receipt paths, world decoding and native effect assertions. In particular, the expected status for the wrong-title acknowledgment is an untested interpretation of the receipt rule. The effect suite has not independently verified the sent email or its recipient. All fixture contents and identities are invented; no native services were contacted.
 
 The integrator verified that a successful receipt for a different meeting is a mismatch and blocks the proposed reply.
+
+## Wave 63 review
+
+The prior receipt now requires a native Zoom join URL as well as a successful creation and matching title and duration. The native pair passes the actual generated URL into a reply or substitutes a fabricated link. The effect checks the requester and thread against the fixture. The runtime prerequisite cannot validate the body, selected thread, or timezone.

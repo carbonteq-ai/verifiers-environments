@@ -7,3 +7,7 @@ The Asana phase binds the exact workspace and title and keeps the existing instr
 Synthetic effects cover either write order, each write alone, neither write, the wrong destinations, the wrong campaign, and task title mismatches. They verify that the unrelated Slack message remains present and show when a launch message reaches the other channel. The native Asana evidence is the recorded simulator action and its returned fields. All receipts and state effects are from public synthetic fixtures.
 
 The explicit destination now uses canonical channel=#marketing because the public tools cannot resolve an opaque Slack ID. The native equivalent channel_name alone needs correction. The single-write guard holds duplicate proposals, and the native duplicate case verifies the channel count. The exact Asana receipt still does not verify completed=false.
+
+## Wave 63 check
+
+The existing public decision pair rejects thread_ts on the launch announcement. The native pair first creates the same unrelated planning thread in each replay. It then sends the same launch text to the same destination either as a top-level post or as a reply using the parent timestamp from the first write. Both cases store the announcement and return its exact text. The reply action receipt records that its thread_ts resolved from the parent send. The text check alone cannot distinguish a reply from a top-level post. These additional cases keep the original initial world and single-post count check.
