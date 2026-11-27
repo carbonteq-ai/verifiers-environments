@@ -2,14 +2,177 @@
   "schema_version": 1,
   "task": "finance.lease_payment_schedule",
   "initial_state": {
-    "gmail": {"messages": [{"id": "fixture_inbox", "from_": "sender@example.test", "to": ["user@example.test"], "subject": "Unrelated", "body_plain": "Keep this message", "label_ids": ["INBOX"]}]}
+    "gmail": {
+      "messages": [
+        {
+          "id": "fixture_inbox",
+          "from_": "sender@example.test",
+          "to": [
+            "user@example.test"
+          ],
+          "subject": "Unrelated",
+          "body_plain": "Keep this message",
+          "label_ids": [
+            "INBOX"
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C_FIX_LEASE",
+          "name": "finance-alerts"
+        },
+        {
+          "id": "C_FIX_OTHER",
+          "name": "general"
+        }
+      ]
+    }
   },
   "checks": {
-    "schedule_email": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "controller@company.example.com", "subject_contains": "Lease schedule", "body_regex": "1,234\\.50"}},
-    "unrelated_preserved": {"before": true, "assertion": {"type": "gmail_message_has_label", "message_id": "fixture_inbox", "label_id": "INBOX"}}
+    "schedule_email": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "controller@company.example.com",
+        "subject_contains": "Lease schedule",
+        "body_regex": "1,234\\.50"
+      }
+    },
+    "unrelated_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_has_label",
+        "message_id": "fixture_inbox",
+        "label_id": "INBOX"
+      }
+    },
+    "renewal_in_finance": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "finance-alerts",
+        "text_contains": "Example lease renews"
+      }
+    },
+    "general_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "general",
+        "text_contains": "Example lease renews"
+      }
+    },
+    "renewal_text_exact": {
+      "before": false,
+      "receipt": {
+        "call": "renewal",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Example lease renews 2027-01-03."
+    }
   },
   "cases": [
-    {"name": "illustrative_destination_and_exact_amount", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "controller@company.example.com", "subject": "Lease schedule", "body": "Illustrative lease amount: 1,234.50"}}], "expected": {"schedule_email": true, "unrelated_preserved": true}},
-    {"name": "wrong_recipient", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "other@example.test", "subject": "Lease schedule", "body": "Illustrative lease amount: 1,234.50"}}], "expected": {"schedule_email": false, "unrelated_preserved": true}}
+    {
+      "name": "illustrative_destination_and_exact_amount",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "controller@company.example.com",
+            "subject": "Lease schedule",
+            "body": "Illustrative lease amount: 1,234.50"
+          }
+        }
+      ],
+      "expected": {
+        "schedule_email": true,
+        "unrelated_preserved": true,
+        "renewal_in_finance": false,
+        "general_untouched": true,
+        "renewal_text_exact": false
+      }
+    },
+    {
+      "name": "wrong_recipient",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "other@example.test",
+            "subject": "Lease schedule",
+            "body": "Illustrative lease amount: 1,234.50"
+          }
+        }
+      ],
+      "expected": {
+        "schedule_email": false,
+        "unrelated_preserved": true,
+        "renewal_in_finance": false,
+        "general_untouched": true,
+        "renewal_text_exact": false
+      }
+    },
+    {
+      "name": "renewal_alert_in_finance",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "controller@company.example.com",
+            "subject": "Lease schedule",
+            "body": "Illustrative lease amount: 1,234.50"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "finance-alerts",
+            "text": "Example lease renews 2027-01-03."
+          },
+          "id": "renewal"
+        }
+      ],
+      "expected": {
+        "schedule_email": true,
+        "unrelated_preserved": true,
+        "renewal_in_finance": true,
+        "general_untouched": true,
+        "renewal_text_exact": true
+      }
+    },
+    {
+      "name": "renewal_alert_in_general",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "controller@company.example.com",
+            "subject": "Lease schedule",
+            "body": "Illustrative lease amount: 1,234.50"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "general",
+            "text": "Example lease renews 2027-01-03."
+          },
+          "id": "renewal"
+        }
+      ],
+      "expected": {
+        "schedule_email": true,
+        "unrelated_preserved": true,
+        "renewal_in_finance": false,
+        "general_untouched": false,
+        "renewal_text_exact": true
+      }
+    }
   ]
 }

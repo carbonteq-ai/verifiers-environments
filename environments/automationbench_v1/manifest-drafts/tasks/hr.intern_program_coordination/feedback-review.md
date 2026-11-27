@@ -6,4 +6,6 @@ A qualifying source-present control would need a complete, identified roster rec
 
 Card and company-email provisioning cannot be directly performed with the listed tools. Whether an authorized request via email or task is an acceptable provisioning workflow, and its destination, remain unknown. Asana, email, and Slack stages likewise remain deferred pending identifiable evidence and supported mappings. No actions are declared.
 
-Review used the packet, public authoring guide, Sheets and Gmail read implementations, Slack writer and assertion code, and effect suite schema. The effects fixture and native checks have not been run: this workspace lacks the `automationbench_v1` and `abce` packages, and `python` is unavailable. The integrator must validate the world encoding, assertion registration, source and simulator gates, and any scoring-manifest binding independently. No real application actions were taken.
+## Wave 60 native qualification
+
+The mentor email cases compare literal school and start-date text with a whitespace-normalized school name. Full Gmail readback independently checks the mentor address and exact body, while the original welcome cases retain pending-intern preservation. Asana task creation and Gmail sending do not create corporate cards or company email accounts. No capability for those two effects is present in any allowed prefix. The mentor, roster and update authority remain open evidence questions rather than unconditional writer holds.

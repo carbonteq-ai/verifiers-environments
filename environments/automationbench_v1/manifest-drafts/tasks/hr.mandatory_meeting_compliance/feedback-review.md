@@ -6,4 +6,6 @@ The packet supplies no source identity, worksheet names or columns, meeting date
 
 The synthetic effect suite contrasts an invented message containing a recording and director recipient with a premature message omitting both, and checks that an invented excused person receives nothing. These are fixture assumptions, not facts about the task. The Gmail sent assertion counts TO and CC together, so the director check cannot independently prove CC placement; the native send code stores `cc` separately and a state readback is needed. The assertion's body matching normalizes text and cannot prove verbatim preservation. The suite does not establish eligibility, policy compliance, or completeness of follow-ups.
 
-The public source and simulator gates were not run in this isolated workspace; the integrator must run them. In particular, the suite's native assertion and empty-world loading assumptions remain untested. Once authoritative source identities and shapes are visible, add source-present, missing and incomplete controls, verify policy and eligible recipients, and check actual message state including the CC field and exact copied values.
+## Wave 60 native qualification
+
+Both new cases deliver the same recording text to the same people. Moving the HR director from CC to To still satisfies the broad recipient assertion, but fails the full message CC check. The exact body check independently verifies the fixture recording link. An identified attendance record, policy, meeting and director are still required to authorize a send.

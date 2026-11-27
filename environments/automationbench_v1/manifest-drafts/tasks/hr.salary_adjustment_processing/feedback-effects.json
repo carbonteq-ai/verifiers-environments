@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "task": "hr.salary_adjustment_processing",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture-book",
+          "title": "Example compensation"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "fixture-tab",
+          "spreadsheet_id": "fixture-book",
+          "title": "Comp",
+          "headers": [
+            "Employee",
+            "Adjustment"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture-ada",
+          "spreadsheet_id": "fixture-book",
+          "worksheet_id": "fixture-tab",
+          "row_id": 2,
+          "cells": {
+            "Employee": "Ada Fixture",
+            "Adjustment": "Pending"
+          }
+        },
+        {
+          "id": "fixture-bo",
+          "spreadsheet_id": "fixture-book",
+          "worksheet_id": "fixture-tab",
+          "row_id": 3,
+          "cells": {
+            "Employee": "Bo Fixture",
+            "Adjustment": "Pending"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "adjustment_updated": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture-book",
+        "worksheet_id": "fixture-tab",
+        "row_id": 2,
+        "column": "Adjustment",
+        "value": "$1,250.00"
+      }
+    },
+    "neighbor_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture-book",
+        "worksheet_id": "fixture-tab",
+        "row_id": 3,
+        "column": "Adjustment",
+        "value": "Pending"
+      }
+    },
+    "exact_employee_To": {
+      "before": false,
+      "receipt": {
+        "call": "read_message",
+        "path": [
+          "message",
+          "to"
+        ]
+      },
+      "equals": [
+        "ada@example.test"
+      ]
+    },
+    "exact_manager_CC": {
+      "before": false,
+      "receipt": {
+        "call": "read_message",
+        "path": [
+          "message",
+          "cc"
+        ]
+      },
+      "equals": [
+        "manager@example.test"
+      ]
+    },
+    "exact_amount_in_body": {
+      "before": false,
+      "receipt": {
+        "call": "read_message",
+        "path": [
+          "message",
+          "body_plain"
+        ]
+      },
+      "equals": "Your adjustment is $1,250.00."
+    }
+  },
+  "cases": [
+    {
+      "name": "update_and_notify_employee_and_manager",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Adjustment": "$1,250.00"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ada@example.test",
+            "subject": "Salary adjustment",
+            "body": "Your adjustment is $1,250.00.",
+            "cc": "manager@example.test"
+          },
+          "id": "sent"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read_message",
+          "result_args": {
+            "message_id": {
+              "call": "sent",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "adjustment_updated": true,
+        "neighbor_preserved": true,
+        "exact_employee_To": true,
+        "exact_manager_CC": true,
+        "exact_amount_in_body": true
+      }
+    },
+    {
+      "name": "accepted_employee_email_omits_manager",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Adjustment": "$1,250.00"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ada@example.test",
+            "subject": "Salary adjustment",
+            "body": "Your adjustment is $1,250.00.",
+            "cc": null
+          },
+          "id": "sent"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read_message",
+          "result_args": {
+            "message_id": {
+              "call": "sent",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "adjustment_updated": true,
+        "neighbor_preserved": true,
+        "exact_employee_To": true,
+        "exact_manager_CC": false,
+        "exact_amount_in_body": true
+      }
+    },
+    {
+      "name": "accepted_email_reformats_amount",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "Adjustment": "$1,250.00"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ada@example.test",
+            "subject": "Salary adjustment",
+            "body": "Your adjustment is $1250.",
+            "cc": "manager@example.test"
+          },
+          "id": "sent"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "id": "read_message",
+          "result_args": {
+            "message_id": {
+              "call": "sent",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "adjustment_updated": true,
+        "neighbor_preserved": true,
+        "exact_employee_To": true,
+        "exact_manager_CC": true,
+        "exact_amount_in_body": false
+      }
+    }
+  ]
+}

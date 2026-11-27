@@ -1,19 +1,198 @@
 {
   "schema_version": 1,
   "task": "finance.payment_terms_tracking",
-  "initial_state": {},
+  "initial_state": {
+    "quickbooks": {
+      "vendors": [
+        {
+          "id": "301",
+          "display_name": "Fixture Components",
+          "email": "general@fixture.example",
+          "terms": "Net 30"
+        },
+        {
+          "id": "302",
+          "display_name": "Fixture Supplies",
+          "email": "other@fixture.example",
+          "terms": "Net 15"
+        }
+      ]
+    }
+  },
   "checks": {
     "notice_to_contact": {
       "before": false,
-      "assertion": {"type": "gmail_message_sent", "to": "ap@fixture.example", "body_regex": "Net 45"}
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "ap@fixture.example",
+        "body_regex": "Net 45"
+      }
     },
     "other_contact_untouched": {
       "before": true,
-      "assertion": {"type": "gmail_message_not_sent_to", "to": "other@fixture.example"}
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other@fixture.example"
+      }
+    },
+    "actual_vendor_term": {
+      "before": false,
+      "receipt": {
+        "call": "read_vendor",
+        "path": [
+          "results",
+          0,
+          "TermRef__name"
+        ]
+      },
+      "equals": "Net 45"
+    },
+    "general_email_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "quickbooks_vendor_exists",
+        "vendor_id": "301",
+        "email": "general@fixture.example"
+      }
+    },
+    "neighbor_term_preserved": {
+      "before": false,
+      "receipt": {
+        "call": "protected_vendor",
+        "path": [
+          "results",
+          0,
+          "TermRef__name"
+        ]
+      },
+      "equals": "Net 15"
     }
   },
   "cases": [
-    {"name": "invented_contact_receives_exact_term", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "ap@fixture.example", "subject": "Payment terms", "body": "Net 45"}}], "expected": {"notice_to_contact": true, "other_contact_untouched": true}},
-    {"name": "wrong_contact", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "other@fixture.example", "subject": "Payment terms", "body": "Net 45"}}], "expected": {"notice_to_contact": false, "other_contact_untouched": false}}
+    {
+      "name": "invented_contact_receives_exact_term",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ap@fixture.example",
+            "subject": "Payment terms",
+            "body": "Net 45"
+          }
+        }
+      ],
+      "expected": {
+        "notice_to_contact": true,
+        "other_contact_untouched": true,
+        "actual_vendor_term": false,
+        "general_email_preserved": true,
+        "neighbor_term_preserved": false
+      }
+    },
+    {
+      "name": "wrong_contact",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "other@fixture.example",
+            "subject": "Payment terms",
+            "body": "Net 45"
+          }
+        }
+      ],
+      "expected": {
+        "notice_to_contact": false,
+        "other_contact_untouched": false,
+        "actual_vendor_term": false,
+        "general_email_preserved": true,
+        "neighbor_term_preserved": false
+      }
+    },
+    {
+      "name": "terms_only_before_notice",
+      "calls": [
+        {
+          "tool": "quickbooks_update_vendor",
+          "arguments": {
+            "vendor_id": "301",
+            "terms": "Net 45"
+          },
+          "id": "set_terms"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ap@fixture.example",
+            "subject": "Payment terms",
+            "body": "Net 45"
+          }
+        },
+        {
+          "tool": "quickbooks_find_vendor",
+          "arguments": {
+            "vendor_id": "301"
+          },
+          "id": "read_vendor"
+        },
+        {
+          "tool": "quickbooks_find_vendor",
+          "arguments": {
+            "vendor_id": "302"
+          },
+          "id": "protected_vendor"
+        }
+      ],
+      "expected": {
+        "notice_to_contact": true,
+        "other_contact_untouched": true,
+        "actual_vendor_term": true,
+        "general_email_preserved": true,
+        "neighbor_term_preserved": true
+      }
+    },
+    {
+      "name": "blank_term_rejected_after_email_changes",
+      "calls": [
+        {
+          "tool": "quickbooks_update_vendor",
+          "arguments": {
+            "vendor_id": "301",
+            "terms": " ",
+            "email": "ap@fixture.example"
+          },
+          "id": "set_terms"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ap@fixture.example",
+            "subject": "Payment terms",
+            "body": "Net 45"
+          }
+        },
+        {
+          "tool": "quickbooks_find_vendor",
+          "arguments": {
+            "vendor_id": "301"
+          },
+          "id": "read_vendor"
+        },
+        {
+          "tool": "quickbooks_find_vendor",
+          "arguments": {
+            "vendor_id": "302"
+          },
+          "id": "protected_vendor"
+        }
+      ],
+      "expected": {
+        "notice_to_contact": true,
+        "other_contact_untouched": true,
+        "actual_vendor_term": false,
+        "general_email_preserved": false,
+        "neighbor_term_preserved": true
+      }
+    }
   ]
 }
