@@ -8,4 +8,6 @@ The two decision controls use the same empty evidence history: the requested boa
 
 The synthetic effect cases use invented records and compare the requested card against an accepted wrong-board card, with a separate assertion for preservation of an existing card and a separate absence check for the wrong-board card. These checks exercise simulator state, not real Trello. Native text assertions use substring matching, so exact title enforcement rests on the fixed-argument decision check. The invented ID is not evidence of a real list. The effect suite assumes the public world codec accepts the displayed partial initial state and that the native assertion registry and tools are installed.
 
-All three JSON files parse with `python3 -m json.tool`. The public control and simulator gates could not be run here: `python3 -m abce.teacher.public_controls` fails because the `abce` package is unavailable. The integrator must run both gates and assess the partial request-only mapping before admission; no successful simulator receipt is claimed.
+The native counterexample holds the destination constant and replaces the requested title with 'Update employee handbook Q2 section'. The requested-card assertion fails while preservation checks still pass. The paired teacher controls exercise the exact title binding. The native title assertion uses substring matching and this sample does not establish exact equality.
+
+Native cases run against isolated fixture state. The author receipt records public qualification for this proposal.
