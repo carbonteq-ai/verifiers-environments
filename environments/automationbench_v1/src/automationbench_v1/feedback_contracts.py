@@ -368,6 +368,28 @@ class ReceiptPrerequisite(StrictModel):
         return self
 
 
+class FixedReceiptPrerequisite(StrictModel):
+    scope: Literal["fixed"]
+    id: Name
+    from_tool: Name
+    from_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
+    result_path: ResultPath
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=12)]
+
+    @model_validator(mode="after")
+    def concrete_evidence(self):
+        if not self.from_matches and len(self.result_matches) < 2:
+            raise ValueError("a fixed receipt needs result scope when there is no argument scope")
+        if "*" in self.result_path or any(
+            test.operation != "equals" or "*" in test.path
+            for test in (*self.from_matches, *self.result_matches)
+        ):
+            raise ValueError("fixed receipt evidence requires concrete equality checks")
+        if len({match.path for match in self.result_matches}) != len(self.result_matches):
+            raise ValueError("fixed receipt result checks need distinct paths")
+        return self
+
+
 class CalculationExclusion(StrictModel):
     authority: Name
     field: Text
@@ -491,7 +513,9 @@ class Write(StrictModel):
     handoffs: Annotated[tuple[WriteHandoff, ...], Field(max_length=4)] = ()
     after_actions: Annotated[tuple[ActionPrerequisite, ...], Field(max_length=4)] = ()
     binding: WriteBinding | None = None
-    after_receipts: Annotated[tuple[ReceiptPrerequisite, ...], Field(max_length=8)] = ()
+    after_receipts: Annotated[
+        tuple[ReceiptPrerequisite | FixedReceiptPrerequisite, ...], Field(max_length=8)
+    ] = ()
     fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     single_write: SingleWrite | None = None
@@ -975,6 +999,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                         f"{tool} requires an optional empty default for JSON list checks"
                     )
                 for receipt in step.after_receipts:
+                    if isinstance(receipt, FixedReceiptPrerequisite):
+                        continue
                     inputs = {receipt.argument}
                     if receipt.when_collection_contains:
                         inputs.add(receipt.when_collection_contains.argument)
@@ -996,6 +1022,10 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
         for receipt in step.after_receipts:
             producer = validate(receipt.from_tool, write_kinds)
             parameters = inspect.signature(producer).parameters.keys() - {"world"}
+            if isinstance(receipt, FixedReceiptPrerequisite):
+                if any(test.path[0] not in parameters for test in receipt.from_matches):
+                    raise ValueError(f"{receipt.from_tool} declares unknown earlier write arguments")
+                continue
             inputs = {receipt.from_argument, *receipt.fixed}
             if receipt.from_text_argument:
                 inputs.add(receipt.from_text_argument)

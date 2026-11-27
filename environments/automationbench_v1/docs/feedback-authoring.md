@@ -119,6 +119,23 @@ between the two controls. In native effects, check the intended change and
 protected records independently. Record any part of the effect that still
 depends on the model interpreting prose.
 
+Use an `after_receipts` rule with `scope: "fixed"` when the required
+earlier write and the later write address different targets. Choose an
+earlier `from_tool`, a concrete `result_path` for its returned record
+identity, and exact `result_matches` that verify both success and the
+requested effect. Optional `from_matches` narrows the producer attempts
+when the tool performs multiple operations. Prefer returned canonical IDs
+and committed fields when the native writer accepts several input
+spellings. A current-batch proposal cannot satisfy the requirement. An
+unlinked or incomplete attempt, or more than one qualifying receipt, needs
+resolution before the dependent write.
+
+In public controls use `same_batch_calls` to add a declared precursor in
+the same batch as the proposed dependent write. Compare no attempt, a
+same-batch proposal, one earlier qualified result, and an earlier effect
+on the wrong target. When final-state checks can also pass in reverse order,
+retain the actual simulator call sequence as independent evidence.
+
 Use `observed_identities` when a writer can address the same destination by
 its public name or a native ID. Key the rule by the corresponding text
 argument in `fixed_arguments`. Declare a `source` with one complete,
