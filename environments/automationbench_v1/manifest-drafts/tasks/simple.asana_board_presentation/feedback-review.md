@@ -1,7 +1,5 @@
-# Board presentation task
+# Review
 
-The public request supplies the title, workspace, project, and date, and the permitted native writer accepts them directly. No read is required. Fixed arguments check the complete requested tuple before the write. The paired decision controls use the same empty evidence history: the requested call matches, while an otherwise identical call to `synthetic_archive` or with March 1 is a mismatch. The accepted wrong-project write is the main counterexample the feedback should catch.
+The duplicate control changes only the number of proposed creates. Native receipts show the second call also succeeds and the due_on spelling persists the requested due date.
 
-The native implementation records the supplied parameters and returns success, including for the wrong project, workspace, or date. The synthetic effect cases start from the same world and independently check the requested action and preservation of an unrelated existing action. The wrong-project case independently fails the requested-action check while the existing action remains present. The public assertion shown here does not establish an absence check for the wrong-project action; its acceptance and parameters depend on the simulator receipt. The baseline cases are retained. These are synthetic checks, not evidence of a real Asana task or project. The writer also accepts `due_on` as an alias, but this proposal asks for the public `dueDate` spelling; equivalence of alternate proposals is not covered by the fixed-argument check. The public bundle does not establish live workspace or project existence, and no external action was attempted.
-
-JSON syntax was checked locally. The public controls runner could not be run here because the `abce` package is unavailable; the integrator must run the source and simulator gates. The expected decision statuses and native effect outcomes therefore remain untested assumptions in this workspace.
+All values in the fixtures are synthetic.

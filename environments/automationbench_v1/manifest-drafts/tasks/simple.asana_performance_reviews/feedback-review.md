@@ -1,7 +1,5 @@
-# Review: simple.asana_performance_reviews
+# Public evidence review
 
-The request supplies the task name, workspace, project and due date directly; no read tool is available or needed to obtain them. The request-only stage retains the baseline instruction and now fixes all four native arguments. The paired decision controls use identical empty observation histories: the requested call matches, while an otherwise identical call to `proj_other` must be corrected to `proj_people`. The native implementation accepts and records the wrong project, so a successful response alone is insufficient.
+The native writer can create the requested task with an unrequested assignee. The paired control keeps the task, date and project identical. Synthetic records do not identify live task records.
 
-The synthetic effect suite starts both cases from the same invented world. It checks the requested creation, preservation of an unrelated existing action, and absence of the wrong-project creation independently. The correct case should satisfy all checks; the wrong-project call should fail the creation and absence checks. The assertion handler uses substring matching for names, so exact name enforcement rests on the fixed argument check. The native writer accepts `due_on` as an alias, but the structured rule asks for the explicit canonical `dueDate`; that narrows accepted proposals to the supported canonical spelling.
-
-The allowed tool does not verify workspace or project existence, membership, or duplicates. Those remain public evidence gaps. No observed-record actions or action controls are applicable. The public control and simulator runtimes are unavailable in this workspace, so the expected decision and effect outcomes are based on inspection of the public contracts, tool implementation, world schema and assertion handler, and remain untested by those gates. The integrator should run both gates.
+The added native case shows that an empty assignee preserves the requested effect. Feedback leaves this check partial because a raw argument allowlist would reject that form. The existing canonical selector is unchanged.

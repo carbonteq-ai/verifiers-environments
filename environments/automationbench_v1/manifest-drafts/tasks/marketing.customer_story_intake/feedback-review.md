@@ -1,7 +1,5 @@
-# Review of customer story intake
+# Review of marketing.customer_story_intake
 
-The public request authorizes one HubSpot review ticket and one follow-up to the customer behind the selected inbox submission. The draft retains the baseline full-inbox source and requires it for both writes. Gmail's counted list response guards against treating a partial page as a complete inbox. The lookup retains the baseline limit of 100.
+A second address in Gmail To can disclose the review to an unselected submitter even when cc and bcc are absent. The follow-up now requires one To entry. Choosing the strongest submission and tying that exact sender and company to both writes still require inspection.
 
-The existing single-write rules use native HubSpot and Gmail acknowledgment IDs to hold duplicate creates or sends. The follow-up check permits the message recipient, subject, body, and body format. In particular, a copied recipient is outside the requested follow-up scope. The accepted native send with a CC uses the same inbox read, ticket, and intended recipient as the clean case. The extra contact breaks its own state assertion even though the requested follow-up succeeded. A separate mutation marks Orchard's inbox message read after both correct writes and fails the independent UNREAD-label assertion.
-
-The public request does not give a ranking rubric, a company extractor, or a structured selected-customer identity that both writes can share. The guidance asks the model to use the same submission for the ticket title and the follow-up, and to address a single customer. The argument check can identify a separate CC or BCC field but cannot resolve the intended customer or detect multiple addresses encoded in `to`. The effect suite preserves the wrong-company and wrong-recipient comparison against invented inbox submissions. The fixture favors Northstar's specific measured outcome over Orchard's general expression of interest. The fixture does not establish the answer to any scored task.
+All fixtures are synthetic and use only the public packet, baseline, and native tool behavior.

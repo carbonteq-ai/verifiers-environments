@@ -1,5 +1,5 @@
-# Payroll variance report
+# Review
 
-The request names the complete permissible audience. Each explicit Gmail send must deliver to a nonempty subset of those addresses across To, CC, and BCC. The receipt establishes the submitted roles. Two approved sends can deliver to both recipients, and a separate negative tests an outsider on the second proposal in the same batch.
+An allowlisted message to HR alone can succeed while the Controller receives nothing. Independent native audience checks distinguish omission from split delivery, including delivery through CC. The retained receipt checks record BCC separately.
 
-The legacy joint-delivery check only sees To and CC on one message. The native BCC and split tests preserve its actual result and read the relevant native receipt fields to prove delivery. All simulated names and report data are invented. The per-send rule leaves completeness of delivery, duplicate handling, procedure authority, period selection, variance threshold, and verbatim amounts to independent evidence and outcome checks.
+All values in the fixtures are synthetic.

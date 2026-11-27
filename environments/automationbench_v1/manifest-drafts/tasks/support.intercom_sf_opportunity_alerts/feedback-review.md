@@ -1,5 +1,3 @@
-The report phase retains the named spreadsheet metadata and Intercom conversation prerequisites. A typed destination check accepts the literal #revenue-ops or the ID resolved from the Slack channel list. Paired controls hold the inputs and message constant and vary the destination. A third contrast withholds the lookup for the same ID. The native Slack tool also accepts the bare channel name, while this typed rule supports one literal spelling plus the verified ID.
+# Public evidence review
 
-The synthetic native checks read an invented rule, conversation and contact, then query the corresponding open opportunity. The correctly addressed report includes both affected names. Contrasts send the same text to another channel, omit the contact name, or report the closed opportunity. The checks also verify that an existing message survives.
-
-The typed phase still treats spreadsheet metadata as source discovery. The actual worksheet layout, rule matching, identity correlation, required action receipts, Gmail usage and report content need independent verification on real task evidence. The fixture demonstrates one synthetic rule and contact mapping. Zero-conversation behavior remains unspecified.
+Spreadsheet metadata does not expose the configured action. The report adds a rules-row receipt prerequisite. Tab identity and filter coverage remain open. Synthetic records do not identify live task records.

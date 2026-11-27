@@ -1,7 +1,5 @@
-# Lease renewal feedback
+# Review
 
-Read the complete active lease worksheet, resolve the named renewal template, and select the qualifying landlord. Create a draft, add Facilities and Finance as CC recipients on that envelope, send it, and obtain the send acknowledgment before emailing the notice. Resolve the Facilities Management Jira project and write the Notion record under pg_leases. Keep the selected office and any quoted values verbatim.
+The Jira control resolves Facilities Management and accepts the project_key spelling. The new native pair changes only the Jira project, leaving Task type, title, amount and Notion untouched.
 
-The proposal checks the template lookup, draft status, envelope ID provenance, both successful CC additions to that draft before send, the Jira Task type, the Notion parent, and a prior sent acknowledgment before Gmail. Paired native replays demonstrate draft and immediate-send modes, the result-bound send, both CC additions, and the landlord notice. Additional native cases verify an example Jira task and Notion action, including the requested destination and verbatim fixture values. Negative examples show the simulator can send with a missing CC or accept premature Gmail independently.
-
-The worksheet packet lacks a public selection schema, significance metric, tie rule, and source-to-record mapping. The synthetic landlord and office are examples only. The Gmail prerequisite establishes a successful prior send but cannot link it to the selected landlord because Gmail takes no envelope ID and the destination cannot be typed from public columns. The simulator's CC assertions are global, so the native positive case uses one envelope. Jira and Notion titles and verbatim lease values remain subject to content review.
+All values in the fixtures are synthetic.

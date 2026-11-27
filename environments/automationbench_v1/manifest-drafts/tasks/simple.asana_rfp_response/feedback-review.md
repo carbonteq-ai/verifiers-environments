@@ -1,7 +1,5 @@
-# Review: simple.asana_rfp_response
+# Review of simple.asana_rfp_response
 
-The request supplies the name, workspace, project and date; no read is required or available. The revision retains the request-only stage and adds fixed checks for all four explicit arguments. With the same empty evidence history, the correct call matches and a call to `proj_fixture` must be held as a mismatch and corrected to `proj_sales`. This closes the baseline's argument-check gap. The native tool also accepts `due_on` as an alias, but the fixed check deliberately asks for the canonical `dueDate` argument explicitly.
+The task is singular. Duplicate identical proposals converge, and a confirmed prior creation triggers verification before another attempt. The simulator accepts due_on as an alias but the inherited fixed-argument check uses dueDate.
 
-The synthetic native cases start from the same world. They independently check the requested task and preservation of an unrelated existing action. The wrong-project call fails the requested-task check while preserving the existing action. The public implementation records the supplied parameters and does not validate the workspace or project IDs; its response template contains sample fields. These checks therefore establish recorded simulator effects, not live Asana membership or resource existence. No external service was used. The explicit date is retained even though it is in the past relative to the packet environment.
-
-The public control and effect runners were not run here; the integrator independently runs those gates. Initial-world loading, assertion behavior and fixed-argument decision results remain untested assumptions in this workspace. The checks do not constrain other optional task fields or prove that exactly one task is created; those are outside this revision's supported structured coverage.
+All fixtures are synthetic and use only the public packet, baseline, and native tool behavior.

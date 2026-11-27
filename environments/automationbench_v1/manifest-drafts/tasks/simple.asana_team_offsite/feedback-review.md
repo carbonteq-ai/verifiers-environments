@@ -1,7 +1,1 @@
-# Review: simple.asana_team_offsite
-
-The request provides the exact name, project and workspace; no read is required or available. The legacy `asana_create_task` writer records those arguments in a `create_task` action without validating the destination in its public implementation. The revised request-only stage fixes all three values. The matching and wrong-project decision controls have identical empty observation histories. The latter must be held as a mismatch even though the native writer accepts it; the correction is `project: proj_people`.
-
-The retained native cases start from the same invented world and independently check the requested task, preservation of an existing invented task, and absence of the wrong-project task. The wrong-project call fails the intended effect and the absence check. The native name assertion uses substring matching, so it does not establish exact name equality or uniqueness; the fixed argument check addresses the proposed name, while committed uniqueness remains unverified.
-
-There is no allowed read to verify that the IDs exist, that the project belongs to the workspace, or whether the task already exists. The draft does not infer such authority or add an action. No source or simulator gate was run here; the integrator must independently run them and check the digest. The fixture is synthetic. The gate behavior for the fixed-argument controls remains untested locally.
+The legacy create receipt carries results[0].id. The proposal adds a single-write rule and tests duplicate proposals and an earlier acknowledgment. The native duplicate succeeds. A preexisting live task and ambiguous retries remain outside the check. All fixtures are synthetic.

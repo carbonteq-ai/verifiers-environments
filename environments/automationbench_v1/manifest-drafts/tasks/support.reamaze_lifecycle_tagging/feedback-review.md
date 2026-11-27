@@ -1,7 +1,5 @@
-The conversation read remains required for updates and notes. The update rule checks a nonempty comma-separated `tags` replacement against the existing tags on the same conversation ID in the successful counted read. It reports unavailable evidence if the read or that target is missing. A status-only update leaves tags alone. Use the documented `tags` argument for replacements. The native `tag_list` alias can also replace tags, so the update argument check flags it and requests its omission.
+# Review of support.reamaze_lifecycle_tagging
 
-Public controls pair a complete replacement with one that drops an existing tag using the same observation. Native synthetic effects exercise both updates, confirm the old tag is lost only with the destructive replacement, and verify the conditional unknown note. A third effect establishes that the alternate argument can likewise replace tags. All records and emails are invented.
+The new effect case isolates incorrect customer attribution even when note visibility remains internal. Native author_type defaults to staff, so omission remains valid. The escalation effects separately check reopening and the customer email in the internal note. Rule selection and unknown-contact proof still depend on HubSpot and the mapping spreadsheet. The runtime does not derive escalation payloads from those authorities.
 
-The packet does not identify the mapping workbook, worksheet, schema, or values. The typed rule covers preservation only. It leaves HubSpot lookup linkage, the selected lifecycle mapping and tag, escalation status and note content, and per-conversation coverage unverified. The native HubSpot miss is a success/found/contact response without the counted collection the exact-miss declaration requires. The unknown-tag examples exercise effects conditional on a valid miss and supply no evidence of that miss.
-
-The note uses explicit internal visibility. Native conversation readback verifies its visibility, including the regular message produced when visibility is omitted.
+All fixtures are synthetic and use only the public packet, baseline, and native tool behavior.
