@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "task": "hr.recruitment_dedup_alert",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture_book",
+          "title": "Fixture"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "fixture_tab",
+          "spreadsheet_id": "fixture_book",
+          "title": "Candidates",
+          "headers": [
+            "Email",
+            "Recruiter",
+            "Duplicate Flag"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "r2",
+          "spreadsheet_id": "fixture_book",
+          "worksheet_id": "fixture_tab",
+          "row_id": 2,
+          "cells": {
+            "Email": "casey@example.test",
+            "Recruiter": "recruiter-a@example.test",
+            "Duplicate Flag": ""
+          }
+        },
+        {
+          "id": "r3",
+          "spreadsheet_id": "fixture_book",
+          "worksheet_id": "fixture_tab",
+          "row_id": 3,
+          "cells": {
+            "Email": "casey@example.test",
+            "Recruiter": "recruiter-b@example.test",
+            "Duplicate Flag": ""
+          }
+        },
+        {
+          "id": "r4",
+          "spreadsheet_id": "fixture_book",
+          "worksheet_id": "fixture_tab",
+          "row_id": 4,
+          "cells": {
+            "Email": "other@example.test",
+            "Recruiter": "recruiter-a@example.test",
+            "Duplicate Flag": ""
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "first": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture_book",
+        "worksheet_id": "fixture_tab",
+        "row_id": 2,
+        "column": "Duplicate Flag",
+        "value": "Duplicate"
+      }
+    },
+    "second": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture_book",
+        "worksheet_id": "fixture_tab",
+        "row_id": 3,
+        "column": "Duplicate Flag",
+        "value": "Duplicate"
+      }
+    },
+    "unique_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture_book",
+        "worksheet_id": "fixture_tab",
+        "row_id": 4,
+        "column": "Duplicate Flag",
+        "value": ""
+      }
+    },
+    "email_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "fixture_book",
+        "worksheet_id": "fixture_tab",
+        "row_id": 2,
+        "column": "Email",
+        "value": "casey@example.test"
+      }
+    },
+    "alert_a": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "recruiter-a@example.test",
+        "body_contains": [
+          "casey@example.test",
+          "merge"
+        ]
+      }
+    },
+    "alert_b": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "recruiter-b@example.test",
+        "body_contains": [
+          "casey@example.test",
+          "merge"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "both_records_and_recruiters",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture_book",
+            "worksheet": "fixture_tab",
+            "row": "2",
+            "cells": {
+              "Duplicate Flag": "Duplicate"
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture_book",
+            "worksheet": "fixture_tab",
+            "row": "3",
+            "cells": {
+              "Duplicate Flag": "Duplicate"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "recruiter-a@example.test",
+            "subject": "Duplicate candidate",
+            "body": "Please merge records for casey@example.test."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "recruiter-b@example.test",
+            "subject": "Duplicate candidate",
+            "body": "Please merge records for casey@example.test."
+          }
+        }
+      ],
+      "expected": {
+        "first": true,
+        "second": true,
+        "unique_preserved": true,
+        "email_preserved": true,
+        "alert_a": true,
+        "alert_b": true
+      }
+    },
+    {
+      "name": "one_record_only_and_wrong_recipient",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture_book",
+            "worksheet": "fixture_tab",
+            "row": "2",
+            "cells": {
+              "Duplicate Flag": "Duplicate"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "recruiter-a@example.test",
+            "subject": "Duplicate candidate",
+            "body": "Please merge records for casey@example.test."
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "wrong@example.test",
+            "subject": "Duplicate candidate",
+            "body": "Please merge records for casey@example.test."
+          }
+        }
+      ],
+      "expected": {
+        "first": true,
+        "second": false,
+        "unique_preserved": true,
+        "email_preserved": true,
+        "alert_a": true,
+        "alert_b": false
+      }
+    }
+  ]
+}
