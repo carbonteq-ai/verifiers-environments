@@ -430,6 +430,24 @@ whole numbers and unit prices use at most two decimal places. A coincidental
 number elsewhere in the text cannot establish the total. Audit the remaining
 content and committed effects separately.
 
+For a report that reconciles multiple populations, use
+`"kind": "decimal_total"` under `calculation`. Declare each term's
+required counted source, amount field, optional exact row selectors,
+percentage field, and whether to subtract it. Use `one_row` where
+the report requires a unique opening balance. Decimal quantities
+come from source strings or integers. A labeled outgoing total
+must agree with the exact result. Optional `subtotal_labels` check
+stated subtotals while allowing a report to omit them.
+
+Only the latest complete linked source counts. For Sheets row
+reads, bind returned spreadsheet and worksheet IDs so a shorter
+later lookup using native selector aliases cannot leave an older
+total active. Cover an independently verified zero and an unlinked
+or incomplete refresh if the calculation permits an empty population.
+Use `unmapped_evidence` for unrelated obligations such as exact
+individual report lines or source discovery that the calculation
+cannot establish.
+
 An exclusion must name a separate observed authority in the write's
 `requires` list. The exclusion's note field must exactly match its
 configured marker after case and whitespace normalization. A different

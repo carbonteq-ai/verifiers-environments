@@ -670,6 +670,56 @@ class WriteCalculation(StrictModel):
                 raise ValueError("write calculation authority needs a direct observable lookup")
 
 
+class DecimalTerm(StrictModel):
+    source: Name
+    amount: Text
+    equals: Annotated[dict[Text, Text], Field(max_length=8)] = Field(default_factory=dict)
+    percent: Text | None = None
+    subtract: StrictBool = False
+    one_row: StrictBool = False
+    item: Text | None = None
+    subtotal_labels: Annotated[tuple[Text, ...], Field(max_length=6)] = ()
+
+
+class DecimalTotal(StrictModel):
+    kind: Literal["decimal_total"]
+    argument: Name
+    labels: Annotated[tuple[Text, ...], Field(min_length=1, max_length=8)]
+    terms: Annotated[tuple[DecimalTerm, ...], Field(min_length=1, max_length=8)]
+
+    @model_validator(mode="after")
+    def distinct_result_labels(self):
+        groups = [self.labels, *(term.subtotal_labels for term in self.terms if term.subtotal_labels)]
+        prior = []
+        for group in groups:
+            labels = [label.strip().casefold() for label in group]
+            if not all(labels) or any(label in other or other in label for label in labels for other in prior):
+                raise ValueError("decimal total and subtotal labels must identify separate amounts")
+            prior.extend(labels)
+        return self
+
+    def validate_sources(self, required: tuple[Name, ...], sources: dict[str, Source]) -> None:
+        for term in self.terms:
+            if term.source not in required:
+                raise ValueError("decimal total terms need required sources")
+            source = sources[term.source]
+            if (
+                source.reference or source.proposed_target or source.alternate_workbook_lookup
+                or len(source.observations) != 1
+            ):
+                raise ValueError("decimal total terms need one direct counted projection")
+            projection, = source.observations
+            if (
+                projection.tool != source.lookup.tool or not projection.population_count
+                or projection.containers or projection.container_matches or projection.row_matches
+            ):
+                raise ValueError("decimal total terms need one direct counted projection")
+            fields = {term.amount, *term.equals}
+            fields.update(key for key in (term.percent, term.item) if key)
+            if not fields <= source.fields.keys():
+                raise ValueError("decimal total term fields must be declared on the source")
+
+
 class SingleWrite(StrictModel):
     result_path: ResultPath
     result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
@@ -1027,7 +1077,7 @@ class Write(StrictModel):
     unavailable_evidence: Text | None = None
     unmapped_evidence: Text | None = None
     single_write: SingleWrite | None = None
-    calculation: WriteCalculation | None = None
+    calculation: WriteCalculation | DecimalTotal | None = None
     completion: WriteCompletion | None = None
     preserve_collection: CollectionPreservation | None = None
     observed_identities: Annotated[dict[Name, ObservedIdentity], Field(max_length=4)] = Field(default_factory=dict)
@@ -1111,7 +1161,7 @@ class Write(StrictModel):
             )
         if self.unmapped_evidence is not None and (
             not self.unmapped_evidence.strip() or self.request_only or self.unavailable_evidence
-            or self.completion or self.single_write
+            or self.completion
             or not (
                 prerequisites or self.fixed_arguments or self.allowed_arguments
                 or self.empty_json_list_arguments or self.require_populated_sheet_row
