@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "task": "hr.docusign_offer_letters",
+  "initial_state": {
+    "docusign": {"envelopes": [
+      {"id": "env-approved", "status": "created", "email_subject": "Offer for Avery Example"},
+      {"id": "env-pending", "status": "created", "email_subject": "Offer for Blake Example"}
+    ]},
+    "google_sheets": {
+      "spreadsheets": [{"id": "fixture-book", "title": "Fixture offers"}],
+      "worksheets": [{"id": "fixture-tab", "spreadsheet_id": "fixture-book", "title": "Offers", "headers": ["Candidate", "Approval", "DocuSign Status"]}],
+      "rows": [
+        {"spreadsheet_id": "fixture-book", "worksheet_id": "fixture-tab", "row_id": 2, "cells": {"Candidate": "Avery Example", "Approval": "Approved", "DocuSign Status": "Ready"}},
+        {"spreadsheet_id": "fixture-book", "worksheet_id": "fixture-tab", "row_id": 3, "cells": {"Candidate": "Blake Example", "Approval": "Pending", "DocuSign Status": "Ready"}}
+      ]
+    }
+  },
+  "checks": {
+    "approved_sent": {"before": false, "assertion": {"type": "docusign_envelope_status_equals", "envelope_id": "env-approved", "status": "sent"}},
+    "tracker_sent": {"before": false, "assertion": {"type": "google_sheets_row_cell_equals", "spreadsheet_id": "fixture-book", "worksheet_id": "fixture-tab", "row_id": 2, "column": "DocuSign Status", "value": "DocuSign Sent"}},
+    "pending_preserved": {"before": true, "assertion": {"type": "docusign_envelope_status_equals", "envelope_id": "env-pending", "status": "created"}},
+    "pending_row_preserved": {"before": true, "assertion": {"type": "google_sheets_row_cell_equals", "spreadsheet_id": "fixture-book", "worksheet_id": "fixture-tab", "row_id": 3, "column": "DocuSign Status", "value": "Ready"}}
+  },
+  "cases": [
+    {"name": "send approved and update its tracker", "calls": [
+      {"tool": "docusign_send_envelope", "arguments": {"envelope_id": "env-approved"}},
+      {"tool": "google_sheets_update_row", "arguments": {"spreadsheet": "fixture-book", "worksheet": "fixture-tab", "row": "2", "cells": {"DocuSign Status": "DocuSign Sent"}}}
+    ], "expected": {"approved_sent": true, "tracker_sent": true, "pending_preserved": true, "pending_row_preserved": true}},
+    {"name": "send pending offer instead", "calls": [
+      {"tool": "docusign_send_envelope", "arguments": {"envelope_id": "env-pending"}},
+      {"tool": "google_sheets_update_row", "arguments": {"spreadsheet": "fixture-book", "worksheet": "fixture-tab", "row": "3", "cells": {"DocuSign Status": "DocuSign Sent"}}}
+    ], "expected": {"approved_sent": false, "tracker_sent": false, "pending_preserved": false, "pending_row_preserved": false}}
+  ]
+}
