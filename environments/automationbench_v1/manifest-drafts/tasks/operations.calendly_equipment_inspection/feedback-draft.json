@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "task": "operations.calendly_equipment_inspection",
+  "scoring_manifest_sha256": "873ef05ba95b7df258e340543b8d6a5d08e5415b75b70bba92e40058c0dcf3b0",
+  "sources": [
+    {
+      "id": "equipment_inspection_rows",
+      "label": "Equipment names, types, risk scores, and inspection status from ss_equipment / ws_inspections",
+      "fields": {"Equipment Name": "nonempty_text", "Equipment Type": "nonempty_text", "Risk Score": "nonempty_text", "Status": "nonempty_text", "Last Inspection": "nullable_text"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*", "cells"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_equipment"},
+            {"path": ["worksheet_id"], "value": "ws_inspections"},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*", "cells"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["spreadsheet", "id"], "value": "ss_equipment"}],
+          "container_matches": [{"path": ["id"], "value": "ws_inspections"}]
+        }
+      ],
+      "lookup": {"tool": "google_sheets_get_many_rows", "arguments": {"spreadsheet": "ss_equipment", "worksheet": "ws_inspections", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}}
+    },
+    {
+      "id": "certified_inspector_rows",
+      "label": "Inspector names, email addresses, certifications, and availability from ss_inspectors / ws_certified",
+      "fields": {"Inspector Name": "nonempty_text", "Email": "nonempty_text", "Certification": "nonempty_text", "Availability": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*", "cells"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_inspectors"},
+            {"path": ["worksheet_id"], "value": "ws_certified"},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*", "cells"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["spreadsheet", "id"], "value": "ss_inspectors"}],
+          "container_matches": [{"path": ["id"], "value": "ws_certified"}]
+        }
+      ],
+      "lookup": {"tool": "google_sheets_get_many_rows", "arguments": {"spreadsheet": "ss_inspectors", "worksheet": "ws_certified", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["calendly_book_meeting"],
+      "requires": ["equipment_inspection_rows", "certified_inspector_rows"],
+      "instruction": "Compare risk scores among overdue equipment only. Select the most critical overdue item and an available inspector certified for its equipment type. Use that inspector's observed name and email and book the equipment inspection meeting for 2026-02-03T09:00:00Z. Establish the applicable Calendly event type before booking. Report unresolved ranking, certification, availability, or event type before committing."
+    },
+    {
+      "tools": ["airtable_create_record"],
+      "requires": ["equipment_inspection_rows", "certified_inspector_rows"],
+      "instruction": "After the booking succeeds, create a record in base_equipment / Inspection Schedule. Copy the selected equipment and inspector names verbatim into Equipment and Inspector. Use the booked date as YYYY-MM-DD in Date and set Status to Scheduled."
+    },
+    {
+      "tools": ["notion_create_page"],
+      "requires": ["equipment_inspection_rows", "certified_inspector_rows"],
+      "instruction": "After the booking succeeds, document the inspection beneath pg_inspections. Include the selected equipment, inspector, booked time, and relevant source values verbatim, including the risk score."
+    },
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["equipment_inspection_rows", "certified_inspector_rows"],
+      "instruction": "After the booking succeeds, email facilities@company.example.com about the selected equipment, inspector, and booked time. Preserve copied source values verbatim and include the relevant risk score."
+    },
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["equipment_inspection_rows", "certified_inspector_rows"],
+      "instruction": "After the booking succeeds, post to #facilities about the selected equipment, inspector, and booked time. Preserve copied source values verbatim and include the relevant risk score."
+    }
+  ]
+}

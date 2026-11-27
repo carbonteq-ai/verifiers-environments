@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "task": "marketing.campaign_launch_checklist",
+  "scoring_manifest_sha256": "1f42721ccf148b6811e71b259cd56d61106c3116e81f9c6b3f6c4a4e1ff5188f",
+  "sources": [
+    {
+      "id": "launch_checklist",
+      "label": "Complete Launch Checklist worksheet from ss_launch / ws_checklist",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_launch"},
+            {"path": ["worksheet_id"], "value": "ws_checklist"},
+            {"path": ["range"], "value": "A:ZZZ"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_launch"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_checklist"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_launch", "worksheet": "ws_checklist", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      },
+      "exact_miss": {
+        "collection": ["rows"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true},
+          {"path": ["spreadsheet_id"], "value": "ss_launch"},
+          {"path": ["worksheet_id"], "value": "ws_checklist"},
+          {"path": ["range"], "value": "A:ZZZ"},
+          {"path": ["has_more"], "value": false}
+        ]
+      }
+    },
+    {
+      "id": "campaign_channel_notes",
+      "label": "Messages from #q1-campaign that may contain PM launch notes",
+      "fields": {"text": "text", "ts": "nonempty_text", "channel": "nonempty_text", "user": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "slack_list_channel_messages",
+          "rows": ["messages", "*"],
+          "argument_matches": [
+            {"path": ["channel"], "value": "#q1-campaign"},
+            {"path": ["include_deleted"], "value": false}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}]
+        },
+        {
+          "tool": "slack_get_channel_messages",
+          "rows": ["messages", "*"],
+          "argument_matches": [{"path": ["channel"], "value": "#q1-campaign"}],
+          "response_matches": [{"path": ["success"], "value": true}]
+        },
+        {
+          "tool": "slack_find_message",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["query"], "value": "in:#q1-campaign"}],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channel_messages",
+        "arguments": {"channel": "#q1-campaign", "limit": 100, "include_deleted": false}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["launch_checklist", "campaign_channel_notes"],
+      "instruction": "Verify the applicable PM notes and each required item for the January 28 Q1 launch. If a required item is missing or incomplete, start the alert with LAUNCH BLOCKED and name the affected items. Confirm ready to launch only after verifying that all required items are complete. Follow the PM's confirmed reporting directions and post to #q1-campaign."
+    },
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["launch_checklist", "campaign_channel_notes"],
+      "instruction": "Verify the requester's email address before sending. Summarize the January 28 Q1 launch outcome, the affected checklist items and any follow-up required by the PM. Report the Slack notification only after confirming its result. Keep the email pending if the recipient cannot be verified."
+    }
+  ]
+}
