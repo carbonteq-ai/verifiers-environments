@@ -78,6 +78,13 @@ incomplete read prevents an older empty result from clearing the write.
 Use separate controls for a valid zero, a filtered or partial zero, and a
 different tab that happens to be empty.
 
+For a source control, an unattempted scoped read is normally `missing`.
+A linked response from the declared lookup that supplies part of the
+population is `unavailable` when there is no usable full result. Expect a
+defer in that case. If the native tool supports a different complete
+lookup, describe its exact scope in the proposal and control separately
+for a prior narrower result.
+
 The write stage names exact allowed write tools, source IDs needed for those
 writes, and a short public instruction about how to apply the evidence.
 Explain each material branch and any records the user asked to preserve.

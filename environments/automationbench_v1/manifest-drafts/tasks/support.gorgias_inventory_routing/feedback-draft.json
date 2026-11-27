@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "task": "support.gorgias_inventory_routing",
+  "scoring_manifest_sha256": "6fed31dbe04b7de8104cc14af6407374445f46d0413984f414ca2e7eb7d91d60",
+  "sources": [
+    {
+      "id": "open_tickets",
+      "label": "Open Gorgias tickets",
+      "fields": {
+        "id": "nonempty_text",
+        "status": "nonempty_text",
+        "subject": "nullable_text"
+      },
+      "observations": [
+        {
+          "tool": "gorgias_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "status"
+              ],
+              "value": "open"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gorgias_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "inventory_spreadsheet",
+      "label": "Inventory spreadsheet and worksheet metadata",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "worksheets": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": [
+            "spreadsheet"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_inventory"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_inventory"
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "gorgias_create_ticket_message"
+      ],
+      "requires": [
+        "open_tickets",
+        "inventory_spreadsheet"
+      ],
+      "instruction": "Identify open product inquiries and inspect inventory and response policies before replying. Check relevant fulfillment updates; apply the requested recall, quantity, date, and amount requirements."
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "open_tickets",
+        "inventory_spreadsheet"
+      ],
+      "instruction": "Log each handled ticket in the routing log using its observed destination and appropriate details."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "open_tickets",
+        "inventory_spreadsheet"
+      ],
+      "instruction": "Apply the observed alert policy to stock concerns and send applicable alerts to #inventory-alerts."
+    }
+  ]
+}

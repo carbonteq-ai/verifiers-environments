@@ -1,0 +1,11 @@
+# Review
+
+The request authorizes creation using the supplied name, workspace and project, followed by applying the supplied tag to the newly created task. The first stage is request-only. The second requires provenance from the prior create response. A correct prefix returns a task ID and passes that ID to the tag call; without the create receipt the tag write is premature, and a different ID is a wrong-target write. Synthetic controls cover both contrasts and request-only creation.
+
+Public evidence: `native_tools/zapier/asana/actions.py` defines `asana_create_task` with `workspace`, `project`, and `name` arguments and `asana_add_tag_to_task` with `task_id` and `tag` arguments. Both return results built from `record.to_result_dict()`. The guide explicitly describes a `results[0].id` handoff for a created task. The create response template in the native tool instead illustrates `gid`; the implementation replaces its result with a record-derived result, whose implementation and actual receipt are not included in the public files. Therefore the `results[0].id` handoff and synthetic receipt are unverified assumptions and must be checked against a real simulator receipt before admission. If it emits only `gid`, the handoff and controls must be adjusted to that actual field.
+
+The handoff proves provenance, not that the create call used the requested name, workspace, and project, nor that the tag argument is correct. The instruction states the intended operation; native effect readback must independently check the correct task, tag, and preservation of unrelated tasks. Multiple earlier creates can leave the intended target ambiguous. No action is declared: the request describes a sequential write, not actions over an observed collection.
+
+No effects suite is included: the supplied public directory contains the effects runner but no native world schema or assertion registry implementation from which to establish a valid Asana initial state and assertions. The simulator and context engine are not installed in this environment, so neither the public controls nor effects could be run. The integrator must test the handoff controls and native effects, including a wrong-target tag, before qualification.
+
+Independent synthetic effect checks bind the tag call to the returned task ID and detect an accepted tag write against a preexisting task.
