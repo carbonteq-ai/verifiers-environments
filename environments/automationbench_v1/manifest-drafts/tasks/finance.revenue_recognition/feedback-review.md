@@ -1,0 +1,9 @@
+# Review: finance.revenue_recognition
+
+The request names the Rev Rec Schedule spreadsheet. Before appending a row the agent needs evidence identifying it; the Drive search returns `success`, `results`, `count`, and `total_count`, and may return fuzzy partial matches. The proposed source accepts only a spreadsheet with the exact requested title from the topical search. A complete synthetic matching response is the source-present control; no search is the source-missing control, and a partial-title result is a contrast. Discovery alone is not permission to write: source-observed means only this prerequisite was met.
+
+The synthetic effect cases contrast a $1,200, 12-month example's 100 monthly row in the intended schedule with the same row in an unrelated spreadsheet. They also check preservation of an existing row. Native Sheets assertions normalize some numeric values, so they do not establish verbatim formatting. The wrong-destination case shows why qualification must inspect the actual target and committed state, not just a successful tool response.
+
+The public packet does not identify where contracts or policy live, their column names, the appropriate tab, the month, or policy details. No universal source lookup or target binding for those can be established from public evidence. The proposal therefore does not claim to verify completeness, eligibility, division, rounding policy, deduplication, exact reproduction of source values, or the email's completed schedule and monthly total. The email stage is deferred until its inputs and completion evidence can be mapped. A source-present control must not be read as authorization to send or append without those checks. Fixture names and values are invented.
+
+The native simulator and source gates are for the integrator; execution in this isolated workspace was not established. The effect fixture's schema and exact control interpretations are untested assumptions.
