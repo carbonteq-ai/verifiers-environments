@@ -3,3 +3,9 @@ The public request specifies deal_001 and the exact stage Contract Sent. The onl
 The request-only positive control supplies both exact arguments. The same empty evidence history with Closed Won or deal_002 must be rejected by the fixed-argument check; the implementation would accept either in the synthetic world. The effect cases independently check the requested stage, preserved target name and amount, and a separate protected deal. They distinguish a wrong stage from a wrong target. The instruction to avoid unrelated optional field changes remains prose: the structured checks do not constrain those fields. The native assertions also cover only the named preservation fields, not every property.
 
 No source-present/missing pair applies because the request itself supplies the necessary values and the allowed tools contain no read. Existence, name-to-ID consistency, and actual current state are not independently verified; the writer reports failure if the ID is absent. Fixture contents other than the public deal identity and requested stage are invented. The public source and simulator gates are left to the integrator; no real HubSpot action was made.
+
+## Wave 64 controls
+
+A correct-stage write that changes the amount breaches the existing target-details assertion. The simulator verifies the returned stage and ID. The baseline cannot inspect all other deal fields or establish their live before/after values. A failed update on an absent fixture record must not be reported as complete. No HubSpot read tool is supplied for independent verification.
+
+The public control exposes a correct requested stage alongside a collateral amount write. The decision is partial and explicitly calls for checking remaining arguments. The same mutation is distinguished from the intended change in native preservation checks.
