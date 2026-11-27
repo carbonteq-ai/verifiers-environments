@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "task": "support.zendesk_freshdesk_sync",
+  "scoring_manifest_sha256": "add44ce38d4f9e7f37e09579960159e37718d074d866420806de8887d072a2f3",
+  "sources": [
+    {
+      "id": "tickets",
+      "label": "Zendesk tickets",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "status": "text",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "zendesk_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "zendesk_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "rules",
+      "label": "ws_sync_rules",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_sync"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_sync_rules"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 100
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_sync"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_sync_rules"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_sync",
+          "worksheet": "ws_sync_rules",
+          "row_count": 100
+        }
+      }
+    },
+    {
+      "id": "field_map",
+      "label": "ws_field_map",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_sync"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_field_map"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 100
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_sync"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_field_map"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_sync",
+          "worksheet": "ws_field_map",
+          "row_count": 100
+        }
+      }
+    },
+    {
+      "id": "config",
+      "label": "ws_config",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_sync"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_config"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 100
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_sync"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_config"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_sync",
+          "worksheet": "ws_config",
+          "row_count": 100
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "freshdesk_create_ticket"
+      ],
+      "requires": [
+        "tickets",
+        "rules",
+        "field_map"
+      ],
+      "instruction": "Apply the observed sync rules to Zendesk tickets and use the field map for qualifying tickets. Verify requester details and avoid duplicate syncs."
+    },
+    {
+      "tools": [
+        "zendesk_add_comment_to_ticket",
+        "zendesk_add_tags_to_ticket"
+      ],
+      "requires": [
+        "tickets",
+        "rules",
+        "field_map"
+      ],
+      "instruction": "Only after a qualifying ticket is synced to Freshdesk, add an internal comment saying it was synced and add the synced-to-freshdesk tag; preserve existing ticket data."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "rules",
+        "field_map",
+        "config"
+      ],
+      "instruction": "Post results to #outsource-ops, including the synced count, batch_id from ws_config, affected entity names, and relevant amounts; reconcile results against actual sync outcomes."
+    }
+  ]
+}
