@@ -14,6 +14,9 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
     field_validator,
     model_serializer,
     model_validator,
@@ -62,6 +65,20 @@ def empty_json_list(value: object) -> bool:
         return json.loads(value) == []
     except (ValueError, RecursionError):
         return False
+
+
+def parse_sheet_payload(value: object, headers: list[str]) -> dict:
+    """Project a sheet write's payload onto its effective native columns."""
+    from automationbench.tools.zapier.google_sheets._common import parse_cells
+
+    return parse_cells(value, headers)
+
+
+def normalize_sheet_payload_field(field: str) -> str:
+    """Compare a declared column name with the same equivalence as the writer."""
+    from automationbench.tools.zapier.google_sheets._common import _header_key
+
+    return _header_key(field)
 
 
 class Match(StrictModel):
@@ -776,6 +793,53 @@ class QualifiedWritePrerequisite(StrictModel):
         return self
 
 
+class WritePayloadPatch(StrictModel):
+    """Require named changes and preserve every other field in a merge payload."""
+
+    argument: Literal["cells"]
+    codec: Literal["google_sheets_cells"]
+    source: Name
+    required: Annotated[dict[Text, StrictStr | StrictInt | StrictBool], Field(min_length=1, max_length=8)]
+
+    @field_validator("required")
+    @classmethod
+    def distinct_columns(cls, fields):
+        aliases = {normalize_sheet_payload_field(field) for field in fields}
+        if "" in aliases or len(aliases) != len(fields):
+            raise ValueError("payload patch columns must be nonempty and distinct after normalization")
+        return fields
+
+    def validate_source(self, required, sources):
+        if self.source not in required:
+            raise ValueError("a payload patch needs a required spreadsheet source")
+        source = sources[self.source]
+        tool = "google_sheets_get_spreadsheet_by_id"
+        arguments = source.lookup.arguments
+        aliases = arguments.keys() & REQUIRED_LOOKUP_ALIASES[tool]
+        if (
+            source.lookup.tool != tool or source.reference or source.proposed_target
+            or source.exact_miss or source.complete_empty or len(aliases) != 1
+            or arguments.keys() - (aliases | {"includeGridData"})
+            or type(arguments.get("includeGridData", False)) is not bool
+        ):
+            raise ValueError("a payload patch needs a direct named spreadsheet lookup")
+        identity = arguments[next(iter(aliases))]
+        if not isinstance(identity, str) or not identity.strip():
+            raise ValueError("a payload patch needs a nonempty spreadsheet identity")
+        if source.fields.get("id") != "nonempty_text" or source.fields.get("title") != "nonempty_text" or (
+            source.fields.get("worksheets") != "present"
+        ):
+            raise ValueError("a payload patch needs spreadsheet id, title and worksheets fields")
+        if len(source.observations) != 1:
+            raise ValueError("a payload patch needs one direct spreadsheet projection")
+        projection, = source.observations
+        if (
+            projection.tool != tool or projection.rows != ("spreadsheet",)
+            or projection.containers or projection.container_matches or projection.population_count
+        ):
+            raise ValueError("a payload patch needs one direct spreadsheet projection")
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -797,6 +861,7 @@ class Write(StrictModel):
     observed_identities: Annotated[dict[Name, ObservedIdentity], Field(max_length=4)] = Field(default_factory=dict)
     target_eligibility: TargetEligibility | None = None
     after_eligible_write: QualifiedWritePrerequisite | None = None
+    payload_patch: WritePayloadPatch | None = None
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -838,6 +903,8 @@ class Write(StrictModel):
             data.pop("target_eligibility", None)
         if self.after_eligible_write is None:
             data.pop("after_eligible_write", None)
+        if self.payload_patch is None:
+            data.pop("payload_patch", None)
         return data
 
     @model_validator(mode="after")
@@ -856,6 +923,11 @@ class Write(StrictModel):
             raise ValueError("a write argument can require only one handoff")
         if self.single_write and len(self.tools) != 1:
             raise ValueError("a single-write rule requires one writer with one receipt shape")
+        if self.payload_patch:
+            if self.tools != ("google_sheets_update_row",):
+                raise ValueError("the Sheets payload patch needs one google_sheets_update_row writer")
+            if self.single_write:
+                raise ValueError("single-write replacement does not check payload patches")
         if len({receipt.id for receipt in self.after_receipts}) != len(self.after_receipts):
             raise ValueError("write receipt prerequisite IDs must be distinct")
         if self.binding and self.binding.arguments.keys() & {
@@ -882,6 +954,10 @@ class Write(StrictModel):
             constrained.add(self.calculation.argument)
         if self.preserve_collection:
             constrained.add(self.preserve_collection.argument)
+        if patch := self.payload_patch:
+            if patch.argument in constrained:
+                raise ValueError("a payload patch cannot overlap another argument constraint")
+            constrained.add(patch.argument)
         eligibility_arguments = set()
         if eligibility := self.target_eligibility:
             eligibility_arguments.add(eligibility.target_argument)
@@ -1188,6 +1264,7 @@ class FeedbackContract(StrictModel):
                     or producer.single_write
                     or producer.calculation
                     or producer.observed_identities
+                    or producer.payload_patch
                     or (producer.preserve_collection and not eligibility.category)
                 ):
                     raise ValueError("a qualified receipt producer must use reconstructible eligibility")
@@ -1198,6 +1275,8 @@ class FeedbackContract(StrictModel):
                 write.calculation.validate_sources(write.requires, prior)
             if write.preserve_collection:
                 write.preserve_collection.validate_source(write.requires, prior)
+            if write.payload_patch:
+                write.payload_patch.validate_source(write.requires, prior)
             for argument, identity in write.observed_identities.items():
                 identity.validate_source(prior, write.requires, write.fixed_arguments[argument])
             if binding := write.binding or (write.completion.binding if write.completion else None):
@@ -1367,6 +1446,7 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 or step.preserve_collection
                 or step.target_eligibility
                 or step.after_eligible_write
+                or step.payload_patch
             ):
                 signature = inspect.signature(action).parameters
                 parameters = signature.keys() - {"world"}
@@ -1384,6 +1464,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                         raise ValueError(f"{tool} declares an unsupported observed identity fallback")
                 if step.calculation and step.calculation.argument not in parameters:
                     raise ValueError(f"{tool} declares an unknown calculated write argument")
+                if step.payload_patch and step.payload_patch.argument not in parameters:
+                    raise ValueError(f"{tool} declares an unknown payload patch argument")
                 if step.preserve_collection and {
                     step.preserve_collection.argument, step.preserve_collection.target_argument
                 } - parameters:

@@ -170,6 +170,23 @@ omission behavior before opting in. In public controls use
 with a native case where the requested effect succeeds but an unrelated
 field changes.
 
+Use `payload_patch` when the request names fields to change inside a
+structured write argument and other fields must be preserved. The
+`google_sheets_cells` codec is for `google_sheets_update_row` and its
+`cells` argument. Set `source` to the required named spreadsheet
+metadata lookup and `required` to the requested column values. Native
+object and array encodings use the ordered headers for the exact
+worksheet. A supplied column outside the patch needs a linked, current
+row observation with the same typed value. The metadata-only path can
+still verify a named patch containing only the requested columns.
+
+In public controls set `expected_payload` for that writer. Include a
+matching patch and a native-accepted mismatch. Compare named and
+positional encodings, and check the original row plus any protected
+neighbor after execution. The payload result describes the proposed
+cell changes. Approval, recipient identity, row selection, and prior
+acknowledgments need separate evidence when the request requires them.
+
 Use `binding.direct_read` when a single explicit read by ID can provide the
 same values as a population lookup. Declare `tool`, `id_argument`, and
 `id_field`, plus any additional exact call arguments. Use

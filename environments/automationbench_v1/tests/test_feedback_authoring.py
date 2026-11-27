@@ -7,6 +7,8 @@ from automationbench_v1.feedback_contracts import (
     ExactMiss,
     FeedbackContract,
     Source,
+    normalize_sheet_payload_field,
+    parse_sheet_payload,
     validate_feedback_tools,
     validate_proposal_binding,
     validate_scoring_binding,
@@ -348,8 +350,119 @@ def test_empty_actions_preserve_legacy_serialization():
         FeedbackContract.model_validate({**legacy, "actions": []}).model_dump_json()
         == previous_json
     )
+    legacy["writes"][0]["payload_patch"] = None
+    assert FeedbackContract.model_validate(legacy).model_dump_json() == previous_json
     with pytest.raises(ValueError, match="at least one write or action"):
         FeedbackContract.model_validate({**legacy, "writes": []})
+
+
+@pytest.fixture
+def payload_patch_contract():
+    reader = "google_sheets_get_spreadsheet_by_id"
+    return {
+        "schema_version": 1,
+        "task": "finance.example",
+        "scoring_manifest_sha256": "a" * 64,
+        "sources": [
+            {
+                "id": "queue",
+                "label": "Queue spreadsheet metadata",
+                "fields": {"id": "nonempty_text", "title": "nonempty_text", "worksheets": "present"},
+                "observations": [{"tool": reader, "rows": ["spreadsheet"]}],
+                "lookup": {"tool": reader, "arguments": {"spreadsheet": "Queue", "includeGridData": True}},
+            }
+        ],
+        "writes": [
+            {
+                "tools": ["google_sheets_update_row"],
+                "requires": ["queue"],
+                "instruction": "Update the approved row's status.",
+                "payload_patch": {
+                    "argument": "cells",
+                    "codec": "google_sheets_cells",
+                    "source": "queue",
+                    "required": {"Status": "Processing", "Confirmed": True, "Attempts": 2},
+                },
+            }
+        ],
+    }
+
+
+def test_payload_patch_round_trips_and_uses_available_native_tools(payload_patch_contract):
+    contract = FeedbackContract.model_validate(payload_patch_contract)
+    visible = {"google_sheets_get_spreadsheet_by_id", "google_sheets_update_row"}
+    validate_feedback_tools(contract, visible)
+    with pytest.raises(ValueError, match="is not visible"):
+        validate_feedback_tools(contract, visible - {"google_sheets_get_spreadsheet_by_id"})
+    assert contract.model_dump(mode="json")["writes"] == payload_patch_contract["writes"]
+
+
+@pytest.mark.parametrize(
+    ("updates", "message"),
+    [
+        ({"argument": "fields"}, "Input should be 'cells'"),
+        ({"codec": "unregistered"}, "Input should be 'google_sheets_cells'"),
+        ({"source": "different_source"}, "needs a required spreadsheet source"),
+        ({"required": {"Status": "Processing", " status ": "Paid"}}, "distinct after normalization"),
+        ({"required": {" __ ": "Processing"}}, "nonempty and distinct"),
+        ({"required": {"Status": []}}, "Input should be a valid"),
+        ({"required": {"Status": 1.0}}, "Input should be a valid"),
+        ({"required": {}}, "at least 1"),
+    ],
+)
+def test_payload_patch_rejects_invalid_payload_contract(payload_patch_contract, updates, message):
+    payload_patch_contract["writes"][0]["payload_patch"].update(updates)
+    with pytest.raises(ValueError, match=message):
+        FeedbackContract.model_validate(payload_patch_contract)
+
+
+@pytest.mark.parametrize(
+    ("updates", "message"),
+    [
+        ({"tools": ["google_sheets_update_row", "gmail_send_email"]}, "needs one google_sheets_update_row"),
+        ({"fixed_arguments": {"cells": "[]"}}, "cannot overlap another argument constraint"),
+        ({"allowed_arguments": ["row"]}, "must include every configured argument"),
+        (
+            {"single_write": {"result_path": ["id"], "result_matches": [{"path": ["success"], "value": True}]}},
+            "single-write replacement",
+        ),
+    ],
+)
+def test_payload_patch_rejects_conflicting_write_rules(payload_patch_contract, updates, message):
+    payload_patch_contract["writes"][0].update(updates)
+    with pytest.raises(ValueError, match=message):
+        FeedbackContract.model_validate(payload_patch_contract)
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        ({}, "direct named spreadsheet lookup"),
+        ({"spreadsheet": "Queue", "id": "other"}, "direct named spreadsheet lookup"),
+        ({"spreadsheet": "Queue", "includeGridData": 1}, "direct named spreadsheet lookup"),
+        ({"spreadsheet": " "}, "nonempty spreadsheet identity"),
+    ],
+)
+def test_payload_patch_requires_one_explicit_metadata_lookup(payload_patch_contract, arguments, message):
+    payload_patch_contract["sources"][0]["lookup"]["arguments"] = arguments
+    with pytest.raises(ValueError, match=message):
+        FeedbackContract.model_validate(payload_patch_contract)
+
+
+def test_payload_patch_requires_native_metadata_row(payload_patch_contract):
+    payload_patch_contract["sources"][0]["observations"][0]["rows"] = ["worksheets", "*"]
+    with pytest.raises(ValueError, match="one direct spreadsheet projection"):
+        FeedbackContract.model_validate(payload_patch_contract)
+
+
+def test_payload_patch_uses_native_field_and_positional_normalization():
+    headers = ["Vendor", "Status", "Other Field"]
+    assert normalize_sheet_payload_field("   OTHER_field  ") == "other field"
+    assert parse_sheet_payload('{" statUs ": "Processing"}', headers) == {"Status": "Processing"}
+    assert parse_sheet_payload('["Vendor A","Processing"]', headers) == {
+        "Vendor": "Vendor A",
+        "Status": "Processing",
+    }
 
 
 @pytest.mark.parametrize(

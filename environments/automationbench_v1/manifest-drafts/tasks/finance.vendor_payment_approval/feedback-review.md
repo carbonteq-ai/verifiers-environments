@@ -1,9 +1,35 @@
-# Review: vendor payment approval
+# Vendor payment approval feedback review
 
-The mapped prerequisite is the identity of the named Payment Queue spreadsheet. The retained controls cover a missing read, a matching successful lookup, and a response for a different spreadsheet. The paired row-update controls use the same matching lookup and exact returned fixture identifiers: updating row 2 to `Processing` is the requested status, while setting it to `Paid` is an accepted but materially wrong proposal. The feedback should correct the latter to `Processing` after the mapped read succeeds. Both controls report the source as observed; this does not establish that row 2 is approved.
+The public request explicitly names the Payment Queue and sets the approved
+bill's Status to `Processing`. Gmail and Sheets have separate stages. Both
+require a lookup of the named queue. The Sheets stage also checks the
+effective cells payload and holds a proposal that overwrites another cell.
+The manifest uses the public queue label and status value. Workbook, worksheet,
+bill, and vendor identifiers in the controls are invented.
 
-The synthetic native suite starts each case from the same invented queue. It independently checks the intended status, preservation of the target's amount, and preservation of another bill's status. The wrong-status case tests the accepted `Paid` update; another case tests a correct status accompanied by an unauthorized amount change. The fixtures assume an approved bill solely to isolate the requested update; they do not establish any real bill's approval. The standalone expectation checker passed for all three cases. Actual native execution and the source/decision gate remain for the integrator.
+The Sheets writer accepts field maps and positional arrays, in raw or JSON
+form. A map naming only Status needs the matching worksheet metadata. An
+array uses its actual ordered headers. Any other supplied cell requires a fresh
+before-image of that field on the same workbook, worksheet, and row. For
+example, an array may repeat the existing Vendor and set Status. A third value
+that changes Amount is a different effect. A one-item array targets the first
+column in the fixture, overwriting Vendor and leaving Status pending.
+When preservation is unverified, propose a named patch containing only Status.
 
-The native writer accepts `cells` as either an object, JSON string, or column-ordered list and merges the supplied cells into the row. The available fixed-argument check compares a whole top-level scalar argument, so fixing a particular serialization would reject valid equivalent writes and would not safely enforce the Status field. The status and preservation corrections therefore remain instruction- and effect-review obligations, not structured decision checks. The paired controls do not themselves assert that the engine detects the wrong status. No fixed value or action has been invented to close that gap.
+The teacher cases exercise a missing queue lookup, correct writes after a
+metadata-only reply, malformed JSON, a list that extends past the header count,
+native column normalization, and an exact amount of the wrong type. The
+preservation cases distinguish a matching embedded or separately read row
+from rows in a different workbook, worksheet, or row number. They also
+exercise an intervening write on both the target and another row. All native effect
+cases use the same starting fixture and independently check the requested
+Status, the target's Vendor and Amount, and another bill's Status.
 
-Spreadsheet identity alone cannot establish pending bills, authorization, or vendor addresses. The packet does not identify the worksheet, procedure location or approval criteria, and no public task-specific receipt supplies an approved bill or its recipient. The draft retains the identity prerequisite and directs the agent to resolve those facts before either write; it cannot enforce them. A pending but unapproved bill must not be emailed or updated. The request does not clearly require an earlier email acknowledgment before the status update, so no ordering rule is asserted. The native effect suite does not test email delivery or approval and the simulator has not been run here.
+Queue metadata establishes workbook identity. The task packet gives no
+location or criteria for the authorization procedure, approved bill
+identifier, or verified vendor email address. The instructions ask the model
+to resolve those facts before writing. A matching payload certifies the
+proposed field change and preservation based on available evidence. Approval,
+correct bill selection, email destination, and delivery remain separate.
+The task permits the email and the status update for approved payments.
+The companion leaves their relative order open.
