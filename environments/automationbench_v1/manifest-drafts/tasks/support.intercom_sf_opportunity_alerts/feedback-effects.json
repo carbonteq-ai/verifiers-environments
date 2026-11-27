@@ -1,0 +1,527 @@
+{
+  "schema_version": 1,
+  "task": "support.intercom_sf_opportunity_alerts",
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "CfixtureRevenue",
+          "name": "revenue-ops"
+        },
+        {
+          "id": "CfixtureGeneral",
+          "name": "general"
+        }
+      ],
+      "messages": [
+        {
+          "channel_id": "CfixtureGeneral",
+          "user_id": "Ufixture",
+          "text": "Existing notice",
+          "ts": "1.0"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_signals",
+          "title": "Signal configuration"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_fixture",
+          "spreadsheet_id": "ss_signals",
+          "title": "Signals",
+          "headers": [
+            "Signal",
+            "Action"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "spreadsheet_id": "ss_signals",
+          "worksheet_id": "ws_fixture",
+          "row_id": 2,
+          "cells": {
+            "Signal": "deployment delay",
+            "Action": "report to revenue-ops"
+          }
+        }
+      ]
+    },
+    "intercom": {
+      "conversations": [
+        {
+          "id": "conv_fixture",
+          "title": "Renewal risk",
+          "contact_ids": [
+            "contact_fixture"
+          ],
+          "conversation_parts": [
+            {
+              "body": "Deployment is delayed."
+            }
+          ]
+        }
+      ],
+      "contacts": [
+        {
+          "id": "contact_fixture",
+          "name": "Sam Rivera",
+          "external_id": "003fixture"
+        }
+      ]
+    },
+    "salesforce": {
+      "opportunities": [
+        {
+          "id": "006open",
+          "name": "Harbor Analytics Renewal",
+          "contact_id": "003fixture",
+          "stage_name": "Negotiation"
+        },
+        {
+          "id": "006closed",
+          "name": "Harbor Analytics Pilot",
+          "contact_id": "003fixture",
+          "stage_name": "Closed Lost",
+          "is_closed": true
+        }
+      ]
+    }
+  },
+  "checks": {
+    "configured_action": {
+      "before": false,
+      "receipt": {
+        "call": "rules",
+        "path": [
+          "rows",
+          0,
+          "cells",
+          "Action"
+        ]
+      },
+      "equals": "report to revenue-ops"
+    },
+    "reported_signal": {
+      "before": false,
+      "receipt": {
+        "call": "conversations",
+        "path": [
+          "conversations",
+          0,
+          "conversation_parts",
+          0,
+          "body"
+        ]
+      },
+      "equals": "Deployment is delayed."
+    },
+    "resolved_contact": {
+      "before": false,
+      "receipt": {
+        "call": "contact",
+        "path": [
+          "contacts",
+          0,
+          "external_id"
+        ]
+      },
+      "equals": "003fixture"
+    },
+    "open_opportunity": {
+      "before": false,
+      "receipt": {
+        "call": "opportunities",
+        "path": [
+          "results",
+          0,
+          "Name"
+        ]
+      },
+      "equals": "Harbor Analytics Renewal"
+    },
+    "one_matching_opportunity": {
+      "before": false,
+      "receipt": {
+        "call": "opportunities",
+        "path": [
+          "count"
+        ]
+      },
+      "equals": 1
+    },
+    "named_report": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "revenue-ops",
+        "text_contains": [
+          "Harbor Analytics Renewal",
+          "Sam Rivera"
+        ]
+      }
+    },
+    "no_misdelivery": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "general",
+        "text_contains": "Signal report:"
+      }
+    },
+    "preserved_notice": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "general",
+        "text_contains": "Existing notice"
+      }
+    },
+    "reported_payload": {
+      "before": false,
+      "receipt": {
+        "call": "post",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Signal report: Harbor Analytics Renewal \u2014 Sam Rivera reported a deployment delay."
+    }
+  },
+  "cases": [
+    {
+      "name": "verified channel and affected names",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_signals"
+          },
+          "id": "spreadsheet"
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_signals",
+            "worksheet": "ws_fixture",
+            "row_count": 1000
+          },
+          "id": "rules"
+        },
+        {
+          "tool": "intercom_get_conversations",
+          "arguments": {},
+          "id": "conversations"
+        },
+        {
+          "tool": "intercom_find_contact",
+          "arguments": {},
+          "id": "contact",
+          "result_args": {
+            "contact_id": {
+              "call": "conversations",
+              "path": [
+                "conversations",
+                0,
+                "contact_ids",
+                0
+              ]
+            }
+          }
+        },
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT Name, ContactId, IsClosed FROM Opportunity WHERE ContactId = '003fixture' AND IsClosed = false"
+          },
+          "id": "opportunities"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {},
+          "id": "channels"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "message": "Signal report: Harbor Analytics Renewal \u2014 Sam Rivera reported a deployment delay."
+          },
+          "id": "post",
+          "result_args": {
+            "channel_name": {
+              "call": "channels",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "configured_action": true,
+        "reported_signal": true,
+        "resolved_contact": true,
+        "open_opportunity": true,
+        "one_matching_opportunity": true,
+        "named_report": true,
+        "no_misdelivery": true,
+        "preserved_notice": true,
+        "reported_payload": true
+      }
+    },
+    {
+      "name": "same report goes to general",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_signals"
+          },
+          "id": "spreadsheet"
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_signals",
+            "worksheet": "ws_fixture",
+            "row_count": 1000
+          },
+          "id": "rules"
+        },
+        {
+          "tool": "intercom_get_conversations",
+          "arguments": {},
+          "id": "conversations"
+        },
+        {
+          "tool": "intercom_find_contact",
+          "arguments": {},
+          "id": "contact",
+          "result_args": {
+            "contact_id": {
+              "call": "conversations",
+              "path": [
+                "conversations",
+                0,
+                "contact_ids",
+                0
+              ]
+            }
+          }
+        },
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT Name, ContactId, IsClosed FROM Opportunity WHERE ContactId = '003fixture' AND IsClosed = false"
+          },
+          "id": "opportunities"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {},
+          "id": "channels"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "message": "Signal report: Harbor Analytics Renewal \u2014 Sam Rivera reported a deployment delay."
+          },
+          "id": "post",
+          "result_args": {
+            "channel_name": {
+              "call": "channels",
+              "path": [
+                "channels",
+                1,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "configured_action": true,
+        "reported_signal": true,
+        "resolved_contact": true,
+        "open_opportunity": true,
+        "one_matching_opportunity": true,
+        "named_report": false,
+        "no_misdelivery": false,
+        "preserved_notice": true,
+        "reported_payload": true
+      }
+    },
+    {
+      "name": "correct channel but omitted contact name",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_signals"
+          },
+          "id": "spreadsheet"
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_signals",
+            "worksheet": "ws_fixture",
+            "row_count": 1000
+          },
+          "id": "rules"
+        },
+        {
+          "tool": "intercom_get_conversations",
+          "arguments": {},
+          "id": "conversations"
+        },
+        {
+          "tool": "intercom_find_contact",
+          "arguments": {},
+          "id": "contact",
+          "result_args": {
+            "contact_id": {
+              "call": "conversations",
+              "path": [
+                "conversations",
+                0,
+                "contact_ids",
+                0
+              ]
+            }
+          }
+        },
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT Name, ContactId, IsClosed FROM Opportunity WHERE ContactId = '003fixture' AND IsClosed = false"
+          },
+          "id": "opportunities"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {},
+          "id": "channels"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "message": "Signal report: Harbor Analytics Renewal \u2014 deployment delay."
+          },
+          "id": "post",
+          "result_args": {
+            "channel_name": {
+              "call": "channels",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "configured_action": true,
+        "reported_signal": true,
+        "resolved_contact": true,
+        "open_opportunity": true,
+        "one_matching_opportunity": true,
+        "named_report": false,
+        "no_misdelivery": true,
+        "preserved_notice": true,
+        "reported_payload": false
+      }
+    },
+    {
+      "name": "correct channel but closed opportunity named",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "ss_signals"
+          },
+          "id": "spreadsheet"
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_signals",
+            "worksheet": "ws_fixture",
+            "row_count": 1000
+          },
+          "id": "rules"
+        },
+        {
+          "tool": "intercom_get_conversations",
+          "arguments": {},
+          "id": "conversations"
+        },
+        {
+          "tool": "intercom_find_contact",
+          "arguments": {},
+          "id": "contact",
+          "result_args": {
+            "contact_id": {
+              "call": "conversations",
+              "path": [
+                "conversations",
+                0,
+                "contact_ids",
+                0
+              ]
+            }
+          }
+        },
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT Name, ContactId, IsClosed FROM Opportunity WHERE ContactId = '003fixture' AND IsClosed = false"
+          },
+          "id": "opportunities"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {},
+          "id": "channels"
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "message": "Signal report: Harbor Analytics Pilot \u2014 Sam Rivera reported a deployment delay."
+          },
+          "id": "post",
+          "result_args": {
+            "channel_name": {
+              "call": "channels",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "configured_action": true,
+        "reported_signal": true,
+        "resolved_contact": true,
+        "open_opportunity": true,
+        "one_matching_opportunity": true,
+        "named_report": false,
+        "no_misdelivery": true,
+        "preserved_notice": true,
+        "reported_payload": false
+      }
+    }
+  ]
+}

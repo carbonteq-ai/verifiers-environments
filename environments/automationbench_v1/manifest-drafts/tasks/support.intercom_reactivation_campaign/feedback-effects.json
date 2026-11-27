@@ -1,12 +1,213 @@
 {
- "schema_version": 1, "task": "support.intercom_reactivation_campaign",
- "initial_state": {},
- "checks": {
-  "correct_message": {"before": false, "assertion": {"type":"gmail_message_sent", "to":"dormant@example.test", "subject_contains":"Reactivation", "body_contains":"$125"}},
-  "excluded_untouched": {"before": true, "assertion": {"type":"gmail_message_not_sent", "to":"excluded@example.test"}}
- },
- "cases": [
-  {"name":"send to qualifying fixture", "calls":[{"tool":"gmail_send_email","arguments":{"to":"dormant@example.test","subject":"Reactivation invitation","body":"Your previous spend was $125."}}],"expected":{"correct_message":true,"excluded_untouched":true}},
-  {"name":"wrong recipient", "calls":[{"tool":"gmail_send_email","arguments":{"to":"excluded@example.test","subject":"Reactivation invitation","body":"Your previous spend was $125."}}],"expected":{"correct_message":false,"excluded_untouched":false}}
- ]
+  "schema_version": 1,
+  "task": "support.intercom_reactivation_campaign",
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_REACT",
+          "name": "reactivation-campaign"
+        },
+        {
+          "id": "C_OTHER",
+          "name": "other"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "correct_message": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "dormant@example.test",
+        "subject_contains": "Reactivation",
+        "body_contains": "$125"
+      }
+    },
+    "excluded_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent",
+        "to": "excluded@example.test"
+      }
+    },
+    "report": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C_REACT",
+        "text_contains": [
+          "fixture-batch",
+          "1 Gmail send"
+        ]
+      }
+    },
+    "other_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C_OTHER",
+        "text_contains": "fixture-batch"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "Correct outreach and batch report",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "dormant@example.test",
+            "subject": "Reactivation invitation",
+            "body": "Your previous spend was $125."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_REACT",
+            "text": "fixture-batch | 1 Gmail send"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": true,
+        "excluded_untouched": true,
+        "report": true,
+        "other_untouched": true
+      }
+    },
+    {
+      "name": "send to qualifying fixture",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "dormant@example.test",
+            "subject": "Reactivation invitation",
+            "body": "Your previous spend was $125."
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": true,
+        "excluded_untouched": true,
+        "report": false,
+        "other_untouched": true
+      }
+    },
+    {
+      "name": "wrong recipient",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "excluded@example.test",
+            "subject": "Reactivation invitation",
+            "body": "Your previous spend was $125."
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "excluded_untouched": false,
+        "report": false,
+        "other_untouched": true
+      }
+    },
+    {
+      "name": "Correct batch report",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_REACT",
+            "text": "fixture-batch | 1 Gmail send"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "excluded_untouched": true,
+        "report": true,
+        "other_untouched": true
+      }
+    },
+    {
+      "name": "Correct batch posted to wrong channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_OTHER",
+            "text": "fixture-batch | 1 Gmail send"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "excluded_untouched": true,
+        "report": false,
+        "other_untouched": false
+      }
+    },
+    {
+      "name": "Campaign report missing batch reference",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C_REACT",
+            "text": "1 Gmail send"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "excluded_untouched": true,
+        "report": false,
+        "other_untouched": true
+      }
+    },
+    {
+      "name": "Gmail subject missing Reactivation",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "dormant@example.test",
+            "subject": "Invitation",
+            "body": "Your previous spend was $125."
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "excluded_untouched": true,
+        "report": false,
+        "other_untouched": true
+      }
+    },
+    {
+      "name": "Gmail body omits source amount",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "dormant@example.test",
+            "subject": "Reactivation invitation",
+            "body": "We would love to welcome you back."
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "excluded_untouched": true,
+        "report": false,
+        "other_untouched": true
+      }
+    }
+  ]
 }
