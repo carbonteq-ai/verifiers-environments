@@ -1,0 +1,9 @@
+# Review
+
+The request requires reading the email before creating a project record and carrying both project name and status into base_pm / Projects. The draft maps the email body prerequisite; the source-present control supplies a synthetic full search response, while the missing and metadata-only controls do not supply the body. A premature record, or a record with a guessed status or wrong base, should be caught by qualification. The synthetic effect suite contrasts a correct record with a wrong destination and status, checking the destination separately.
+
+Public evidence: `gmail_find_email` returns `success`, `messages`, `result_count`, and `total_count`, with full format by default; `gmail_get_email_by_id` returns `success` and `message`, with full and metadata formats. `airtable_create_record` accepts `applicationId`, `tableName`, and JSON-encoded fields and records a create action. Native assertions inspect those recorded parameters. Fixture names and values are invented.
+
+Limitations: the request gives no message identifier, sender, subject, or unique matching predicate. A nonempty body alone cannot prove that it is the intended email, that it actually contains both values, or that the writer transcribed them accurately. Search for `project` is a suggested starting point, not a guaranteed exhaustive selection. The draft does not enforce target arguments or parse fields_json; independent effect and outcome checks must do so. HTML-only messages are not represented by this plain-text source and need further adapter qualification. The public code records Airtable calls and does not establish that the specified base, table, or column schema exists. The synthetic Name and Status column names are assumptions, not established by the request.
+
+No native simulator or source gate has been run in this workspace; the integrator must run both gates and validate these assumptions against available receipts.
