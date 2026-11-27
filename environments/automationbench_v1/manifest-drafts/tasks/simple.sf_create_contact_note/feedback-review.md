@@ -1,0 +1,9 @@
+# Review: simple.sf_create_contact_note
+
+The request supplies the parent ID, title, and body directly; no read tool is allowed or needed to establish those arguments. The draft fixes all three and requires one creation. The native writer accepts arbitrary parent IDs and appends a note, returning `success` and `note.Id`; it does not validate contact existence. The decision controls compare the requested call with the same evidence and a call to 003004, which the feedback should catch even though the native writer accepts it. A prior successful receipt should hold a repeat. There is no source-missing case because this is request-only.
+
+The synthetic effects compare those calls on the same world. They independently check the requested note, a pre-existing fixture note, and absence of the requested title on the wrong parent. The native existence assertion uses a case-insensitive substring for body, so it does not independently prove exact body equality; the fixed argument check covers the exact proposed body. The request does not specify privacy or require an object-type selector, so those optional arguments are not fixed. The tool receipt omits those fields.
+
+Public evidence: `native_tools/zapier/salesforce/note.py` defines the arguments, append behavior, and response; `native_world_schema/salesforce/note.py` defines the stored note; `native_assertions/salesforce.py` defines the effect checks. Fixture identities and existing note content are invented. No native read is available to verify the real contact's identity or pre-existing notes, and no such verification is claimed.
+
+JSON syntax was checked locally. The public control runner could not run because the `abce` package is unavailable in this environment. Simulator execution, contract acceptance, the synthetic world loading, and decision statuses therefore remain untested assumptions for the integrator's independent gates.
