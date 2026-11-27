@@ -8,12 +8,36 @@ from automationbench_v1.feedback_contracts import (
     FeedbackContract,
     Source,
     has_populated_sheet_row,
+    has_single_gmail_to,
     normalize_sheet_payload_field,
     parse_sheet_payload,
     validate_feedback_tools,
     validate_proposal_binding,
     validate_scoring_binding,
 )
+
+
+@pytest.mark.parametrize("to,count", [
+    ("lee@example.test", 1),
+    (" , lee@example.test, ", 1),
+    ("lee@example.test, extra@example.test", 2),
+    ("lee@example.test,lee@example.test", 2),
+    (" , , ", 0),
+])
+def test_single_gmail_to_matches_stored_native_entries(to, count):
+    from automationbench.tools.zapier.gmail.message import gmail_send_email
+
+    from automationbench_v1.world_codec import load_world
+
+    world = load_world({})
+    gmail_send_email(
+        world, to=to, subject="Example", body="Example",
+        cc="team@example.test", bcc="audit@example.test",
+    )
+    message = world.gmail.messages[-1]
+    assert len(message.to) == count
+    assert has_single_gmail_to(to) is (count == 1)
+    assert message.cc == ["team@example.test"] and message.bcc == ["audit@example.test"]
 
 
 @pytest.mark.parametrize(

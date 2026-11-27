@@ -1,5 +1,13 @@
 # Manifest authoring guide
 
+Use `require_single_gmail_to: true` when the public request requires one
+direct Gmail recipient whose address comes from task evidence. Pass
+`expected_single_gmail_to` in each public case for that writer. Pair a
+valid send with a zero- or multiple-recipient proposal after identical
+reads and with otherwise identical arguments. The rule follows the
+native simulator's comma-separated To entries. Qualify address identity,
+copies and send effects separately.
+
 For a Sheets append that must add an actual record, set
 `require_populated_sheet_row: true` on the append writer. It checks the
 effective payload in the native tool's alias order. Omitted, malformed,

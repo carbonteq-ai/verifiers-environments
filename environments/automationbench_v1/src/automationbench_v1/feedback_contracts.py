@@ -107,6 +107,11 @@ def normalize_sheet_payload_field(field: str) -> str:
     return _header_key(field)
 
 
+def has_single_gmail_to(value: object) -> bool:
+    """Mirror the Gmail simulator's comma-separated To entries."""
+    return isinstance(value, str) and sum(bool(entry.strip()) for entry in value.split(",")) == 1
+
+
 class Match(StrictModel):
     path: Path
     operation: Literal["equals", "contains", "not_contains"] = "equals"
@@ -942,6 +947,7 @@ class Write(StrictModel):
     allowed_arguments: Annotated[tuple[Name, ...], Field(min_length=1, max_length=32)] = ()
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     require_populated_sheet_row: StrictBool = False
+    require_single_gmail_to: StrictBool = False
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
     completion: WriteCompletion | None = None
@@ -979,6 +985,8 @@ class Write(StrictModel):
             data.pop("empty_json_list_arguments", None)
         if not self.require_populated_sheet_row:
             data.pop("require_populated_sheet_row", None)
+        if not self.require_single_gmail_to:
+            data.pop("require_single_gmail_to", None)
         if self.single_write is None:
             data.pop("single_write", None)
         if self.calculation is None:
@@ -1013,6 +1021,11 @@ class Write(StrictModel):
             raise ValueError("a write argument can require only one handoff")
         if self.single_write and len(self.tools) != 1:
             raise ValueError("a single-write rule requires one writer with one receipt shape")
+        if self.require_single_gmail_to and (
+            self.tools != ("gmail_send_email",)
+            or (self.allowed_arguments and "to" not in self.allowed_arguments)
+        ):
+            raise ValueError("one Gmail To entry requires gmail_send_email and a permitted to argument")
         if self.require_populated_sheet_row and any(
             tool not in SHEET_APPEND_PAYLOAD_ARGUMENTS
             or (self.allowed_arguments and not set(self.allowed_arguments).intersection(
@@ -1364,6 +1377,7 @@ class FeedbackContract(StrictModel):
                     or producer.observed_identities
                     or producer.payload_patch
                     or producer.require_populated_sheet_row
+                    or producer.require_single_gmail_to
                     or (producer.preserve_collection and not eligibility.category)
                 ):
                     raise ValueError("a qualified receipt producer must use reconstructible eligibility")
