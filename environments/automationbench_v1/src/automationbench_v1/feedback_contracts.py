@@ -368,22 +368,25 @@ class ReceiptPrerequisite(StrictModel):
         return self
 
 
+class FixedReceiptMatch(StrictModel):
+    path: ResultPath
+    operation: Literal["equals"] = "equals"
+    value: Value
+
+
 class FixedReceiptPrerequisite(StrictModel):
     scope: Literal["fixed"]
     id: Name
     from_tool: Name
-    from_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
+    from_matches: Annotated[tuple[FixedReceiptMatch, ...], Field(max_length=8)] = ()
     result_path: ResultPath
-    result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=12)]
+    result_matches: Annotated[tuple[FixedReceiptMatch, ...], Field(min_length=1, max_length=12)]
 
     @model_validator(mode="after")
     def concrete_evidence(self):
         if not self.from_matches and len(self.result_matches) < 2:
             raise ValueError("a fixed receipt needs result scope when there is no argument scope")
-        if "*" in self.result_path or any(
-            test.operation != "equals" or "*" in test.path
-            for test in (*self.from_matches, *self.result_matches)
-        ):
+        if "*" in self.result_path or any("*" in test.path for test in (*self.from_matches, *self.result_matches)):
             raise ValueError("fixed receipt evidence requires concrete equality checks")
         if len({match.path for match in self.result_matches}) != len(self.result_matches):
             raise ValueError("fixed receipt result checks need distinct paths")

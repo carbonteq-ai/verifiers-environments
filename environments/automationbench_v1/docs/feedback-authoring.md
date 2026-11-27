@@ -126,7 +126,8 @@ identity, and exact `result_matches` that verify both success and the
 requested effect. Optional `from_matches` narrows the producer attempts
 when the tool performs multiple operations. Prefer returned canonical IDs
 and committed fields when the native writer accepts several input
-spellings. A current-batch proposal cannot satisfy the requirement. An
+spellings. Paths may include explicit numeric positions in a native result
+array. A current-batch proposal cannot satisfy the requirement. An
 unlinked or incomplete attempt, or more than one qualifying receipt, needs
 resolution before the dependent write.
 
