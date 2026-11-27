@@ -252,6 +252,50 @@ register_metadata(
 )
 
 
+def _resolve_invitee_for_event_type(
+    world: WorldState,
+    event_type_uuid: str,
+    invitee_email: str,
+) -> tuple[Invitee, ScheduledEvent] | str:
+    """Return the unique invitee and linked event, or a selection error."""
+    calendly = world.calendly
+    email = invitee_email.lower()
+    email_matches = [invitee for invitee in calendly.invitees if invitee.email.lower() == email]
+    if not email_matches:
+        return f"Invitee with email '{invitee_email}' not found"
+
+    if not event_type_uuid:
+        return "An event type is required"
+
+    event_type_uri_prefix = "https://api.calendly.com/event_types/"
+    requested_type = calendly.get_event_type_by_id(event_type_uuid)
+    type_matches = []
+    for invitee in email_matches:
+        event = calendly.get_scheduled_event_by_id(invitee.event_id)
+        if event is None or not event.event_type_id:
+            return f"Unable to resolve the event type for invitee '{invitee.id}'"
+        recorded_type_id = event.event_type_id
+        recorded_type = calendly.get_event_type_by_id(recorded_type_id)
+        if requested_type is not None and recorded_type is not None:
+            same_type = requested_type is recorded_type
+        else:
+            same_type = (
+                recorded_type_id == event_type_uuid
+                or recorded_type_id == f"{event_type_uri_prefix}{event_type_uuid}"
+                or event_type_uuid == f"{event_type_uri_prefix}{recorded_type_id}"
+            )
+        if same_type:
+            type_matches.append((invitee, event))
+
+    if not type_matches:
+        return f"Invitee with email '{invitee_email}' not found for event type '{event_type_uuid}'"
+    if len(type_matches) > 1:
+        return (
+            f"Multiple invitees with email '{invitee_email}' match event type '{event_type_uuid}'"
+        )
+    return type_matches[0]
+
+
 def calendly_mark_no_show(
     world: WorldState,
     event_type_uuid: str,
@@ -259,28 +303,21 @@ def calendly_mark_no_show(
     reason: Optional[str] = None,
 ) -> str:
     """
-    Mark an invitee as a no-show.
+    Mark a unique invitee for the given event type as a no-show.
 
     Args:
-        event_type_uuid: The UUID of the Calendly event type.
+        event_type_uuid: The Calendly event type ID, UUID, or URI.
         invitee_email: The email address of the invitee.
         reason: Optional reason for marking as no-show.
 
     Returns:
-        JSON string with result.
+        JSON string with result. If the email and event type do not identify a
+        single invitee, returns an error without changing any records.
     """
-    # Find invitee by email
-    invitee = None
-    for inv in world.calendly.invitees:
-        if inv.email.lower() == invitee_email.lower():
-            invitee = inv
-            break
-
-    if invitee is None:
-        return json.dumps(
-            {"success": False, "error": f"Invitee with email '{invitee_email}' not found"}
-        )
-
+    target = _resolve_invitee_for_event_type(world, event_type_uuid, invitee_email)
+    if isinstance(target, str):
+        return json.dumps({"success": False, "error": target})
+    invitee, _ = target
     if invitee.is_no_show:
         return json.dumps({"success": False, "error": "Invitee is already marked as no-show"})
 
@@ -318,29 +355,22 @@ def calendly_cancel_scheduled_event(
     send_notification: bool = True,
 ) -> str:
     """
-    Cancel a scheduled event by invitee email.
+    Cancel a unique invitee's booking for the given event type.
 
     Args:
-        event_type_uuid: The UUID of the Calendly event type.
+        event_type_uuid: The Calendly event type ID, UUID, or URI.
         invitee_email: The email address of the invitee whose event should be cancelled.
         cancellation_reason: Optional reason for cancelling the event.
         send_notification: Whether to send a cancellation notification email.
 
     Returns:
-        JSON string with cancellation result.
+        JSON string with cancellation result. If the email and event type do
+        not identify a single invitee, returns an error without changing any records.
     """
-    # Find invitee by email
-    invitee = None
-    for inv in world.calendly.invitees:
-        if inv.email.lower() == invitee_email.lower():
-            invitee = inv
-            break
-
-    if invitee is None:
-        return json.dumps(
-            {"success": False, "error": f"Invitee with email '{invitee_email}' not found"}
-        )
-
+    target = _resolve_invitee_for_event_type(world, event_type_uuid, invitee_email)
+    if isinstance(target, str):
+        return json.dumps({"success": False, "error": target})
+    invitee, event = target
     if invitee.status == "canceled":
         return json.dumps({"success": False, "error": "Invitee booking is already canceled"})
 
@@ -349,16 +379,10 @@ def calendly_cancel_scheduled_event(
     invitee.cancel_reason = cancellation_reason
     invitee.canceled_at = _sim.now().isoformat()
 
-    # Find and potentially cancel the event if all invitees are canceled
-    event = world.calendly.get_scheduled_event_by_id(invitee.event_id)
-    if event:
-        remaining_active = [
-            inv for inv in world.calendly.get_invitees_for_event(event.id) if inv.status == "active"
-        ]
-        if not remaining_active:
-            event.status = "canceled"
-            event.cancel_reason = cancellation_reason
-            event.canceled_at = invitee.canceled_at
+    if not any(inv.status == "active" for inv in world.calendly.get_invitees_for_event(event.id)):
+        event.status = "canceled"
+        event.cancel_reason = cancellation_reason
+        event.canceled_at = invitee.canceled_at
 
     return json.dumps(
         {

@@ -103,6 +103,11 @@ field-specific assertion. The local candidate includes the matching native
 assertion file. This changes future scoring only when evidence lacked a
 requested field. Original capture and score records retain their revision.
 
+AutomationBench fork commit `2f675eaebb541de8726ca8b548f94bab77d1ad3a`
+binds Calendly no-show marking and cancellation to the supplied event type.
+The local candidate includes the matching native tool file. Ambiguous and
+unresolved invitees fail before any booking records change.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;
