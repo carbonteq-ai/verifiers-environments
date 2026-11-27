@@ -327,6 +327,13 @@ and source-backed arguments use the same public binding controls.
 Include fixed values in `expected_bound_arguments` even when a source
 binding is unresolved. Fixed values must not overlap another binding or handoff.
 
+The public gate applies `expected_binding` to every control for a writer
+with `binding`, `fixed_arguments`, `allowed_arguments`, or
+`empty_json_list_arguments`. If a revision adds one of these checks, update
+the retained controls for that writer as well. An allowlist-only check
+expects `matched` when every proposed argument is permitted. For an extra
+argument, expect `mismatch` and name it in `expected_clear_arguments`.
+
 Use `empty_json_list_arguments` when the task requires an optional
 JSON-encoded list to stay empty. Omission, null, an empty string and a
 serialized empty list satisfy the check. A populated list or invalid
