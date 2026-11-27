@@ -704,7 +704,7 @@ class Write(StrictModel):
             if not self.single_write:
                 raise ValueError("completion requires one writer with a declared native acknowledgment")
             if (
-                self.handoffs or self.after_receipts or self.calculation or self.preserve_collection
+                self.handoffs or self.after_receipts or self.preserve_collection
                 or self.observed_identities
                 or any(item.target_argument is not None for item in self.after_actions)
             ):
@@ -719,6 +719,8 @@ class Write(StrictModel):
             )
             if self.completion.result_arguments.keys() - known_arguments:
                 raise ValueError("completion result arguments must be fixed or bound")
+            if self.calculation and self.calculation.argument in known_arguments:
+                raise ValueError("a calculated argument cannot also have a completion binding")
         if self.fixed_arguments.keys() & dynamic_arguments:
             raise ValueError("a fixed write argument cannot also be a binding or handoff")
         empty_lists = set(self.empty_json_list_arguments)

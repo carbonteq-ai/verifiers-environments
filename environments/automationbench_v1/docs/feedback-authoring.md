@@ -547,6 +547,14 @@ the write's binding. Map those arguments to concrete native receipt paths
 with `result_arguments` and use `nonempty_result` for required text.
 The engine checks the earlier decision prefix before counting a receipt.
 Premature, repeated, or uncertain delivery calls for review before retrying.
+For a calculated write, the final-reply check uses the current selected
+population. A missing write can include the verified total and eligible
+listing in its note. Keep calculated prose out of the binding. The checker
+holds if the calculation is unresolved or there are no eligible rows.
+It also checks the earlier acknowledged call against the current
+calculation. A different eligible part at the same total can require
+review before any repeat. A native receipt confirms acknowledgment of
+the earlier call. Use simulator or tool readback to verify stored text.
 The check only runs on a normal terminal reply. In action controls, include
 both a missing write and an acknowledged write, with `terminal_reply` and
 expected completion status keyed by tool. Verify message content and other
