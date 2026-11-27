@@ -7,3 +7,7 @@ Post one batch summary. Check the destination and content of an earlier post bef
 Synthetic controls exercise missing, wrong, partial, filtered, and complete config reads before both notifications. The Sheets responses come from the native simulator, and the native effects verify their receipt IDs and row counts alongside the notification effects. The simulator also accepts duplicate summaries. Their text matches the requested summary fixture, and the exact message count detects the duplicate. All example identities and cell values are invented.
 
 The configuration read checks the returned worksheet ID and count, using generic row fields. A worksheet whose title is `ws_config` and whose returned ID differs would need an additional identity binding. The routing workbook identity, candidate rules, lead addresses, log destination, and extraction and placement of the actual `Batch_Reference` remain open. The draft also leaves coverage, notification order, and complete empty Hiver reads unresolved.
+
+## Wave 58
+
+A candidate append must have a populated payload. The native simulator accepts both a populated and empty append to the invented log. The shape check does not identify the production log or show that the candidate satisfies the specialist routing rules. The Wave 58 receipt records the current public control and native simulator results. All new evidence uses synthetic fixtures.

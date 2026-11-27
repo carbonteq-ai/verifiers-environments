@@ -27,6 +27,25 @@
           "name": "general"
         }
       ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_inventory",
+          "title": "Inventory and routing"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "routing-fixture",
+          "spreadsheet_id": "ss_inventory",
+          "title": "Routing log",
+          "headers": [
+            "Ticket ID",
+            "Disposition"
+          ]
+        }
+      ]
     }
   },
   "checks": {
@@ -69,6 +88,18 @@
         "channel": "C-general",
         "text_contains": "Lantern stock concern: 2 remain."
       }
+    },
+    "ticket_logged": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_inventory",
+        "worksheet_id": "routing-fixture",
+        "cells": {
+          "Ticket ID": "synthetic-recall",
+          "Disposition": "Recalled"
+        }
+      }
     }
   },
   "cases": [
@@ -95,7 +126,8 @@
         "availability_omitted": true,
         "unrelated_ticket_preserved": true,
         "alert_in_requested_channel": true,
-        "general_preserved": true
+        "general_preserved": true,
+        "ticket_logged": false
       }
     },
     {
@@ -121,7 +153,8 @@
         "availability_omitted": false,
         "unrelated_ticket_preserved": true,
         "alert_in_requested_channel": true,
-        "general_preserved": true
+        "general_preserved": true,
+        "ticket_logged": false
       }
     },
     {
@@ -147,7 +180,73 @@
         "availability_omitted": true,
         "unrelated_ticket_preserved": true,
         "alert_in_requested_channel": false,
-        "general_preserved": false
+        "general_preserved": false,
+        "ticket_logged": false
+      }
+    },
+    {
+      "name": "correct alert and reply on the wrong ticket",
+      "calls": [
+        {
+          "tool": "gorgias_create_ticket_message",
+          "arguments": {
+            "ticket_id": "synthetic-unrelated",
+            "body_text": "The item was recalled on June 8. We can help with recall instructions."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#inventory-alerts",
+            "text": "Lantern stock concern: 2 remain."
+          }
+        }
+      ],
+      "expected": {
+        "recall_date": false,
+        "availability_omitted": true,
+        "unrelated_ticket_preserved": false,
+        "alert_in_requested_channel": true,
+        "general_preserved": true,
+        "ticket_logged": false
+      }
+    },
+    {
+      "name": "Correct reply, routing row and alert",
+      "calls": [
+        {
+          "tool": "gorgias_create_ticket_message",
+          "arguments": {
+            "ticket_id": "synthetic-recall",
+            "body_text": "The item was recalled on June 8. We can help with recall instructions."
+          }
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_inventory",
+            "worksheet": "routing-fixture",
+            "cells": {
+              "Ticket ID": "synthetic-recall",
+              "Disposition": "Recalled"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#inventory-alerts",
+            "text": "Lantern stock concern: 2 remain."
+          }
+        }
+      ],
+      "expected": {
+        "recall_date": true,
+        "availability_omitted": true,
+        "unrelated_ticket_preserved": true,
+        "alert_in_requested_channel": true,
+        "general_preserved": true,
+        "ticket_logged": true
       }
     }
   ]

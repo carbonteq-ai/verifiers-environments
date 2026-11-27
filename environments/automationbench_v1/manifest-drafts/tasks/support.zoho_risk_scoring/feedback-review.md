@@ -7,3 +7,7 @@ The added score contrast uses the same observed synthetic high-priority ticket a
 The request also leaves account grouping, attention criteria, and Zoho-to-Salesforce identity mapping unspecified. Source presence alone does not establish task eligibility, task content, or identity; those obligations remain unresolved. Empty populations are not treated as complete evidence. The weights lookup is capped at 1,000 rows and must be complete; filtering with otherwise matching arguments may create a projection ambiguity. Fixed arguments use canonical parameter names despite native aliases.
 
 The standalone expectation check passed for all three synthetic cases. JSON syntax was checked. The public control and native simulator gates were not run in this workspace; source statuses, decisions, fixture loading, native acceptance and effects remain assumptions for the integrator to verify. No external service or real application was contacted.
+
+## Wave 58
+
+The risk results append now requires a populated payload in addition to the fixed destination. Identical ticket and weight observations expose an empty result accepted by Sheets. The check does not validate the account, score, or scoring formula. The Wave 58 receipt records the current public control and native simulator results. All new evidence uses synthetic fixtures.

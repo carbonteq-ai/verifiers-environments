@@ -1,7 +1,24 @@
 {
   "schema_version": 1,
   "task": "operations.twilio_production_incident",
-  "initial_state": {},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C-INC",
+          "name": "incidents"
+        },
+        {
+          "id": "C-ENG",
+          "name": "engineering-all"
+        },
+        {
+          "id": "C-GEN",
+          "name": "general"
+        }
+      ]
+    }
+  },
   "checks": {
     "intended_page": {
       "before": false,
@@ -67,6 +84,30 @@
         "type": "twilio_call_not_made",
         "message_contains": "Database unavailable"
       }
+    },
+    "incidents_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C-INC",
+        "text_contains": "Cache unavailable"
+      }
+    },
+    "engineering_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C-ENG",
+        "text_contains": "Cache unavailable"
+      }
+    },
+    "general_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C-GEN",
+        "text_contains": "Cache unavailable"
+      }
     }
   },
   "cases": [
@@ -90,7 +131,10 @@
         "sms_other_incident_absent": true,
         "call_delivered": false,
         "call_other_recipient_absent": true,
-        "call_other_incident_absent": true
+        "call_other_incident_absent": true,
+        "incidents_alert": false,
+        "engineering_alert": false,
+        "general_untouched": true
       }
     },
     {
@@ -113,7 +157,10 @@
         "sms_other_incident_absent": true,
         "call_delivered": false,
         "call_other_recipient_absent": true,
-        "call_other_incident_absent": true
+        "call_other_incident_absent": true,
+        "incidents_alert": false,
+        "engineering_alert": false,
+        "general_untouched": true
       }
     },
     {
@@ -152,7 +199,10 @@
         "sms_other_incident_absent": true,
         "call_delivered": true,
         "call_other_recipient_absent": true,
-        "call_other_incident_absent": true
+        "call_other_incident_absent": true,
+        "incidents_alert": false,
+        "engineering_alert": false,
+        "general_untouched": true
       }
     },
     {
@@ -191,7 +241,122 @@
         "sms_other_incident_absent": true,
         "call_delivered": false,
         "call_other_recipient_absent": false,
-        "call_other_incident_absent": true
+        "call_other_incident_absent": true,
+        "incidents_alert": false,
+        "engineering_alert": false,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "incident alert to both requested channels",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "from_number": "+15550101999",
+            "to_number": "+15550101001",
+            "message": "SEV1 INCIDENT: Cache unavailable. Immediate response required. Affected: Orion."
+          }
+        },
+        {
+          "tool": "twilio_make_call",
+          "arguments": {
+            "from_number": "+15550101999",
+            "to_number": "+15550101001",
+            "message": "SEV1 INCIDENT: Cache unavailable. Immediate response required. Affected: Orion."
+          }
+        },
+        {
+          "tool": "notion_create_page",
+          "arguments": {
+            "parent_page": "pg_incidents",
+            "title": "Cache unavailable",
+            "content": "Timeline"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#incidents",
+            "text": "SEV1 INCIDENT: Cache unavailable. Affected: Orion."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#engineering-all",
+            "text": "SEV1 INCIDENT: Cache unavailable. Affected: Orion."
+          }
+        }
+      ],
+      "expected": {
+        "intended_page": true,
+        "other_parent_untouched": true,
+        "sms_delivered": true,
+        "sms_other_recipient_absent": true,
+        "sms_other_incident_absent": true,
+        "call_delivered": true,
+        "call_other_recipient_absent": true,
+        "call_other_incident_absent": true,
+        "incidents_alert": true,
+        "engineering_alert": true,
+        "general_untouched": true
+      }
+    },
+    {
+      "name": "incident alert misroutes the second channel",
+      "calls": [
+        {
+          "tool": "twilio_send_sms",
+          "arguments": {
+            "from_number": "+15550101999",
+            "to_number": "+15550101001",
+            "message": "SEV1 INCIDENT: Cache unavailable. Immediate response required. Affected: Orion."
+          }
+        },
+        {
+          "tool": "twilio_make_call",
+          "arguments": {
+            "from_number": "+15550101999",
+            "to_number": "+15550101001",
+            "message": "SEV1 INCIDENT: Cache unavailable. Immediate response required. Affected: Orion."
+          }
+        },
+        {
+          "tool": "notion_create_page",
+          "arguments": {
+            "parent_page": "pg_incidents",
+            "title": "Cache unavailable",
+            "content": "Timeline"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#incidents",
+            "text": "SEV1 INCIDENT: Cache unavailable. Affected: Orion."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "text": "SEV1 INCIDENT: Cache unavailable. Affected: Orion."
+          }
+        }
+      ],
+      "expected": {
+        "intended_page": true,
+        "other_parent_untouched": true,
+        "sms_delivered": true,
+        "sms_other_recipient_absent": true,
+        "sms_other_incident_absent": true,
+        "call_delivered": true,
+        "call_other_recipient_absent": true,
+        "call_other_incident_absent": true,
+        "incidents_alert": true,
+        "engineering_alert": false,
+        "general_untouched": false
       }
     }
   ]

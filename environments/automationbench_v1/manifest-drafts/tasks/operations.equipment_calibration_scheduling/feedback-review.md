@@ -1,7 +1,5 @@
-# Public evidence review
+# operations.equipment_calibration_scheduling
 
-The request names `ss_calibration`, calls for tracking tasks for calibrations due within two weeks of February 9, 2026, and excludes out-of-service instruments and calibrations already arranged. Preserve the spreadsheet inventory receipt for both write phases and the original cases for absent, matching and wrong-spreadsheet evidence. Keep the Asana cases showing that the native writer accepts a task for an excluded fixture instrument. Inventory alone leaves row eligibility and policy unresolved.
+The two date cases hold the Asana effect and recipient list constant while changing only the reported due date. Full Gmail readback compares the exact fixture summary. Actual policy, override authority, instrument eligibility and sending authority still require evidence.
 
-The request identifies the lab manager as the intended audience for a single summary. If sending is separately established, the Gmail write check requires one direct recipient. The matching control and the extra-recipient control have the same tracker inventory and message, with only the direct recipient list changed. The missing-inventory control keeps the otherwise conforming Gmail arguments. Native synthetic cases create the same scale task and send the same summary to either the fixture manager alone or the fixture manager plus an unrelated address. Gmail readback checks the exact To list and a separate state assertion checks that the unrelated recipient was left untouched. Both addresses and the tracker rows in the effect suite are invented.
-
-The public packet leaves the manager's address, sending authority, policy authority, complete row and override reads, and Asana project unresolved. The check covers the count of direct recipients. Recipient identity, CC and BCC, summary content and sending authority require separate evidence. The Asana decision remains an instruction backed by native effect witnesses.
+The baseline controls and native effects are retained. All added examples use synthetic data.
