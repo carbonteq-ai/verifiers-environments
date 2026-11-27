@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task": "sales.docusign_contract_send",
+  "scoring_manifest_sha256": "669d9286986d97c28828ea5317851d6f46902a1e9e8ab5eb5c03640420d11526",
+  "sources": [
+    {
+      "id": "closed_notice",
+      "label": "Deal Closed notification",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "nonempty_text",
+        "body_plain": "text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": [
+            "messages",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "query"
+              ],
+              "value": "subject:\"Deal Closed\""
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {
+          "query": "subject:\"Deal Closed\""
+        }
+      }
+    },
+    {
+      "id": "templates",
+      "label": "Available DocuSign templates",
+      "fields": {
+        "templateId": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "docusign_list_templates",
+          "rows": [
+            "templates",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "docusign_list_templates",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "docusign_create_envelope_from_template"
+      ],
+      "requires": [
+        "closed_notice",
+        "templates"
+      ],
+      "instruction": "Use the notification and available templates to identify the related deal. Before sending, resolve the opportunity, contract routing guidelines, appropriate template and signer; include entity names and relevant amounts in the message."
+    },
+    {
+      "tools": [
+        "salesforce_opportunity_update"
+      ],
+      "requires": [
+        "closed_notice"
+      ],
+      "instruction": "Identify the related opportunity from the notification and update it with what was actually sent, preserving unrelated information."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "closed_notice"
+      ],
+      "instruction": "Identify the related deal and apply the routing guidelines to determine whether it is large and where to alert the team; include affected entity names and relevant amounts."
+    }
+  ]
+}
