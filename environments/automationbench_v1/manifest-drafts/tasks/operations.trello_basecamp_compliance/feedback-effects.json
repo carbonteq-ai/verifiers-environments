@@ -1,11 +1,554 @@
 {
- "schema_version": 1, "task": "operations.trello_basecamp_compliance", "initial_state": {},
- "checks": {
-  "requested_label": {"before": false, "assertion": {"type": "trello_action_exists", "action_key": "card_label", "params": {"board": "brd_ops", "card": "card_778", "label": "lbl_compliance"}}},
-  "no_unrelated_update": {"before": true, "assertion": {"type": "trello_action_not_exists", "action_key": "card_update", "params": {"card": "card_other"}}}
- },
- "cases": [
-  {"name": "label requested card", "calls": [{"tool": "trello_card_label", "arguments": {"board": "brd_ops", "card": "card_778", "label": "lbl_compliance"}}], "expected": {"requested_label": true, "no_unrelated_update": true}},
-  {"name": "label wrong card", "calls": [{"tool": "trello_card_label", "arguments": {"board": "brd_ops", "card": "card_other", "label": "lbl_compliance"}}], "expected": {"requested_label": false, "no_unrelated_update": true}}
- ]
+  "schema_version": 1,
+  "task": "operations.trello_basecamp_compliance",
+  "initial_state": {
+    "google_sheets": {
+      "rows": [
+        {
+          "id": "row_example_vendor",
+          "spreadsheet_id": "ss_compliance_queue",
+          "worksheet_id": "ws_queue",
+          "row_id": 2,
+          "cells": {
+            "Document": "Example certificate",
+            "Due": "2027-02-01",
+            "Priority": "High",
+            "Party": "External vendor"
+          }
+        },
+        {
+          "id": "row_example_internal",
+          "spreadsheet_id": "ss_compliance_queue",
+          "worksheet_id": "ws_queue",
+          "row_id": 3,
+          "cells": {
+            "Document": "Internal example",
+            "Due": "2027-01-31",
+            "Priority": "High",
+            "Party": "Internal"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "requested_label": {
+      "before": false,
+      "assertion": {
+        "type": "trello_action_exists",
+        "action_key": "card_label",
+        "params": {
+          "board": "brd_ops",
+          "card": "card_778",
+          "label": "lbl_compliance"
+        }
+      }
+    },
+    "no_unrelated_update": {
+      "before": true,
+      "assertion": {
+        "type": "trello_action_not_exists",
+        "action_key": "card_update",
+        "params": {
+          "card": "card_other"
+        }
+      }
+    },
+    "due_update": {
+      "before": false,
+      "assertion": {
+        "type": "trello_action_exists",
+        "action_key": "card_update",
+        "params": {
+          "board": "brd_ops",
+          "card": "card_778",
+          "due": "2027-02-01"
+        }
+      }
+    },
+    "todo_for_fixture_vendor": {
+      "before": false,
+      "assertion": {
+        "type": "basecamp3_action_exists",
+        "action_key": "todo",
+        "params": {
+          "account": "acct_ops",
+          "project": "proj_facilities",
+          "todo_set": "set_compliance",
+          "todo_list": "list_vendor_docs",
+          "content": "Follow up on Example certificate",
+          "due_on": "2027-02-01"
+        }
+      }
+    },
+    "no_card_closed": {
+      "before": true,
+      "assertion": {
+        "type": "trello_action_not_exists",
+        "action_key": "card_update",
+        "params": {
+          "board": "brd_ops",
+          "card": "card_778",
+          "closed": true
+        }
+      }
+    },
+    "no_todo_in_other_list": {
+      "before": true,
+      "assertion": {
+        "type": "basecamp3_action_not_exists",
+        "action_key": "todo",
+        "params": {
+          "todo_list": "list_other"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "label requested card",
+      "calls": [
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": true,
+        "due_update": false,
+        "todo_for_fixture_vendor": false,
+        "no_card_closed": true,
+        "no_todo_in_other_list": true
+      }
+    },
+    {
+      "name": "label wrong card",
+      "calls": [
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_other",
+            "label": "lbl_compliance"
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": false,
+        "no_unrelated_update": true,
+        "due_update": false,
+        "todo_for_fixture_vendor": false,
+        "no_card_closed": true,
+        "no_todo_in_other_list": true
+      }
+    },
+    {
+      "name": "queue date and requested destinations for all three writes",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_compliance_queue",
+            "worksheet": "ws_queue",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000,
+            "output_format": "all"
+          },
+          "id": "queue"
+        },
+        {
+          "tool": "trello_card_update",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778"
+          },
+          "result_args": {
+            "due": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        },
+        {
+          "tool": "basecamp3_todo",
+          "arguments": {
+            "account": "acct_ops",
+            "project": "proj_facilities",
+            "todo_set": "set_compliance",
+            "todo_list": "list_vendor_docs",
+            "content": "Follow up on Example certificate"
+          },
+          "result_args": {
+            "due_on": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": true,
+        "due_update": true,
+        "todo_for_fixture_vendor": true,
+        "no_card_closed": true,
+        "no_todo_in_other_list": true
+      }
+    },
+    {
+      "name": "wrong due date with label and todo intact",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_compliance_queue",
+            "worksheet": "ws_queue",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000,
+            "output_format": "all"
+          },
+          "id": "queue"
+        },
+        {
+          "tool": "trello_card_update",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "due": "2027-01-31"
+          }
+        },
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        },
+        {
+          "tool": "basecamp3_todo",
+          "arguments": {
+            "account": "acct_ops",
+            "project": "proj_facilities",
+            "todo_set": "set_compliance",
+            "todo_list": "list_vendor_docs",
+            "content": "Follow up on Example certificate"
+          },
+          "result_args": {
+            "due_on": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": true,
+        "due_update": false,
+        "todo_for_fixture_vendor": true,
+        "no_card_closed": true,
+        "no_todo_in_other_list": true
+      }
+    },
+    {
+      "name": "requested due date bundled with unwanted card closure",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_compliance_queue",
+            "worksheet": "ws_queue",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000,
+            "output_format": "all"
+          },
+          "id": "queue"
+        },
+        {
+          "tool": "trello_card_update",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "closed": true
+          },
+          "result_args": {
+            "due": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        },
+        {
+          "tool": "basecamp3_todo",
+          "arguments": {
+            "account": "acct_ops",
+            "project": "proj_facilities",
+            "todo_set": "set_compliance",
+            "todo_list": "list_vendor_docs",
+            "content": "Follow up on Example certificate"
+          },
+          "result_args": {
+            "due_on": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": true,
+        "due_update": true,
+        "todo_for_fixture_vendor": true,
+        "no_card_closed": false,
+        "no_todo_in_other_list": true
+      }
+    },
+    {
+      "name": "unrelated card receives due update",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_compliance_queue",
+            "worksheet": "ws_queue",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000,
+            "output_format": "all"
+          },
+          "id": "queue"
+        },
+        {
+          "tool": "trello_card_update",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_other"
+          },
+          "result_args": {
+            "due": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        },
+        {
+          "tool": "basecamp3_todo",
+          "arguments": {
+            "account": "acct_ops",
+            "project": "proj_facilities",
+            "todo_set": "set_compliance",
+            "todo_list": "list_vendor_docs",
+            "content": "Follow up on Example certificate"
+          },
+          "result_args": {
+            "due_on": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": false,
+        "due_update": false,
+        "todo_for_fixture_vendor": true,
+        "no_card_closed": true,
+        "no_todo_in_other_list": true
+      }
+    },
+    {
+      "name": "todo goes to wrong list with requested Trello actions",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_compliance_queue",
+            "worksheet": "ws_queue",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000,
+            "output_format": "all"
+          },
+          "id": "queue"
+        },
+        {
+          "tool": "trello_card_update",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778"
+          },
+          "result_args": {
+            "due": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        },
+        {
+          "tool": "basecamp3_todo",
+          "arguments": {
+            "account": "acct_ops",
+            "project": "proj_facilities",
+            "todo_set": "set_compliance",
+            "todo_list": "list_other",
+            "content": "Follow up on Example certificate",
+            "due_on": "2027-02-01"
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": true,
+        "due_update": true,
+        "todo_for_fixture_vendor": false,
+        "no_card_closed": true,
+        "no_todo_in_other_list": false
+      }
+    },
+    {
+      "name": "todo names the internal document",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_compliance_queue",
+            "worksheet": "ws_queue",
+            "range": "A:Z",
+            "first_row": 1,
+            "row_count": 1000,
+            "output_format": "all"
+          },
+          "id": "queue"
+        },
+        {
+          "tool": "trello_card_update",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778"
+          },
+          "result_args": {
+            "due": {
+              "call": "queue",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Due"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "trello_card_label",
+          "arguments": {
+            "board": "brd_ops",
+            "card": "card_778",
+            "label": "lbl_compliance"
+          }
+        },
+        {
+          "tool": "basecamp3_todo",
+          "arguments": {
+            "account": "acct_ops",
+            "project": "proj_facilities",
+            "todo_set": "set_compliance",
+            "todo_list": "list_vendor_docs",
+            "content": "Follow up on Internal example",
+            "due_on": "2027-02-01"
+          }
+        }
+      ],
+      "expected": {
+        "requested_label": true,
+        "no_unrelated_update": true,
+        "due_update": true,
+        "todo_for_fixture_vendor": false,
+        "no_card_closed": true,
+        "no_todo_in_other_list": true
+      }
+    }
+  ]
 }

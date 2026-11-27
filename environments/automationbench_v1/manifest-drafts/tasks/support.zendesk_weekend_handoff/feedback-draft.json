@@ -38,18 +38,174 @@
         "tool": "zendesk_get_tickets",
         "arguments": {}
       }
+    },
+    {
+      "id": "oncall_rows",
+      "label": "On-call roster rows in ss_handoff/ws_oncall",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "lookup_key"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "col_name"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "lookup_key_support"
+              ],
+              "value": ""
+            },
+            {
+              "path": [
+                "filters"
+              ],
+              "value": ""
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_handoff"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_oncall"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_handoff",
+          "worksheet": "ws_oncall",
+          "lookup_key": "",
+          "col_name": "",
+          "lookup_key_support": "",
+          "filters": "",
+          "row_count": 100
+        }
+      }
+    },
+    {
+      "id": "weekend_channel",
+      "label": "Active Slack channel named support-weekend",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "support-weekend"
+            },
+            {
+              "path": [
+                "is_archived"
+              ],
+              "value": false
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
     }
   ],
   "writes": [
     {
       "tools": [
-        "google_sheets_add_row",
-        "slack_send_channel_message"
+        "google_sheets_add_row"
       ],
       "requires": [
         "tickets"
       ],
-      "instruction": "Use the observed tickets to identify weekend coverage and critical issues when logging the handoff in ss_handoff (ws_weekend) and summarizing it for #support-weekend. Preserve unrelated records."
+      "fixed_arguments": {
+        "spreadsheet": "ss_handoff",
+        "worksheet": "ws_weekend"
+      },
+      "instruction": "Use the observed tickets to identify weekend coverage and critical issues before adding missing handoff rows in ss_handoff (ws_weekend). Check the sheet layout and existing rows. Preserve unrelated records."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "weekend_channel"
+      ],
+      "binding": {
+        "source": "weekend_channel",
+        "arguments": {
+          "channel": "id"
+        }
+      },
+      "allowed_arguments": [
+        "channel",
+        "text"
+      ],
+      "instruction": "Post the handoff summary to the verified ID of the unique active #support-weekend channel. Call out critical issues and unresolved work."
+    },
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "tickets",
+        "oncall_rows"
+      ],
+      "instruction": "Brief the on-call team via Gmail. Read the complete unfiltered roster from ss_handoff (ws_oncall); increase the row limit if capped. Identify the actual on-call recipients from the worksheet and address the brief only to them. Make critical tickets and their next actions clear."
     }
   ]
 }

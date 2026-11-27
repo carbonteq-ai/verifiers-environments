@@ -170,23 +170,241 @@
           "row_count": 1000
         }
       }
+    },
+    {
+      "id": "report_layout",
+      "label": "Headers of ss_capacity/ws_report",
+      "fields": {
+        "id": "nonempty_text",
+        "spreadsheet_id": "nonempty_text",
+        "headers": "text_list"
+      },
+      "lookup": {
+        "tool": "google_sheets_find_worksheet",
+        "arguments": {
+          "spreadsheet": "ss_capacity",
+          "title": "ws_report"
+        }
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": [
+            "worksheet"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_capacity"
+            },
+            {
+              "path": [
+                "title"
+              ],
+              "value": "ws_report"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_report"
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_capacity"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "planning_channel",
+      "label": "Active #capacity-planning channel",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "capacity-planning"
+            },
+            {
+              "path": [
+                "is_archived"
+              ],
+              "value": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "writes": [
     {
       "tools": [
-        "zoho_desk_update_ticket",
-        "zoho_desk_add_comment",
-        "google_sheets_add_row",
-        "gmail_send_email",
-        "slack_send_channel_message"
+        "zoho_desk_update_ticket"
       ],
       "requires": [
         "tickets",
         "roster",
         "benchmarks"
       ],
-      "instruction": "Use the complete ticket load, roster, and capacity benchmarks to determine department workloads and overloaded agents. Redistribute appropriate tickets, comment on each reassigned ticket, and report the analysis with overloaded Agent_IDs in the requested sheet, email, and channel. Verify the capacity rules and eligible destinations before writing."
+      "instruction": "Join the complete active ticket load to the roster and applicable capacity benchmarks. Resolve workload states, department membership, eligibility and benchmark units before identifying overload. Change only assignees on eligible tickets, taking destination headroom and the department assignment rules into account. Preserve other ticket fields.",
+      "allowed_arguments": [
+        "ticket_id",
+        "assignee_id"
+      ],
+      "target_eligibility": {
+        "source": "tickets",
+        "target_argument": "ticket_id",
+        "target_field": "id",
+        "where": [
+          {
+            "path": [
+              "status"
+            ],
+            "value": "Closed",
+            "operation": "not_contains"
+          }
+        ]
+      }
+    },
+    {
+      "tools": [
+        "zoho_desk_add_comment"
+      ],
+      "requires": [
+        "tickets",
+        "roster",
+        "benchmarks"
+      ],
+      "instruction": "Add one comment saying the ticket was redistributed after a successful reassignment receipt for that same ticket. Confirm the returned assignee and keep capacity details out of the ticket comment.",
+      "allowed_arguments": [
+        "ticket_id",
+        "content",
+        "is_public"
+      ],
+      "after_receipts": [
+        {
+          "id": "same_ticket_reassigned",
+          "from_tool": "zoho_desk_update_ticket",
+          "from_argument": "ticket_id",
+          "argument": "ticket_id",
+          "from_text_argument": "assignee_id",
+          "result_path": [
+            "ticket_id"
+          ],
+          "result_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "tickets",
+        "roster",
+        "benchmarks",
+        "report_layout"
+      ],
+      "instruction": "Use the observed report headers to append the workload by department and the originally overloaded Agent_IDs. Reconcile load, capacity and ticket changes against successful receipts and record unresolved work accurately.",
+      "allowed_arguments": [
+        "spreadsheet",
+        "worksheet",
+        "cells"
+      ],
+      "fixed_arguments": {
+        "spreadsheet": "ss_capacity",
+        "worksheet": "ws_report"
+      }
+    },
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "tickets",
+        "roster",
+        "benchmarks"
+      ],
+      "instruction": "Send the capacity report with Capacity Report in the subject. Include the department load, originally overloaded Agent_IDs, completed changes and unresolved work.",
+      "allowed_arguments": [
+        "to",
+        "subject",
+        "body"
+      ],
+      "fixed_arguments": {
+        "to": "support-leads@company.example.com"
+      }
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "roster",
+        "benchmarks",
+        "planning_channel"
+      ],
+      "instruction": "Post to the unique active channel ID for #capacity-planning. Include originally overloaded Agent_IDs, verified redistributions and unresolved work.",
+      "allowed_arguments": [
+        "channel",
+        "text"
+      ],
+      "binding": {
+        "source": "planning_channel",
+        "arguments": {
+          "channel": "id"
+        }
+      }
     }
   ]
 }

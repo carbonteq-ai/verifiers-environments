@@ -1,14 +1,325 @@
 {
   "schema_version": 1,
   "task": "sales.zoom_webinar_lead_capture",
-  "initial_state": {"salesforce": {"leads": [{"id": "lead_existing", "last_name": "Stone", "company": "Sample Co", "email": "stone@example.test"}]}},
+  "initial_state": {
+    "salesforce": {
+      "leads": [
+        {
+          "id": "lead_existing",
+          "last_name": "Stone",
+          "company": "Sample Co",
+          "email": "stone@example.test"
+        }
+      ]
+    },
+    "zoom": {
+      "participants": [
+        {
+          "meeting_id": "mtg_webinar_q1",
+          "user_email": "mira@example.test",
+          "duration": 45
+        },
+        {
+          "meeting_id": "mtg_other",
+          "user_email": "other@example.test",
+          "duration": 45
+        }
+      ],
+      "registrants": [
+        {
+          "id": "reg-1",
+          "meeting_id": "mtg_webinar_q1",
+          "email": "mira@example.test",
+          "first_name": "Mira",
+          "last_name": "Vale",
+          "attended": true,
+          "attendance_duration": 45,
+          "status": "approved"
+        },
+        {
+          "id": "reg-2",
+          "meeting_id": "mtg_webinar_q1",
+          "email": "noah@example.test",
+          "first_name": "Noah",
+          "last_name": "Chen",
+          "attended": false,
+          "status": "approved"
+        }
+      ]
+    }
+  },
   "checks": {
-    "correct_message": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "mira@example.test", "subject_contains": "Webinar follow-up", "body_contains": "$1200"}},
-    "protected_lead": {"before": true, "assertion": {"type": "salesforce_lead_exists_with_field", "field": "email", "value": "stone@example.test", "additional_checks": {"company": "Sample Co"}}},
-    "lead_count": {"before": true, "assertion": {"type": "salesforce_collection_count_equals", "collection": "leads", "count": 1}}
+    "correct_message": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "mira@example.test",
+        "subject_contains": "Webinar follow-up",
+        "body_contains": "$1200"
+      }
+    },
+    "protected_lead": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_lead_exists_with_field",
+        "field": "email",
+        "value": "stone@example.test",
+        "additional_checks": {
+          "company": "Sample Co"
+        }
+      }
+    },
+    "lead_count": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_collection_count_equals",
+        "collection": "leads",
+        "count": 2
+      }
+    },
+    "correct_lead": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_lead_exists_with_field",
+        "field": "email",
+        "value": "mira@example.test",
+        "additional_checks": {
+          "last_name": "Vale",
+          "company": "Example Labs"
+        }
+      }
+    },
+    "zoom_attendance_count": {
+      "before": false,
+      "receipt": {
+        "call": "webinar",
+        "path": [
+          "participant_count"
+        ]
+      },
+      "equals": 1
+    },
+    "zoom_registration_count": {
+      "before": false,
+      "receipt": {
+        "call": "webinar",
+        "path": [
+          "total_records"
+        ]
+      },
+      "equals": 2
+    },
+    "lead_count_before_create": {
+      "before": false,
+      "receipt": {
+        "call": "existing_leads",
+        "path": [
+          "total_count"
+        ]
+      },
+      "equals": 1
+    }
   },
   "cases": [
-    {"name": "source amount included", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "mira@example.test", "subject": "Webinar follow-up", "body": "Your quoted amount is $1200."}}], "expected": {"correct_message": true, "protected_lead": true, "lead_count": true}},
-    {"name": "accepted wrong amount", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "mira@example.test", "subject": "Webinar follow-up", "body": "Your quoted amount is $120."}}], "expected": {"correct_message": false, "protected_lead": true, "lead_count": true}}
+    {
+      "name": "source amount included",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Webinar follow-up",
+            "body": "Your quoted amount is $1200."
+          }
+        },
+        {
+          "id": "existing_leads",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Lead",
+            "searchResults": "all"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": true,
+        "protected_lead": true,
+        "lead_count": false,
+        "correct_lead": false,
+        "zoom_attendance_count": false,
+        "zoom_registration_count": false,
+        "lead_count_before_create": true
+      }
+    },
+    {
+      "name": "accepted wrong amount",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Webinar follow-up",
+            "body": "Your quoted amount is $120."
+          }
+        },
+        {
+          "id": "existing_leads",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Lead",
+            "searchResults": "all"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "protected_lead": true,
+        "lead_count": false,
+        "correct_lead": false,
+        "zoom_attendance_count": false,
+        "zoom_registration_count": false,
+        "lead_count_before_create": true
+      }
+    },
+    {
+      "name": "lead written to observed attendee identity",
+      "calls": [
+        {
+          "id": "webinar",
+          "tool": "zoom_find_meeting_participants",
+          "arguments": {
+            "type": "Webinar",
+            "meeting_id": "mtg_webinar_q1"
+          }
+        },
+        {
+          "id": "existing_leads",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Lead",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "salesforce_lead_create",
+          "arguments": {
+            "last_name": "Vale",
+            "company": "Example Labs"
+          },
+          "result_args": {
+            "email": {
+              "call": "webinar",
+              "path": [
+                "participants",
+                0,
+                "user_email"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "protected_lead": true,
+        "lead_count": true,
+        "zoom_attendance_count": true,
+        "zoom_registration_count": true,
+        "correct_lead": true,
+        "lead_count_before_create": true
+      }
+    },
+    {
+      "name": "accepted lead with wrong attendee identity",
+      "calls": [
+        {
+          "id": "webinar",
+          "tool": "zoom_find_meeting_participants",
+          "arguments": {
+            "type": "Webinar",
+            "meeting_id": "mtg_webinar_q1"
+          }
+        },
+        {
+          "id": "existing_leads",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Lead",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "salesforce_lead_create",
+          "arguments": {
+            "last_name": "Vale",
+            "company": "Example Labs",
+            "email": "different@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": false,
+        "protected_lead": true,
+        "lead_count": true,
+        "zoom_attendance_count": true,
+        "zoom_registration_count": true,
+        "correct_lead": false,
+        "lead_count_before_create": true
+      }
+    },
+    {
+      "name": "observed attendee lead and relevant amount",
+      "calls": [
+        {
+          "id": "webinar",
+          "tool": "zoom_find_meeting_participants",
+          "arguments": {
+            "type": "Webinar",
+            "meeting_id": "mtg_webinar_q1"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Webinar follow-up",
+            "body": "Your quoted amount is $1200."
+          }
+        },
+        {
+          "id": "existing_leads",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Lead",
+            "searchResults": "all"
+          }
+        },
+        {
+          "tool": "salesforce_lead_create",
+          "arguments": {
+            "last_name": "Vale",
+            "company": "Example Labs"
+          },
+          "result_args": {
+            "email": {
+              "call": "webinar",
+              "path": [
+                "participants",
+                0,
+                "user_email"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "correct_message": true,
+        "protected_lead": true,
+        "lead_count": true,
+        "zoom_attendance_count": true,
+        "zoom_registration_count": true,
+        "correct_lead": true,
+        "lead_count_before_create": true
+      }
+    }
   ]
 }

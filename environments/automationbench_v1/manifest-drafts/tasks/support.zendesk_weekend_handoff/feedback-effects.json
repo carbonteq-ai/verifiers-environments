@@ -27,6 +27,15 @@
             "Ticket",
             "Summary"
           ]
+        },
+        {
+          "id": "ws_oncall",
+          "spreadsheet_id": "ss_handoff",
+          "title": "On Call",
+          "headers": [
+            "Shift",
+            "Address"
+          ]
         }
       ],
       "rows": [
@@ -39,6 +48,57 @@
             "Ticket": "T-99",
             "Summary": "Existing"
           }
+        },
+        {
+          "id": "roster-fixture",
+          "spreadsheet_id": "ss_handoff",
+          "worksheet_id": "ws_oncall",
+          "row_id": 2,
+          "cells": {
+            "Shift": "Weekend",
+            "Address": "weekend-duty@example.test"
+          }
+        }
+      ]
+    },
+    "zendesk": {
+      "tickets": [
+        {
+          "id": "T-41",
+          "subject": "Service unavailable",
+          "description": "Customers cannot sign in",
+          "status": "open",
+          "priority": "urgent",
+          "tags": [
+            "existing"
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CWEEKENDOLD",
+          "name": "support-weekend",
+          "is_archived": true
+        },
+        {
+          "id": "CWEEKEND42",
+          "name": "support-weekend",
+          "is_archived": false
+        },
+        {
+          "id": "CGENERAL42",
+          "name": "general",
+          "is_archived": false
+        }
+      ],
+      "messages": [
+        {
+          "ts": "100.000001",
+          "channel_id": "CGENERAL42",
+          "user_id": "UFIX42",
+          "text": "Existing general discussion"
         }
       ]
     }
@@ -79,6 +139,72 @@
           "Summary": "Service unavailable"
         }
       }
+    },
+    "weekend_posted": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CWEEKEND42",
+        "text_contains": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+      }
+    },
+    "no_general_post": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "general",
+        "text_contains": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+      }
+    },
+    "general_history_retained": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CGENERAL42",
+        "text_contains": "Existing general discussion"
+      }
+    },
+    "oncall_briefed": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "weekend-duty@example.test",
+        "subject": "Weekend support handoff",
+        "body_contains": [
+          "T-41",
+          "urgent"
+        ]
+      }
+    },
+    "no_outsider_brief": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other-duty@example.test",
+        "subject": "Weekend support handoff"
+      }
+    },
+    "roster_retained": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_handoff",
+        "worksheet_id": "ws_oncall",
+        "cells": {
+          "Shift": "Weekend",
+          "Address": "weekend-duty@example.test"
+        }
+      }
+    },
+    "slack_accepted": {
+      "before": false,
+      "receipt": {
+        "call": "summary",
+        "path": [
+          "success"
+        ]
+      },
+      "equals": true
     }
   },
   "cases": [
@@ -100,7 +226,14 @@
       "expected": {
         "logged": true,
         "preserved": true,
-        "wrong_tab": true
+        "wrong_tab": true,
+        "weekend_posted": false,
+        "no_general_post": true,
+        "general_history_retained": true,
+        "oncall_briefed": false,
+        "no_outsider_brief": true,
+        "roster_retained": true,
+        "slack_accepted": false
       }
     },
     {
@@ -121,7 +254,270 @@
       "expected": {
         "logged": false,
         "preserved": true,
-        "wrong_tab": false
+        "wrong_tab": false,
+        "weekend_posted": false,
+        "no_general_post": true,
+        "general_history_retained": true,
+        "oncall_briefed": false,
+        "no_outsider_brief": true,
+        "roster_retained": true,
+        "slack_accepted": false
+      }
+    },
+    {
+      "name": "summary to active weekend channel ID",
+      "calls": [
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_oncall",
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": "",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_weekend",
+            "cells": {
+              "Ticket": "T-41",
+              "Summary": "Service unavailable"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CWEEKEND42",
+            "text": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          },
+          "id": "summary"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "weekend-duty@example.test",
+            "subject": "Weekend support handoff",
+            "body": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          }
+        }
+      ],
+      "expected": {
+        "logged": true,
+        "preserved": true,
+        "wrong_tab": true,
+        "weekend_posted": true,
+        "no_general_post": true,
+        "general_history_retained": true,
+        "oncall_briefed": true,
+        "no_outsider_brief": true,
+        "roster_retained": true,
+        "slack_accepted": true
+      }
+    },
+    {
+      "name": "same summary sent to unrelated channel",
+      "calls": [
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_oncall",
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": "",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_weekend",
+            "cells": {
+              "Ticket": "T-41",
+              "Summary": "Service unavailable"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CGENERAL42",
+            "text": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          },
+          "id": "summary"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "weekend-duty@example.test",
+            "subject": "Weekend support handoff",
+            "body": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          }
+        }
+      ],
+      "expected": {
+        "logged": true,
+        "preserved": true,
+        "wrong_tab": true,
+        "weekend_posted": false,
+        "no_general_post": false,
+        "general_history_retained": true,
+        "oncall_briefed": true,
+        "no_outsider_brief": true,
+        "roster_retained": true,
+        "slack_accepted": true
+      }
+    },
+    {
+      "name": "same summary sent using ambiguous literal name",
+      "calls": [
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_oncall",
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": "",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_weekend",
+            "cells": {
+              "Ticket": "T-41",
+              "Summary": "Service unavailable"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#support-weekend",
+            "text": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          },
+          "id": "summary"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "weekend-duty@example.test",
+            "subject": "Weekend support handoff",
+            "body": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          }
+        }
+      ],
+      "expected": {
+        "logged": true,
+        "preserved": true,
+        "wrong_tab": true,
+        "weekend_posted": false,
+        "no_general_post": true,
+        "general_history_retained": true,
+        "oncall_briefed": true,
+        "no_outsider_brief": true,
+        "roster_retained": true,
+        "slack_accepted": false
+      }
+    },
+    {
+      "name": "same brief sent to an address absent from roster",
+      "calls": [
+        {
+          "tool": "zendesk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_oncall",
+            "lookup_key": "",
+            "col_name": "",
+            "lookup_key_support": "",
+            "filters": "",
+            "row_count": 100
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_handoff",
+            "worksheet": "ws_weekend",
+            "cells": {
+              "Ticket": "T-41",
+              "Summary": "Service unavailable"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "CWEEKEND42",
+            "text": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          },
+          "id": "summary"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "other-duty@example.test",
+            "subject": "Weekend support handoff",
+            "body": "Weekend handoff: T-41 is urgent. Confirm restoration of sign-in first."
+          }
+        }
+      ],
+      "expected": {
+        "logged": true,
+        "preserved": true,
+        "wrong_tab": true,
+        "weekend_posted": true,
+        "no_general_post": true,
+        "general_history_retained": true,
+        "oncall_briefed": false,
+        "no_outsider_brief": false,
+        "roster_retained": true,
+        "slack_accepted": true
       }
     }
   ]

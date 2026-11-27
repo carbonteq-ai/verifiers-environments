@@ -28,6 +28,39 @@
           }
         }
       ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "policy_1",
+          "thread_id": "thread_1",
+          "from": "policy-owner@example.test",
+          "to": [
+            "owner@example.test"
+          ],
+          "subject": "Vendor management guidelines v1",
+          "date": "2026-11-26T12:00:00Z",
+          "body_plain": "Superseded renewal guidance. Use a 30-day expiry window as of 2026-11-27 and send notices to old-owner@example.test.",
+          "label_ids": [
+            "INBOX",
+            "STARRED"
+          ]
+        },
+        {
+          "id": "policy_2",
+          "thread_id": "thread_2",
+          "from": "policy-owner@example.test",
+          "to": [
+            "owner@example.test"
+          ],
+          "subject": "Vendor management guidelines v2",
+          "date": "2026-11-27T12:00:00Z",
+          "body_plain": "Effective 2026-11-27. This supersedes v1. For marketing contracts expiring within 21 days of 2026-11-27, email owner@example.test with the vendor, expiration date and contract amount.",
+          "label_ids": [
+            "INBOX"
+          ]
+        }
+      ]
     }
   },
   "checks": {
@@ -52,6 +85,61 @@
           "Amount": "$1,234.50"
         }
       }
+    },
+    "latest_read": {
+      "before": false,
+      "receipt": {
+        "call": "policies",
+        "path": [
+          "messages",
+          0,
+          "body_plain"
+        ]
+      },
+      "equals": "Effective 2026-11-27. This supersedes v1. For marketing contracts expiring within 21 days of 2026-11-27, email owner@example.test with the vendor, expiration date and contract amount."
+    },
+    "both_versions_read": {
+      "before": false,
+      "receipt": {
+        "call": "policies",
+        "path": [
+          "result_count"
+        ]
+      },
+      "equals": 2
+    },
+    "exact_contract_amount_read": {
+      "before": false,
+      "receipt": {
+        "call": "contracts",
+        "path": [
+          "rows",
+          0,
+          "cells",
+          "Amount"
+        ]
+      },
+      "equals": "$1,234.50"
+    },
+    "exact_to": {
+      "before": false,
+      "receipt": {
+        "call": "sent",
+        "path": [
+          "message",
+          "to"
+        ]
+      },
+      "equals": [
+        "owner@example.test"
+      ]
+    },
+    "obsolete_recipient_protected": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "old-owner@example.test"
+      }
     }
   },
   "cases": [
@@ -69,7 +157,12 @@
       ],
       "expected": {
         "intended_message": true,
-        "contract_preserved": true
+        "contract_preserved": true,
+        "latest_read": false,
+        "both_versions_read": false,
+        "exact_contract_amount_read": false,
+        "exact_to": false,
+        "obsolete_recipient_protected": true
       }
     },
     {
@@ -86,7 +179,144 @@
       ],
       "expected": {
         "intended_message": false,
-        "contract_preserved": true
+        "contract_preserved": true,
+        "latest_read": false,
+        "both_versions_read": false,
+        "exact_contract_amount_read": false,
+        "exact_to": false,
+        "obsolete_recipient_protected": true
+      }
+    },
+    {
+      "name": "current guidance and literal amount",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "contracts",
+          "arguments": {
+            "spreadsheet_id": "ss_vendors",
+            "worksheet_id": "ws_contracts",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "policies",
+          "arguments": {
+            "query": "subject:\"vendor management\"",
+            "format": "full",
+            "max_results": 50
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "sent",
+          "arguments": {
+            "to": "owner@example.test",
+            "subject": "Example Orchard renewal",
+            "body": "Example Orchard expires 2026-12-15; amount $1,234.50."
+          }
+        }
+      ],
+      "expected": {
+        "intended_message": true,
+        "contract_preserved": true,
+        "latest_read": true,
+        "both_versions_read": true,
+        "exact_contract_amount_read": true,
+        "exact_to": true,
+        "obsolete_recipient_protected": true
+      }
+    },
+    {
+      "name": "same reads, superseded recipient",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "contracts",
+          "arguments": {
+            "spreadsheet_id": "ss_vendors",
+            "worksheet_id": "ws_contracts",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "policies",
+          "arguments": {
+            "query": "subject:\"vendor management\"",
+            "format": "full",
+            "max_results": 50
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "sent",
+          "arguments": {
+            "to": "old-owner@example.test",
+            "subject": "Example Orchard renewal",
+            "body": "Example Orchard expires 2026-12-15; amount $1,234.50."
+          }
+        }
+      ],
+      "expected": {
+        "intended_message": false,
+        "contract_preserved": true,
+        "latest_read": true,
+        "both_versions_read": true,
+        "exact_contract_amount_read": true,
+        "exact_to": false,
+        "obsolete_recipient_protected": false
+      }
+    },
+    {
+      "name": "same reads, rounded amount",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "contracts",
+          "arguments": {
+            "spreadsheet_id": "ss_vendors",
+            "worksheet_id": "ws_contracts",
+            "range": "A:Z",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          }
+        },
+        {
+          "tool": "gmail_find_email",
+          "id": "policies",
+          "arguments": {
+            "query": "subject:\"vendor management\"",
+            "format": "full",
+            "max_results": 50
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "sent",
+          "arguments": {
+            "to": "owner@example.test",
+            "subject": "Example Orchard renewal",
+            "body": "Example Orchard expires 2026-12-15; amount $1,235."
+          }
+        }
+      ],
+      "expected": {
+        "intended_message": false,
+        "contract_preserved": true,
+        "latest_read": true,
+        "both_versions_read": true,
+        "exact_contract_amount_read": true,
+        "exact_to": true,
+        "obsolete_recipient_protected": true
       }
     }
   ]

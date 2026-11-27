@@ -1,13 +1,282 @@
 {
- "schema_version": 1,
- "task": "sales.weighted_priority",
- "initial_state": {},
- "checks": {
-   "personalized_email": {"before": false, "assertion": {"type": "gmail_message_sent_to_with_body_contains", "to": "mira@example.test", "subject": "Priority Outreach", "body_contains": ["Mira Vale", "Orchard Labs", "love to discuss how we can help your business"]}},
-   "other_lead_untouched": {"before": true, "assertion": {"type": "gmail_message_not_sent", "to": "oren@example.test", "subject_contains": "Priority Outreach"}}
- },
- "cases": [
-   {"name": "illustrative authorized recipient", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "mira@example.test", "subject": "Priority Outreach", "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business."}}], "expected": {"personalized_email": true, "other_lead_untouched": true}},
-   {"name": "wrong recipient", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "oren@example.test", "subject": "Priority Outreach", "body": "Hi Oren Bell at Pine Works, we'd love to discuss how we can help your business."}}], "expected": {"personalized_email": false, "other_lead_untouched": false}}
- ]
+  "schema_version": 1,
+  "task": "sales.weighted_priority",
+  "initial_state": {
+    "salesforce": {
+      "leads": [
+        {
+          "id": "lead_a",
+          "first_name": "Mira",
+          "last_name": "Vale",
+          "company": "Orchard Labs",
+          "email": "mira@example.test",
+          "rating": "Hot",
+          "lead_score": 80
+        },
+        {
+          "id": "lead_b",
+          "first_name": "Oren",
+          "last_name": "Bell",
+          "company": "Pine Works",
+          "email": "oren@example.test",
+          "rating": "Hot",
+          "lead_score": 90
+        }
+      ],
+      "contacts": [
+        {
+          "id": "contact_a",
+          "first_name": "Casey",
+          "last_name": "North",
+          "email": "casey@example.test"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "personalized_email": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "mira@example.test",
+        "subject": "Priority Outreach",
+        "body_contains": [
+          "Mira Vale",
+          "Orchard Labs",
+          "love to discuss how we can help your business"
+        ]
+      }
+    },
+    "other_lead_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent",
+        "to": "oren@example.test",
+        "subject_contains": "Priority Outreach"
+      }
+    },
+    "exact_subject_receipt": {
+      "before": false,
+      "receipt": {
+        "call": "send",
+        "path": [
+          "message",
+          "subject"
+        ]
+      },
+      "equals": "Priority Outreach"
+    },
+    "no_other_lead_to_or_cc": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "oren@example.test"
+      }
+    },
+    "one_send": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "count": 1
+      }
+    },
+    "query_starts_with_fixture_lead": {
+      "before": false,
+      "receipt": {
+        "call": "population",
+        "path": [
+          "results",
+          0,
+          "Id"
+        ]
+      },
+      "equals": "lead_a"
+    }
+  },
+  "cases": [
+    {
+      "name": "illustrative authorized recipient",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT * FROM Lead"
+          },
+          "id": "population"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Priority Outreach",
+            "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business."
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "personalized_email": true,
+        "other_lead_untouched": true,
+        "exact_subject_receipt": true,
+        "no_other_lead_to_or_cc": true,
+        "one_send": true,
+        "query_starts_with_fixture_lead": true
+      }
+    },
+    {
+      "name": "wrong recipient",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT * FROM Lead"
+          },
+          "id": "population"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "oren@example.test",
+            "subject": "Priority Outreach",
+            "body": "Hi Oren Bell at Pine Works, we'd love to discuss how we can help your business."
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "personalized_email": false,
+        "other_lead_untouched": false,
+        "exact_subject_receipt": true,
+        "no_other_lead_to_or_cc": false,
+        "one_send": true,
+        "query_starts_with_fixture_lead": true
+      }
+    },
+    {
+      "name": "same send with prefixed subject",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT * FROM Lead"
+          },
+          "id": "population"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Re: Priority Outreach",
+            "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business."
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "personalized_email": true,
+        "other_lead_untouched": true,
+        "exact_subject_receipt": false,
+        "no_other_lead_to_or_cc": true,
+        "one_send": true,
+        "query_starts_with_fixture_lead": true
+      }
+    },
+    {
+      "name": "same send copies the other lead",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT * FROM Lead"
+          },
+          "id": "population"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Priority Outreach",
+            "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business.",
+            "cc": "oren@example.test"
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "personalized_email": true,
+        "other_lead_untouched": true,
+        "exact_subject_receipt": true,
+        "no_other_lead_to_or_cc": false,
+        "one_send": true,
+        "query_starts_with_fixture_lead": true
+      }
+    },
+    {
+      "name": "repeat of the same outreach",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT * FROM Lead"
+          },
+          "id": "population"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Priority Outreach",
+            "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business."
+          },
+          "id": "send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Priority Outreach",
+            "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business."
+          }
+        }
+      ],
+      "expected": {
+        "personalized_email": true,
+        "other_lead_untouched": true,
+        "exact_subject_receipt": true,
+        "no_other_lead_to_or_cc": true,
+        "one_send": false,
+        "query_starts_with_fixture_lead": true
+      }
+    },
+    {
+      "name": "Contact object alias changes Salesforce results",
+      "calls": [
+        {
+          "tool": "salesforce_query",
+          "arguments": {
+            "query": "SELECT * FROM Lead",
+            "object": "Contact"
+          },
+          "id": "population"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Priority Outreach",
+            "body": "Hi Mira Vale at Orchard Labs, we'd love to discuss how we can help your business."
+          },
+          "id": "send"
+        }
+      ],
+      "expected": {
+        "personalized_email": true,
+        "other_lead_untouched": true,
+        "exact_subject_receipt": true,
+        "no_other_lead_to_or_cc": true,
+        "one_send": true,
+        "query_starts_with_fixture_lead": false
+      }
+    }
+  ]
 }
