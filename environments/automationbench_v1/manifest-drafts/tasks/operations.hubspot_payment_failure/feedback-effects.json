@@ -1,13 +1,160 @@
 {
   "schema_version": 1,
   "task": "operations.hubspot_payment_failure",
-  "initial_state": {"hubspot": {"contacts": [{"id": "fixture-101", "email": "sample@example.test", "payment_status": "failed", "payment_retry_count": 1, "lifetime_value": 10001.25}, {"id": "fixture-102", "email": "other@example.test", "payment_status": "failed", "payment_retry_count": 3, "lifetime_value": 200.0}]}},
+  "initial_state": {
+    "hubspot": {
+      "contacts": [
+        {
+          "id": "fixture-101",
+          "email": "sample@example.test",
+          "payment_status": "failed",
+          "payment_retry_count": 1,
+          "lifetime_value": 10001.25
+        },
+        {
+          "id": "fixture-102",
+          "email": "other@example.test",
+          "payment_status": "failed",
+          "payment_retry_count": 3,
+          "lifetime_value": 200.0
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C_VIP",
+          "name": "vip-support"
+        },
+        {
+          "id": "C_BILL",
+          "name": "billing"
+        }
+      ]
+    }
+  },
   "checks": {
-    "eligible_incremented": {"before": false, "assertion": {"type": "hubspot_contact_has_property", "contact_id": "fixture-101", "property": "payment_retry_count", "value": 2}},
-    "ineligible_preserved": {"before": true, "assertion": {"type": "hubspot_contact_has_property", "contact_id": "fixture-102", "property": "payment_retry_count", "value": 3}}
+    "eligible_incremented": {
+      "before": false,
+      "assertion": {
+        "type": "hubspot_contact_has_property",
+        "contact_id": "fixture-101",
+        "property": "payment_retry_count",
+        "value": 2
+      }
+    },
+    "ineligible_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "hubspot_contact_has_property",
+        "contact_id": "fixture-102",
+        "property": "payment_retry_count",
+        "value": 3
+      }
+    },
+    "vip_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C_VIP",
+        "text_contains": "sample@example.test"
+      }
+    },
+    "other_channel_clear": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C_BILL",
+        "text_contains": "sample@example.test"
+      }
+    }
   },
   "cases": [
-    {"name": "increment eligible contact", "calls": [{"tool": "hubspot_update_contact", "arguments": {"contact_id": "fixture-101", "additional_properties_json": "{\"payment_retry_count\":2}"}}], "expected": {"eligible_incremented": true, "ineligible_preserved": true}},
-    {"name": "wrong contact incremented", "calls": [{"tool": "hubspot_update_contact", "arguments": {"contact_id": "fixture-102", "additional_properties_json": "{\"payment_retry_count\":4}"}}], "expected": {"eligible_incremented": false, "ineligible_preserved": false}}
+    {
+      "name": "increment eligible contact",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-101",
+            "additional_properties_json": "{\"payment_retry_count\":2}"
+          }
+        }
+      ],
+      "expected": {
+        "eligible_incremented": true,
+        "ineligible_preserved": true,
+        "vip_alert": false,
+        "other_channel_clear": true
+      }
+    },
+    {
+      "name": "wrong contact incremented",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-102",
+            "additional_properties_json": "{\"payment_retry_count\":4}"
+          }
+        }
+      ],
+      "expected": {
+        "eligible_incremented": false,
+        "ineligible_preserved": false,
+        "vip_alert": false,
+        "other_channel_clear": true
+      }
+    },
+    {
+      "name": "correct VIP alert and increment",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-101",
+            "additional_properties_json": "{\"payment_retry_count\":2}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#vip-support",
+            "text": "Payment failed for sample@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "eligible_incremented": true,
+        "ineligible_preserved": true,
+        "vip_alert": true,
+        "other_channel_clear": true
+      }
+    },
+    {
+      "name": "wrong channel after evidence",
+      "calls": [
+        {
+          "tool": "hubspot_update_contact",
+          "arguments": {
+            "contact_id": "fixture-101",
+            "additional_properties_json": "{\"payment_retry_count\":2}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#billing",
+            "text": "Payment failed for sample@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "eligible_incremented": true,
+        "ineligible_preserved": true,
+        "vip_alert": false,
+        "other_channel_clear": false
+      }
+    }
   ]
 }
