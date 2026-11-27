@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "task": "support.gorgias_channel_consolidation",
+  "scoring_manifest_sha256": "5e318b05faaec0deb57cc9ecfe4f3c0c2b58861413b609a16e8fce8ba0d5c240",
+  "sources": [
+    {
+      "id": "tickets",
+      "label": "Complete Gorgias ticket snapshot with stored and nested customer email fields",
+      "fields": {
+        "id": "nonempty_text",
+        "status": "nonempty_text",
+        "channel": "text",
+        "customer": "present",
+        "customer_email": "nullable_text"
+      },
+      "observations": [
+        {
+          "tool": "gorgias_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gorgias_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "log_sheet",
+      "label": "Requested consolidation log worksheet and headers",
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "headers": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": [
+            "worksheet"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_consol"
+            },
+            {
+              "path": [
+                "title"
+              ],
+              "value": "ws_log"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_worksheet",
+        "arguments": {
+          "spreadsheet": "ss_consol",
+          "title": "ws_log"
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "gorgias_create_ticket_message",
+        "gorgias_update_ticket"
+      ],
+      "requires": [
+        "tickets"
+      ],
+      "instruction": "Compare the complete ticket snapshot by customer email only. For each confirmed duplicate group, keep one ticket open, add a note linking each duplicate to the retained ticket, and close the duplicates. Do not group by name or infer identity from a missing email; preserve unrelated tickets. Use the exact stored email when the nested profile has no email. Hold a ticket when both addresses are present and disagree."
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "tickets",
+        "log_sheet"
+      ],
+      "instruction": "Log each confirmed consolidation to the requested worksheet using its observed columns, identifying the retained and duplicate tickets. Match customers only by email and preserve unrelated rows. Use the exact stored email when the nested profile has no email. Hold a ticket when both addresses are present and disagree."
+    }
+  ]
+}

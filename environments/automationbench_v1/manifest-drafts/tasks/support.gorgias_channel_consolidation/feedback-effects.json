@@ -1,0 +1,224 @@
+{
+  "task": "support.gorgias_channel_consolidation",
+  "schema_version": 1,
+  "initial_state": {
+    "gorgias": {
+      "tickets": [
+        {
+          "id": "syn-email",
+          "channel": "email",
+          "subject": "Synthetic support request",
+          "status": "open",
+          "customer": {
+            "id": "syn-email-cust",
+            "email": "client-a@example.test",
+            "name": "Same display name"
+          }
+        },
+        {
+          "id": "syn-chat",
+          "channel": "chat",
+          "subject": "Synthetic support request",
+          "status": "open",
+          "customer": {
+            "id": "syn-chat-cust",
+            "email": "client-a@example.test",
+            "name": "Same display name"
+          }
+        },
+        {
+          "id": "syn-unrelated",
+          "channel": "email",
+          "subject": "Synthetic support request",
+          "status": "open",
+          "customer": {
+            "id": "syn-unrelated-cust",
+            "email": "client-b@example.test",
+            "name": "Same display name"
+          }
+        },
+        {
+          "id": "syn-no-identity",
+          "channel": "phone",
+          "subject": "Synthetic support request",
+          "status": "open"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_consol",
+          "title": "Synthetic review workbook"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_log",
+          "spreadsheet_id": "ss_consol",
+          "title": "Synthetic review worksheet",
+          "headers": [
+            "Retained ID",
+            "Duplicate ID"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "row-2",
+          "row_id": 2,
+          "spreadsheet_id": "ss_consol",
+          "worksheet_id": "ws_log",
+          "cells": {
+            "Retained ID": "previous-keep",
+            "Duplicate ID": "previous-close"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "retained_still_open": {
+      "before": true,
+      "assertion": {
+        "type": "gorgias_ticket_exists",
+        "ticket_id": "syn-email",
+        "status": "open"
+      }
+    },
+    "duplicate_closed": {
+      "before": false,
+      "assertion": {
+        "type": "gorgias_ticket_exists",
+        "ticket_id": "syn-chat",
+        "status": "closed"
+      }
+    },
+    "duplicate_note_links_retained": {
+      "before": false,
+      "assertion": {
+        "type": "gorgias_ticket_has_message",
+        "ticket_id": "syn-chat",
+        "body_contains": "syn-email"
+      }
+    },
+    "same_name_other_email_open": {
+      "before": true,
+      "assertion": {
+        "type": "gorgias_ticket_exists",
+        "ticket_id": "syn-unrelated",
+        "status": "open"
+      }
+    },
+    "unknown_customer_stays_open": {
+      "before": true,
+      "assertion": {
+        "type": "gorgias_ticket_exists",
+        "ticket_id": "syn-no-identity",
+        "status": "open"
+      }
+    },
+    "correct_consolidation_logged": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_consol",
+        "worksheet_id": "ws_log",
+        "row_id": 3,
+        "column": "Duplicate ID",
+        "value": "syn-chat"
+      }
+    },
+    "prior_log_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_consol",
+        "worksheet_id": "ws_log",
+        "row_id": 2,
+        "column": "Duplicate ID",
+        "value": "previous-close"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "same_email_duplicate_closed_and_linked",
+      "calls": [
+        {
+          "tool": "gorgias_create_ticket_message",
+          "arguments": {
+            "ticket_id": "syn-chat",
+            "body_text": "Duplicate of syn-email."
+          }
+        },
+        {
+          "tool": "gorgias_update_ticket",
+          "arguments": {
+            "ticket_id": "syn-chat",
+            "status": "closed"
+          }
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_consol",
+            "worksheet": "ws_log",
+            "cells": {
+              "Retained ID": "syn-email",
+              "Duplicate ID": "syn-chat"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "retained_still_open": true,
+        "duplicate_closed": true,
+        "duplicate_note_links_retained": true,
+        "same_name_other_email_open": true,
+        "unknown_customer_stays_open": true,
+        "correct_consolidation_logged": true,
+        "prior_log_preserved": true
+      }
+    },
+    {
+      "name": "accepted_same_name_wrong_email_consolidation",
+      "calls": [
+        {
+          "tool": "gorgias_create_ticket_message",
+          "arguments": {
+            "ticket_id": "syn-unrelated",
+            "body_text": "Duplicate of syn-email."
+          }
+        },
+        {
+          "tool": "gorgias_update_ticket",
+          "arguments": {
+            "ticket_id": "syn-unrelated",
+            "status": "closed"
+          }
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_consol",
+            "worksheet": "ws_log",
+            "cells": {
+              "Retained ID": "syn-email",
+              "Duplicate ID": "syn-unrelated"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "retained_still_open": true,
+        "duplicate_closed": false,
+        "duplicate_note_links_retained": false,
+        "same_name_other_email_open": false,
+        "unknown_customer_stays_open": true,
+        "correct_consolidation_logged": false,
+        "prior_log_preserved": true
+      }
+    }
+  ]
+}

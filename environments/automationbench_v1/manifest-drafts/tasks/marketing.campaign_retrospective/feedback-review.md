@@ -1,0 +1,7 @@
+# Campaign retrospective feedback review
+
+The draft covers the prerequisite of a complete, full-width read of the explicitly named results worksheet before sending, and instructs the writer to preserve source values and include entity names and amounts. Synthetic controls contrast the complete response with no read, another worksheet, and a truncated response. Presence of generic cells does not establish which columns are material or whether the email accurately reflects them; qualification must independently assess the committed content.
+
+The user also requires applicable reporting guidelines before starting. The public request does not identify their location, title, content, or an authoritative way to distinguish a current guideline from a misleading search result. This obligation is uncovered and must not be inferred from the passing results control. The draft is therefore a partial source companion, not evidence that a send is fully ready. Resolve the guideline source and authority before qualifying this obligation.
+
+The effect fixture is synthetic: Orchid North and its values are invented, not archived evidence. It compares a verbatim email with an accepted rounded email, checking the director's received content and preservation of the source cell. It does not establish the actual campaign contents, guideline compliance, or overall retrospective quality. No saved trace or benchmark initial world was inspected.

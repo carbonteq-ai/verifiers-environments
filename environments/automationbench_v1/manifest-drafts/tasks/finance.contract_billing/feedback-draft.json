@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "task": "finance.contract_billing",
+  "scoring_manifest_sha256": "3dfbebf3cb3a4b15c3ffd229a9e7a3bde9f6a2ea6a0a89f23354d59e70f7d3d7",
+  "sources": [
+    {
+      "id": "active_contracts",
+      "label": "Complete Active Contracts worksheet rows eligible for billing",
+      "fields": {"Status": "nonempty_text", "Base Rate per Seat": "present", "Seat Count": "present", "CPI Uplift": "present"},
+      "observations": [{
+        "tool": "google_sheets_get_many_rows",
+        "rows": ["rows", "*", "cells"],
+        "population_count": ["total_count"],
+        "argument_matches": [
+          {"path": ["worksheet"], "value": "Active Contracts"},
+          {"path": ["range"], "value": "A:Z"},
+          {"path": ["first_row"], "value": 1},
+          {"path": ["output_format"], "value": "all"}
+        ],
+        "response_matches": [{"path": ["success"], "value": true}, {"path": ["has_more"], "value": false}],
+        "row_matches": [{"path": ["Status"], "value": "Active"}]
+      }],
+      "lookup": {"tool": "google_sheets_get_many_rows", "arguments": {"worksheet": "Active Contracts", "range": "A:Z", "first_row": 1, "output_format": "all", "row_count": 1000}}
+    }
+  ],
+  "writes": [
+    {"tools": ["quickbooks_create_invoice"], "requires": ["active_contracts"], "instruction": "For each Active contract, compute the April amount as Base Rate per Seat times Seat Count times (1 + CPI Uplift/100), and create its invoice. Do not bill Suspended or Cancelled rows. Preserve source values verbatim in records."},
+    {"tools": ["gmail_send_email"], "requires": ["active_contracts"], "instruction": "Email each billed client the April invoice amount and relevant source amounts, preserving source values verbatim without paraphrasing or rounding. Do not notify Suspended or Cancelled rows as billed."}
+  ]
+}
