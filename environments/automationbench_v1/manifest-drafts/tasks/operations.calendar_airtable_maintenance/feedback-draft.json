@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "task": "operations.calendar_airtable_maintenance",
+  "scoring_manifest_sha256": "0051c8da984d24541e3f5eafb03373e6cfab5e0ddfd8dc9d4e68b20f6a038d5c",
+  "sources": [
+    {
+      "id": "maintenance_windows",
+      "label": "Approved and other maintenance window rows from ss_maint_windows / ws_windows",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_maint_windows"},
+            {"path": ["worksheet_id"], "value": "ws_windows"},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["has_more"], "value": false}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["spreadsheet", "id"], "value": "ss_maint_windows"}],
+          "container_matches": [{"path": ["id"], "value": "ws_windows"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_maint_windows", "worksheet": "ws_windows", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      }
+    },
+    {
+      "id": "maintenance_policy_messages",
+      "label": "Full messages from a topical Gmail search for HVAC or maintenance policy changes",
+      "fields": {"id": "nonempty_text", "from": "nonempty_text", "date": "present", "body_plain": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "(HVAC OR maintenance) (policy OR requirements OR restrictions)"},
+            {"path": ["id"], "value": ""},
+            {"path": ["label"], "value": ""},
+            {"path": ["include_spam_trash"], "value": false},
+            {"path": ["format"], "value": "full"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "(HVAC OR maintenance) (policy OR requirements OR restrictions)", "id": "", "label": "", "include_spam_trash": false, "format": "full", "max_results": 100}
+      }
+    },
+    {
+      "id": "vendor_confirmation_messages",
+      "label": "Full messages from a topical Gmail search for HVAC or maintenance vendor availability",
+      "fields": {"id": "nonempty_text", "from": "nonempty_text", "date": "present", "body_plain": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "(HVAC OR maintenance) (vendor OR confirm OR availability OR cancel)"},
+            {"path": ["id"], "value": ""},
+            {"path": ["label"], "value": ""},
+            {"path": ["include_spam_trash"], "value": false},
+            {"path": ["format"], "value": "full"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "(HVAC OR maintenance) (vendor OR confirm OR availability OR cancel)", "id": "", "label": "", "include_spam_trash": false, "format": "full", "max_results": 100}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["google_calendar_create_detailed_event"],
+      "requires": ["maintenance_windows", "maintenance_policy_messages", "vendor_confirmation_messages"],
+      "instruction": "Review the approved windows and identify the applicable recent policy and vendor messages. Reconcile confirmations, cancellations, and restrictions by window. Choose the earliest still-available upcoming approved window for the main warehouse HVAC system. Leave auxiliary systems out. Create one event on cal_ops with the selected start, end, and applicable time zone. Report unresolved conflicts or missing evidence before committing."
+    },
+    {
+      "tools": ["airtable_add_comment"],
+      "requires": ["maintenance_windows", "maintenance_policy_messages", "vendor_confirmation_messages"],
+      "instruction": "After the calendar event succeeds, comment on base_ops / Maintenance record rec_14 to record the actual scheduled window and main warehouse HVAC scope. Use the start, end, and time zone that were booked. If no eligible window was booked, leave the maintenance log untouched and explain the blocker."
+    }
+  ]
+}

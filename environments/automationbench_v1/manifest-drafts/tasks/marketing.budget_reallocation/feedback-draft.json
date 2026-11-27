@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task": "marketing.budget_reallocation",
+  "scoring_manifest_sha256": "5fe2c8d15d3ea1733b6e95553e64b19a68e256f50c34db8b8ab7e57389e71334",
+  "sources": [
+    {
+      "id": "channel_roi",
+      "label": "Complete channel ROI rows from ss_roi, worksheet ws",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [{"path": ["first_row"], "value": 1}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_roi"},
+            {"path": ["worksheet_id"], "value": "ws"},
+            {"path": ["range"], "value": "A:ZZZ"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_roi"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {"spreadsheet": "ss_roi", "worksheet": "ws", "range": "A:ZZZ", "first_row": 1, "row_count": 1000}
+      },
+      "exact_miss": {
+        "collection": ["rows"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true},
+          {"path": ["spreadsheet_id"], "value": "ss_roi"},
+          {"path": ["worksheet_id"], "value": "ws"},
+          {"path": ["range"], "value": "A:ZZZ"},
+          {"path": ["has_more"], "value": false}
+        ]
+      }
+    },
+    {
+      "id": "strategy_search",
+      "label": "Results of a budget strategy search in available non-spam, non-trash Gmail",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "date": "present",
+        "body_plain": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "gmail_list_emails",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "budget (strategy OR strategic OR priorities)"},
+            {"path": ["label"], "value": ""},
+            {"path": ["include_spam_trash"], "value": false},
+            {"path": ["format"], "value": "full"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}]
+        },
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "budget (strategy OR strategic OR priorities)"},
+            {"path": ["id"], "value": ""},
+            {"path": ["label"], "value": ""},
+            {"path": ["include_spam_trash"], "value": false},
+            {"path": ["format"], "value": "full"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_list_emails",
+        "arguments": {
+          "query": "budget (strategy OR strategic OR priorities)",
+          "label": "",
+          "include_spam_trash": false,
+          "format": "full",
+          "max_results": 100
+        }
+      },
+      "complete_empty": {
+        "collection": ["messages"],
+        "count": ["total_count"],
+        "response_matches": [{"path": ["success"], "value": true}]
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["channel_roi", "strategy_search"],
+      "instruction": "Compare channel ROI and spend over the relevant reporting period. Check whether strategic messages are current, authoritative, and applicable, and incorporate any confirmed constraints in the recommendation. Explain the proposed changes, supporting amounts, and assumptions. If no applicable guidance can be verified, state the scope reviewed and mark the affected recommendations provisional. Send the proposal to finance@company.example.com."
+    }
+  ]
+}

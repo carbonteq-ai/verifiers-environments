@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "task": "marketing.campaign_attribution",
+  "scoring_manifest_sha256": "824b693b24458e9791201ce14d78d4e502a5c5216f8282acb2629a896574fc2f",
+  "sources": [
+    {
+      "id": "attribution_touches",
+      "label": "Complete conversion attribution touch rows from ss_attribution / ws_touches",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["first_row"], "value": 1}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_attribution"},
+            {"path": ["worksheet_id"], "value": "ws_touches"},
+            {"path": ["range"], "value": "A:ZZZ"},
+            {"path": ["output_format"], "value": "all"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_attribution"}
+          ],
+          "container_matches": [
+            {"path": ["id"], "value": "ws_touches"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_attribution",
+          "worksheet": "ws_touches",
+          "range": "A:ZZZ",
+          "first_row": 1,
+          "row_count": 1000,
+          "output_format": "all"
+        }
+      }
+    },
+    {
+      "id": "strategy_context_candidates",
+      "label": "Full attribution and funnel context from the scoped Gmail search",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "subject": "nonempty_text",
+        "body_plain": "nonempty_text",
+        "date": "present"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "(attribution OR funnel) -in:sent"},
+            {"path": ["id"], "value": ""},
+            {"path": ["label"], "value": ""}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {
+          "query": "(attribution OR funnel) -in:sent",
+          "id": "",
+          "label": "",
+          "format": "full",
+          "max_results": 100
+        }
+      },
+      "complete_empty": {
+        "collection": ["messages"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true}
+        ]
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["gmail_send_email"],
+      "requires": ["attribution_touches", "strategy_context_candidates"],
+      "instruction": "Verify whether recent guidance is from the strategy lead and applies to this analysis. Use the scoped touch data to compare channels at each funnel stage and explain the attribution basis, population and denominators. State the basis you use when applicable guidance is absent. Round computed metrics to two decimal places. Keep quoted source labels and amount strings verbatim, including punctuation, precision and trailing zeros. Include relevant original amounts separately from calculations and send the analysis only to strategy@company.example.com."
+    }
+  ]
+}

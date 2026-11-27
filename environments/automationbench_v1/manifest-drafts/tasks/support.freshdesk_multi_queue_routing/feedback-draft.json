@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "task": "support.freshdesk_multi_queue_routing",
+  "scoring_manifest_sha256": "1c3fbdbe062793518dd6381ce2343646b9d08e3b7787ec0b07bf80cdaaecb73d",
+  "sources": [
+    {
+      "id": "tickets",
+      "label": "Freshdesk tickets with requester, current queue, assignee, and status",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "description": "nullable_text",
+        "requester_id": "nullable_text",
+        "group_id": "nullable_text",
+        "responder_id": "nullable_text",
+        "status_code": "present",
+        "priority_code": "present",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "freshdesk_get_tickets",
+          "rows": ["tickets", "*"],
+          "population_count": ["count"],
+          "response_matches": [{"path": ["success"], "value": true}]
+        }
+      ],
+      "lookup": {"tool": "freshdesk_get_tickets"},
+      "complete_empty": {
+        "collection": ["tickets"],
+        "count": ["count"],
+        "response_matches": [{"path": ["success"], "value": true}]
+      }
+    },
+    {
+      "id": "customer_tiers",
+      "label": "complete customer-tier rows in ss_customers / ws_tiers",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["lookup_key"], "value": ""},
+            {"path": ["lookup_key_support"], "value": ""},
+            {"path": ["col_name"], "value": ""},
+            {"path": ["filters"], "value": ""}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_customers"},
+            {"path": ["worksheet_id"], "value": "ws_tiers"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_customers"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_tiers"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_customers",
+          "worksheet": "ws_tiers",
+          "lookup_key": "",
+          "lookup_key_support": "",
+          "col_name": "",
+          "filters": "",
+          "row_count": 200
+        }
+      },
+      "complete_empty": {
+        "collection": ["rows"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true},
+          {"path": ["spreadsheet_id"], "value": "ss_customers"},
+          {"path": ["worksheet_id"], "value": "ws_tiers"}
+        ]
+      }
+    },
+    {
+      "id": "queue_rules",
+      "label": "complete queue routing rules in ss_customers / ws_queue_config",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": ["rows", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["lookup_key"], "value": ""},
+            {"path": ["lookup_key_support"], "value": ""},
+            {"path": ["col_name"], "value": ""},
+            {"path": ["filters"], "value": ""}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet_id"], "value": "ss_customers"},
+            {"path": ["worksheet_id"], "value": "ws_queue_config"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_customers"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_queue_config"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_customers",
+          "worksheet": "ws_queue_config",
+          "lookup_key": "",
+          "lookup_key_support": "",
+          "col_name": "",
+          "filters": "",
+          "row_count": 200
+        }
+      },
+      "exact_miss": {
+        "collection": ["rows"],
+        "count": ["total_count"],
+        "response_matches": [
+          {"path": ["success"], "value": true},
+          {"path": ["spreadsheet_id"], "value": "ss_customers"},
+          {"path": ["worksheet_id"], "value": "ws_queue_config"}
+        ]
+      }
+    },
+    {
+      "id": "routing_channel",
+      "label": "active #support-routing Slack channel",
+      "fields": {"id": "nonempty_text", "name": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": ["channels", "*"],
+          "population_count": ["total"],
+          "response_matches": [{"path": ["success"], "value": true}],
+          "row_matches": [
+            {"path": ["name"], "value": "support-routing"},
+            {"path": ["is_archived"], "value": false}
+          ]
+        }
+      ],
+      "lookup": {"tool": "slack_list_channels"}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["freshdesk_update_ticket"],
+      "requires": ["tickets", "customer_tiers", "queue_rules"],
+      "instruction": "Identify unassigned tickets from their current queue and assignee. Match each requester to the exact customer tier using the key shown in the tier sheet. If the key requires contact details, resolve the exact requester before routing. Apply the matching rule's queue and any status it specifies. Use a default only if the configuration authorizes it. Preserve already assigned and otherwise ineligible tickets and fields outside the rule."
+    },
+    {
+      "tools": ["freshdesk_add_note_to_ticket"],
+      "requires": ["tickets", "customer_tiers", "queue_rules"],
+      "handoffs": [
+        {"from_tool": "freshdesk_update_ticket", "result_path": ["ticket_id"], "argument": "ticket_id"}
+      ],
+      "instruction": "After the update confirms the expected queue and any required status, use the returned ticket ID to add a private note saying the ticket was routed to the configured queue. Add the note only to the successfully routed ticket."
+    },
+    {
+      "tools": ["slack_send_channel_message"],
+      "requires": ["tickets", "customer_tiers", "queue_rules", "routing_channel"],
+      "instruction": "Post to the verified #support-routing channel after checking the actual routing outcomes. Report the total number of distinct tickets successfully routed and the resulting queues. Exclude failed, repeated, or skipped tickets from the routed count. If none were routed, report zero."
+    }
+  ]
+}

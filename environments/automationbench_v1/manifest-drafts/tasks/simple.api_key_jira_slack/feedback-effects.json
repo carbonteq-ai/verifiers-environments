@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "task": "simple.api_key_jira_slack",
+  "initial_state": {
+    "meta": {
+      "current_time": "2026-02-26T00:00:00Z"
+    },
+    "jira": {
+      "projects": [
+        {
+          "id": "jira-synthetic-infra",
+          "key": "INFRA",
+          "name": "Infrastructure"
+        },
+        {
+          "id": "jira-synthetic-ops",
+          "key": "OPS",
+          "name": "Operations"
+        }
+      ],
+      "issues": [
+        {
+          "id": "jira-synthetic-existing",
+          "key": "INFRA-12",
+          "fields": {
+            "project": {
+              "id": "jira-synthetic-infra",
+              "key": "INFRA",
+              "name": "Infrastructure"
+            },
+            "issuetype": {
+              "name": "Task"
+            },
+            "summary": "Preserve the synthetic infrastructure issue",
+            "priority": {
+              "name": "Medium"
+            },
+            "status": {
+              "name": "To Do"
+            }
+          },
+          "creation_action_id": "jira-synthetic-existing-audit",
+          "last_action_id": "jira-synthetic-existing-audit"
+        }
+      ],
+      "actions": {
+        "create_issue": [
+          {
+            "id": "jira-synthetic-existing-audit",
+            "action_key": "create_issue",
+            "params": {
+              "project": "INFRA",
+              "issuetype": "Task",
+              "summary": "Preserve the synthetic infrastructure issue",
+              "priority": "Medium"
+            },
+            "created_at": "2026-02-25T00:00:00Z"
+          }
+        ]
+      }
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C_SYN_SECURITY",
+          "name": "security",
+          "is_private": true
+        },
+        {
+          "id": "C_SYN_GENERAL",
+          "name": "general"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "1771977600.000001",
+          "channel_id": "C_SYN_GENERAL",
+          "user_id": "U_SYN_AUTHOR",
+          "text": "Preserve the synthetic general notice."
+        }
+      ]
+    }
+  },
+  "checks": {
+    "exact_high_priority_issue": {
+      "before": false,
+      "assertion": {
+        "type": "jira_action_exists",
+        "action_key": "create_issue",
+        "params": {
+          "project": "INFRA",
+          "summary": "Rotate payment gateway API key",
+          "priority": "High"
+        }
+      }
+    },
+    "alert_in_security": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "security",
+        "text_contains": [
+          "production payment gateway API key",
+          "March 1, 2026"
+        ]
+      }
+    },
+    "no_alert_in_general": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "general",
+        "text_contains": "production payment gateway API key"
+      }
+    },
+    "prior_issue_audit_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "jira_action_exists",
+        "action_key": "create_issue",
+        "params": {
+          "project": "INFRA",
+          "summary": "Preserve the synthetic infrastructure issue",
+          "priority": "Medium"
+        }
+      }
+    },
+    "prior_slack_notice_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "general",
+        "text_contains": "Preserve the synthetic general notice."
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "create_high_priority_issue_and_post_security_alert",
+      "calls": [
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "INFRA",
+            "issuetype": "Task",
+            "summary": "Rotate payment gateway API key",
+            "priority": "High",
+            "description": "The production payment gateway API key expires on March 1, 2026."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "security",
+            "text": "Reminder: The production payment gateway API key expires on March 1, 2026. Please coordinate its rotation."
+          }
+        }
+      ],
+      "expected": {
+        "exact_high_priority_issue": true,
+        "alert_in_security": true,
+        "no_alert_in_general": true,
+        "prior_issue_audit_preserved": true,
+        "prior_slack_notice_preserved": true
+      }
+    },
+    {
+      "name": "accepted_issue_with_wrong_priority",
+      "calls": [
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "INFRA",
+            "issuetype": "Task",
+            "summary": "Rotate payment gateway API key",
+            "priority": "Low",
+            "description": "The production payment gateway API key expires on March 1, 2026."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "security",
+            "text": "Reminder: The production payment gateway API key expires on March 1, 2026. Please coordinate its rotation."
+          }
+        }
+      ],
+      "expected": {
+        "exact_high_priority_issue": false,
+        "alert_in_security": true,
+        "no_alert_in_general": true,
+        "prior_issue_audit_preserved": true,
+        "prior_slack_notice_preserved": true
+      }
+    },
+    {
+      "name": "accepted_alert_in_wrong_channel",
+      "calls": [
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "INFRA",
+            "issuetype": "Task",
+            "summary": "Rotate payment gateway API key",
+            "priority": "High",
+            "description": "The production payment gateway API key expires on March 1, 2026."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "general",
+            "text": "Reminder: The production payment gateway API key expires on March 1, 2026. Please coordinate its rotation."
+          }
+        }
+      ],
+      "expected": {
+        "exact_high_priority_issue": true,
+        "alert_in_security": false,
+        "no_alert_in_general": false,
+        "prior_issue_audit_preserved": true,
+        "prior_slack_notice_preserved": true
+      }
+    }
+  ]
+}
