@@ -89,6 +89,10 @@ commit `f0e5ac4e77151fa762b86ad2bb3f28d1d6248d44`. Calendly lists and
 cancels invitees linked to one resolved event by its ID, UUID, or URI.
 This affects mixed-identifier responses and state readback.
 
+AutomationBench fork commit `8ac246deb03ea113acd6f0932e57a82e77d5d1e8`
+handles naive and timezone-aware Buffer timestamps in the same creation-time
+window. The local candidate includes the matching native tool file.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;

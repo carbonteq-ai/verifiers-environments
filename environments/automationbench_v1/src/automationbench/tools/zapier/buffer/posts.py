@@ -4,7 +4,7 @@
 """Buffer post and queue tools."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import List, Literal, Optional
 
 from automationbench import sim_runtime as _sim
@@ -27,15 +27,17 @@ def buffer_get_posts(
         organization_id: The Buffer organization ID.
         channel_id: Optional channel ID to filter by.
         status: Optional status to filter by (buffer, sent, draft).
-        days: Optional number of days to look back (default: all posts).
+        days: Optional number of days since creation (default: all posts).
 
     Returns:
         JSON string with list of posts.
     """
     posts = []
-    cutoff = None
+    cutoff = aware_cutoff = None
     if days is not None:
         cutoff = _sim.now() - timedelta(days=days)
+        # Simulated naive clock readings are UTC. Direct calls use local wall time.
+        aware_cutoff = cutoff.replace(tzinfo=UTC) if _sim.active() else cutoff.astimezone(UTC)
 
     for post in world.buffer.posts:
         if post.organization_id != organization_id:
@@ -44,7 +46,8 @@ def buffer_get_posts(
             continue
         if status and post.status != status:
             continue
-        if cutoff and post.created_at < cutoff:
+        threshold = cutoff if post.created_at.utcoffset() is None else aware_cutoff
+        if threshold is not None and post.created_at < threshold:
             continue
         posts.append(post.to_display_dict())
 
