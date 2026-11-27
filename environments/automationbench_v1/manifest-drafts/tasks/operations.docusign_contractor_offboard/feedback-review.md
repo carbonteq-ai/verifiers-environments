@@ -52,4 +52,21 @@ The template create call now requires the explicit `status="created"` argument. 
 
 Matched Qwen continuations exposed a separate recipient-role failure. The model put HR and Legal in `signers_json` under both the original note and the status correction alone. The updated wording names the sole signer fields, omits `signers_json`, and reserves the CC tool for the later stage. The 135-token version produced the intended sole signer in the tested draft, as did the 149-token version. The new native counterexample detects HR and Legal as unintended signers. The status gate and recipient wording provide distinct evidence.
 
-The creation-stage contract now verifies that `signers_json` stays empty. The previous Qwen call with the correct draft status and three signers is held. Removing only `signers_json` produces a draft with the intended sole signer. Native replays verify null, empty text and an empty JSON list as equivalent. The check covers additional signers on the create call. Later signer edits and selection of the primary signer need independent qualification.
+The creation-stage contract now verifies that `signers_json` stays empty. The previous Qwen call with the correct draft status and three signers is held. Removing only `signers_json` produces a draft with the intended sole signer. Native replays verify null, empty text and an empty JSON list as equivalent. This check covers additional signers on the create call.
+
+## Ranked primary signer
+
+The draft binds both signer fields to a single row in the latest complete
+Contractor Contracts lookup. The public request supplies the active and
+signed-NDA conditions, inclusive end-date window, and clearance precedence.
+The source fields now use the native worksheet labels. The controls hold a
+later eligible contractor, a true tie, malformed decision values and a
+partial refresh. A complete population with no qualifying signer also holds.
+The native simulator accepts a draft for either contractor, so readback
+checks the selected signer and preservation of the other contractor.
+
+Two Qwen3.5-4B continuations used the same worksheet, template and
+unexecuted wrong-signer proposal. Both wrote the intended sole-signer draft.
+The note with the exact correction used 95 tokens, down from 115. The
+additional signer tool and the other apps' writes still have separate
+qualification.

@@ -189,6 +189,23 @@ A source can remain `observed` from an earlier valid read while its binding
 is `unavailable` after a newer incomplete result. The later write uses the
 binding outcome for current target readiness.
 
+A binding can also select one row using a public date and priority rule.
+Add `binding.selection.equals` for exact eligibility text, and
+`earliest_date` with `field`, `from_date`, and `through_date`. Both
+bounds are inclusive `YYYY-MM-DD` dates. An optional `tie_breaker` names
+a declared text `field` and lists its `values` from highest to lowest
+priority. Use one counted projection for the full scope with no row or
+container filters, so the check sees every candidate. Each latest exact
+lookup must resolve to the same unique row. Matching signer fields alone
+cannot resolve a tie between records.
+
+Use `expected_binding: "no_eligible"` when a complete population contains
+no qualifying row. A verified empty collection can use the source's
+`complete_empty` rule. Test a wrong eligible-looking target, an earlier
+excluded row, an equal date decided by the tie-breaker, an unresolved tie,
+and an incomplete refresh. Pair successful and wrong-target proposals with
+actual simulator writes.
+
 Use `fixed_arguments` when the public request requires an exact write
 value. The model must supply the value explicitly, even when the native
 tool has a default. For example, `status: "created"` creates a draft

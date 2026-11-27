@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 import re
+from datetime import date
 from functools import lru_cache
 from importlib.resources import files
 from typing import Annotated, Literal
@@ -228,9 +229,68 @@ class ActionPrerequisite(StrictModel):
     coverage: TargetCoverage | None = None
 
 
+class EarliestDate(StrictModel):
+    field: Text
+    from_date: date
+    through_date: date
+
+    @field_validator("from_date", "through_date", mode="before")
+    @classmethod
+    def exact_calendar_date(cls, value):
+        if type(value) is date:
+            return value
+        if isinstance(value, str):
+            parsed = date.fromisoformat(value)
+            if parsed.isoformat() == value:
+                return parsed
+        raise ValueError("date bounds must use YYYY-MM-DD")
+
+    @model_validator(mode="after")
+    def ordered_bounds(self):
+        if self.from_date > self.through_date:
+            raise ValueError("from_date cannot be later than through_date")
+        return self
+
+
+class TextPreference(StrictModel):
+    field: Text
+    values: Annotated[tuple[Text, ...], Field(min_length=2, max_length=12)]
+
+    @model_validator(mode="after")
+    def distinct_values(self):
+        if len(set(self.values)) != len(self.values):
+            raise ValueError("preference values must be distinct")
+        return self
+
+
+class WriteSelection(StrictModel):
+    equals: Annotated[dict[Text, Text], Field(max_length=8)] = Field(default_factory=dict)
+    earliest_date: EarliestDate
+    tie_breaker: TextPreference | None = None
+
+    def validate_source(self, source: Source, projections: list[Projection]) -> None:
+        fields = {*self.equals, self.earliest_date.field}
+        if self.tie_breaker:
+            fields.add(self.tie_breaker.field)
+        if any(source.fields.get(field) not in {"text", "nonempty_text"} for field in fields):
+            raise ValueError("write selection requires declared text fields")
+        if len(projections) != 1 or any(
+            item.containers or item.container_matches or item.row_matches for item in projections
+        ):
+            raise ValueError("write selection requires one unfiltered population projection")
+
+
 class WriteBinding(StrictModel):
     source: Name
     arguments: Annotated[dict[Name, Text], Field(min_length=1, max_length=8)]
+    selection: WriteSelection | None = None
+
+    @model_serializer(mode="wrap")
+    def omit_unset_selection(self, handler):
+        data = handler(self)
+        if self.selection is None:
+            data.pop("selection", None)
+        return data
 
 
 class ReceiptPrerequisite(StrictModel):
@@ -522,6 +582,8 @@ class FeedbackContract(StrictModel):
                     raise ValueError(
                         "write bindings require a complete population lookup on one source"
                     )
+                if binding.selection:
+                    binding.selection.validate_source(source, projections)
             for prerequisite in write.after_actions:
                 coverage = prerequisite.coverage
                 if (
