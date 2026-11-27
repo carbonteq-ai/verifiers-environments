@@ -172,6 +172,10 @@ class ProposedTarget(StrictModel):
         return matches
 
 
+class AlternateWorkbookLookup(StrictModel):
+    tool: Literal["google_drive_find_multiple_files"]
+
+
 class Source(StrictModel):
     id: Name
     label: Text
@@ -182,17 +186,20 @@ class Source(StrictModel):
     exact_miss: ExactMiss | None = None
     complete_empty: EmptyResult | None = None
     proposed_target: ProposedTarget | None = None
+    alternate_workbook_lookup: AlternateWorkbookLookup | None = None
 
     @model_serializer(mode="wrap")
     def omit_unset_lookup_options(self, handler):
         data = handler(self)
-        for field in ("exact_miss", "complete_empty", "proposed_target"):
+        for field in ("exact_miss", "complete_empty", "proposed_target", "alternate_workbook_lookup"):
             if data.get(field) is None:
                 data.pop(field, None)
         return data
 
     @model_validator(mode="after")
     def validate_reference(self):
+        if self.alternate_workbook_lookup:
+            self.validate_alternate_workbook()
         if self.proposed_target:
             self.validate_proposed_target()
             return self
@@ -210,6 +217,36 @@ class Source(StrictModel):
         if self.reference and self.lookup.tool not in {item.tool for item in self.observations}:
             raise ValueError("a referenced source needs a projection for its declared lookup")
         return self
+
+    def validate_alternate_workbook(self):
+        reader = "google_sheets_get_spreadsheet_by_id"
+        arguments = self.lookup.arguments
+        aliases = arguments.keys() & REQUIRED_LOOKUP_ALIASES[reader]
+        if (
+            self.lookup.tool != reader or self.lookup.record_argument or self.reference
+            or self.exact_miss or self.complete_empty or self.proposed_target
+            or len(aliases) != 1 or arguments.keys() - (aliases | {"includeGridData"})
+            or type(arguments.get("includeGridData", False)) is not bool
+            or len(self.observations) != 1
+        ):
+            raise ValueError("an alternate workbook lookup needs one direct named spreadsheet lookup")
+        selector = next(iter(aliases))
+        title = arguments[selector]
+        if not isinstance(title, str) or not title.strip() or title != title.strip():
+            raise ValueError("an alternate workbook lookup needs an exact nonempty spreadsheet name")
+        projection, = self.observations
+        if (
+            projection.tool != reader or projection.rows != ("spreadsheet",)
+            or projection.containers or projection.container_matches or projection.population_count
+            or self.fields.get("id") != "nonempty_text"
+            or self.fields.get("title") != "nonempty_text"
+            or any(
+                match.path[0] in REQUIRED_LOOKUP_ALIASES[reader]
+                and (match.path != (selector,) or match.operation != "equals" or match.value != title)
+                for match in projection.argument_matches
+            )
+        ):
+            raise ValueError("an alternate workbook lookup needs an exact spreadsheet identity projection")
 
     def validate_proposed_target(self):
         mode = self.proposed_target
@@ -1413,6 +1450,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     for source in contract.sources:
         lookup = source.lookup
         action = validate(lookup.tool, read_kinds)
+        if source.alternate_workbook_lookup:
+            validate(source.alternate_workbook_lookup.tool, read_kinds)
         arguments = set(lookup.arguments)
         if lookup.record_argument:
             arguments.add(lookup.record_argument)

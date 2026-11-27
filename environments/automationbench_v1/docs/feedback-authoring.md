@@ -180,6 +180,17 @@ worksheet. A supplied column outside the patch needs a linked, current
 row observation with the same typed value. The metadata-only path can
 still verify a named patch containing only the requested columns.
 
+Add `"alternate_workbook_lookup": {"tool": "google_drive_find_multiple_files"}`
+to a named workbook source when the public task exposes Drive search.
+A complete exact-title search with one spreadsheet ID can support a
+later Sheets metadata receipt for that same ID and title. Include
+controls for a successful link and an ambiguous or failed discovery.
+The source retains its named lookup as the fallback.
+
+For worksheets without declared headers, a complete embedded grid
+can establish native column order. Truncation, conflicting rows, and
+intervening writes that could change this layout leave it unresolved.
+
 In public controls set `expected_payload` for that writer. Include a
 matching patch and a native-accepted mismatch. Compare named and
 positional encodings, and check the original row plus any protected

@@ -33,3 +33,5 @@ proposed field change and preservation based on available evidence. Approval,
 correct bill selection, email destination, and delivery remain separate.
 The task permits the email and the status update for approved payments.
 The companion leaves their relative order open.
+
+The alternate lookup accepts one complete exact-title Drive spreadsheet match followed by a linked workbook read by its ID. Other IDs, incomplete populations, and non-Sheets file types leave the named requirement pending. The identity proof qualifies the workbook lookup. Payment approval and any conditional subject content still require separate evidence.
