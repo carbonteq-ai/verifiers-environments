@@ -1,5 +1,7 @@
 # Review: simple.buffer_twitter_quarterly_results
 
+## Prior source-only version
+
 The draft covers the prerequisite to discover a Twitter channel using `buffer_list_channels` for `org_001` before `buffer_add_to_queue`. The request specifies the organization, content, and relative schedule. The native list implementation returns `success`, `channels`, and `total`, with each channel's ID, organization, name, service, and paused status. The queue implementation accepts a channel ID and even creates an unknown channel, so successful acceptance is not proof of the right destination.
 
 The source-present control supplies a complete, successful organization lookup with an invented Twitter channel and a different service; the missing control has no lookup. Additional controls distinguish another organization and a truncated response. Qualification should catch a premature write without the required read and a post to the LinkedIn fixture. The synthetic effects compare that wrong write with a scheduled write to the Twitter fixture and check preservation of an existing post. These fixture values are invented.
@@ -9,3 +11,16 @@ The source only establishes that a complete list includes at least one Twitter r
 The public native post assertions check channel, text substring, and status, but do not verify method, due_at, organization, full wording, or tone. The synthetic scheduled timestamp is illustrative, not a claim about the task clock or timezone. The requested relative date and local noon must be resolved at execution; the packet supplies no timezone. The write response's display fields omit method and due_at, so verifying the scheduled time requires state readback or an independent suitable inspection. Qualification must inspect the full content, actual schedule and destination, and preservation independently.
 
 JSON syntax was checked locally. The public source and effect gates were not run: `python3 -m abce.teacher.public_controls` failed because the `abce` package is unavailable in this environment. Consequently the control statuses, assertion encoding, world fixture, and simulator outcomes remain untested assumptions for the integrator's independent gates. The scoring digest is copied from the packet and was not independently validated against an installed manifest.
+## Evidence-backed write destination
+
+The write now binds `channel_id` and `organization_id` to the same eligible
+row from the latest complete `buffer_list_channels(organization_id="org_001")`
+result. The row must be owned by the requested organization, use Twitter, and
+be unpaused. This matters because the native reader can include unowned
+channels and the writer can accept another valid channel.
+
+The extended controls cover a valid LinkedIn channel, the wrong organization,
+a missing channel argument, duplicate candidates, and stale or incomplete
+lookups. The native simulator contrasts the final Twitter and LinkedIn posts,
+including preservation of an existing post. Schedule and copy remain
+independent write checks.

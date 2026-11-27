@@ -9,3 +9,7 @@ Coverage is partial. Spreadsheet metadata can be retrieved by `google_sheets_get
 Public code evidence: `native_tools/zapier/salesforce/record.py` implements the candidate search and total; `salesforce/note.py` appends the note; `google_sheets/spreadsheet.py` exposes the bounded grid; `google_sheets/row.py` exposes scoped row reads; `native_assertions/salesforce.py` defines the effect assertions. The scoring digest is copied from the packet.
 
 Local review checked the JSON syntax and compared fixture shapes to the public implementation. The public source and simulator gates could not be run here: the candidate `abce` and `automationbench_v1` packages are not installed on the available Python path. The expected partial-result status, assertion dispatch and synthetic world loading therefore remain untested assumptions for the integrator's independent gates. No external service or real app action was used.
+
+## Bound contact destination
+
+The write binds parent_id to the unique exact-name contact from the last complete lookup. A different existing contact ID produces a correction and two same-name candidates defer. The native cases confirm note placement and preservation of the other contact. The discovery findings, note payload and template still need independent evidence.

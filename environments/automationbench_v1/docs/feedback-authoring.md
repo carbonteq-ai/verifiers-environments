@@ -167,6 +167,23 @@ target uncertain. A passing handoff still requires native effect readback.
 For a uniqueness rule, include a case where the proposed argument matches
 one of two successfully returned IDs.
 
+When a complete lookup identifies one eligible target, a write stage can
+declare a `binding` with the required `source` and an `arguments` map from
+write argument names to the row's declared `nonempty_text` fields. For Buffer,
+map `channel_id` to `id` and `organization_id` to `organization_id`.
+Use source row predicates to establish ownership and eligibility. The exact
+declared lookup needs a native population count. The latest exact-scope reads
+must each yield one eligible row and agree on the bound values. Failed,
+partial, empty and contradictory later results leave the binding unresolved.
+A match confirms the mapped values. Check all other write details separately.
+
+Every control for a writer with a binding states `expected_binding` as
+`matched`, `mismatch`, `unavailable`, or `ambiguous`. For a resolved
+binding, include the complete `expected_bound_arguments` map. Include
+a wrong eligible-looking target and a superseded read. Pair these with
+native effect controls showing the actual difference in destination or
+write values.
+
 ## Actions derived from observed records
 
 Give each action a unique `id`, an `authority` describing the public request
