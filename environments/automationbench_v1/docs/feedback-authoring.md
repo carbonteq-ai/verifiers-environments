@@ -181,7 +181,11 @@ if a later replacement attempt makes the collection uncertain. In
 `invalidated_by`, map any other allowed writer that can change the collection
 to its target argument. Omitted and null values leave the check inactive.
 Set `empty_csv_noop` only when the native writer ignores an exact empty
-string. The check treats values as a
+string. Declare `csv_list_alias` only when the environment accepts plain
+text arrays by joining them as CSV and treats an empty array as omitted.
+The teacher still suggests the public CSV syntax. Test both a preserving
+and a destructive array through the simulator before enabling it.
+The check treats values as a
 case-sensitive set. When a single replacement omits existing values and an
 acknowledged conditional write prerequisite supplies the only proposed
 addition, the engine can render the corrected collection. Other additions

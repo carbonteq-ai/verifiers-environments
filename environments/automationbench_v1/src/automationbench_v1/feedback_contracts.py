@@ -460,16 +460,30 @@ class CollectionPreservation(StrictModel):
     field: Text
     encoding: Literal["csv", "list"]
     empty_csv_noop: bool = False
+    csv_list_alias: bool = False
     invalidated_by: Annotated[dict[Name, Name], Field(max_length=8)] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_encoding(self):
         if self.empty_csv_noop and self.encoding != "csv":
             raise ValueError("empty text no-op requires CSV encoding")
+        if self.csv_list_alias and self.encoding != "csv":
+            raise ValueError("CSV list alias requires CSV encoding")
         return self
 
+    @model_serializer(mode="wrap")
+    def omit_unset_csv_list_alias(self, handler):
+        data = handler(self)
+        if not self.csv_list_alias:
+            data.pop("csv_list_alias", None)
+        return data
+
     def replaces(self, value):
-        return value is not None and not (self.empty_csv_noop and value == "")
+        return (
+            value is not None
+            and not (self.empty_csv_noop and value == "")
+            and not (self.csv_list_alias and value == [])
+        )
 
     def validate_source(self, required, sources):
         if self.source not in required:

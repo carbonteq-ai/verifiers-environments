@@ -103,3 +103,9 @@ An exact empty tag string leaves the native collection alone. A nonempty
 string containing only delimiters clears it. The tests cover both native
 shapes. An acknowledged reply is not proof that the ticket was eligible
 for a response, so the compact correction is conditional on that policy.
+
+The model-facing signature describes CSV text. The native environment also
+joins an array of text as CSV and treats an empty array as omitted. Verify
+both forms against the same existing tags. A marker-only array commits and
+drops a tag just like a marker-only string. The revised check understands
+the accepted argument and requests preservation when it can prove the loss.
