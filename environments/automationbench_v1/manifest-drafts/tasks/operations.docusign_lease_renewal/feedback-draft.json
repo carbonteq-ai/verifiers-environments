@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "task": "operations.docusign_lease_renewal",
+  "scoring_manifest_sha256": "94ab86f8c213eda3babcc2022378899c4035dcc870b5206258a68a50691ad6d4",
+  "sources": [
+    {
+      "id": "leases",
+      "label": "Complete active office lease worksheet",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_leases"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_active"
+            },
+            {
+              "path": [
+                "range"
+              ],
+              "value": "A:Z"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 1000
+            },
+            {
+              "path": [
+                "first_row"
+              ],
+              "value": 1
+            },
+            {
+              "path": [
+                "output_format"
+              ],
+              "value": "all"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_leases"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_active"
+            },
+            {
+              "path": [
+                "range"
+              ],
+              "value": "A:Z"
+            },
+            {
+              "path": [
+                "output_format"
+              ],
+              "value": "all"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_leases",
+          "worksheet": "ws_active",
+          "range": "A:Z",
+          "row_count": 1000,
+          "first_row": 1,
+          "output_format": "all"
+        }
+      }
+    },
+    {
+      "id": "template",
+      "label": "Commercial Lease Renewal template",
+      "fields": {
+        "templateId": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "docusign_find_template",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "template_name"
+              ],
+              "value": "Commercial Lease Renewal"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "Commercial Lease Renewal"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "docusign_find_template",
+        "arguments": {
+          "template_name": "Commercial Lease Renewal"
+        }
+      }
+    },
+    {
+      "id": "project",
+      "label": "Facilities Management Jira project",
+      "fields": {
+        "project": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "jira_project",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "searchByParameter"
+              ],
+              "value": "Facilities Management"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "Facilities Management"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "jira_project",
+        "arguments": {
+          "searchByParameter": "Facilities Management"
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "docusign_create_envelope_from_template"
+      ],
+      "requires": [
+        "leases",
+        "template"
+      ],
+      "instruction": "Identify the most significant commercial lease ready for renewal from the complete worksheet. Use the named template and the landlord from that lease; preserve source values verbatim. Create a draft so both requested CC recipients can be added before sending."
+    },
+    {
+      "tools": [
+        "docusign_add_envelope_signer",
+        "docusign_add_envelope_cc",
+        "docusign_send_envelope"
+      ],
+      "requires": [
+        "leases",
+        "template"
+      ],
+      "handoffs": [
+        {
+          "from_tool": "docusign_create_envelope_from_template",
+          "result_path": [
+            "envelope",
+            "envelopeId"
+          ],
+          "argument": "envelope_id"
+        }
+      ],
+      "instruction": "Use the created renewal envelope, the selected landlord, and both requested CC addresses. Send only after the recipients are in place."
+    },
+    {
+      "tools": [
+        "jira_create_issue"
+      ],
+      "requires": [
+        "leases",
+        "project"
+      ],
+      "instruction": "Create the requested task in Facilities Management for the selected office, preserving source values verbatim."
+    },
+    {
+      "tools": [
+        "notion_create_page"
+      ],
+      "requires": [
+        "leases"
+      ],
+      "instruction": "Document the selected office renewal under pg_leases using the requested title and preserve source values verbatim."
+    },
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "leases"
+      ],
+      "instruction": "After the renewal documents have been sent, email the selected landlord using the requested subject and preserve source values verbatim."
+    }
+  ]
+}
