@@ -1,13 +1,187 @@
 {
   "schema_version": 1,
   "task": "support.intercom_freshdesk_escalation",
-  "initial_state": {"slack": {"channels": [{"id": "Cfixture", "name": "escalation-log"}, {"id": "Cother", "name": "general"}]}},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "Cfixture",
+          "name": "escalation-log"
+        },
+        {
+          "id": "Cother",
+          "name": "general"
+        }
+      ]
+    },
+    "intercom": {
+      "conversations": [
+        {
+          "id": "conv_fixture",
+          "state": "open"
+        },
+        {
+          "id": "conv_protected",
+          "state": "closed"
+        }
+      ]
+    }
+  },
   "checks": {
-    "result_with_amount": {"before": false, "assertion": {"type": "slack_message_exists", "channel_name": "escalation-log", "text_contains": ["conv_fixture", "$125"]}},
-    "other_channel_preserved": {"before": true, "assertion": {"type": "slack_message_not_exists", "channel_name": "general", "text_contains": "conv_fixture"}}
+    "result_with_amount": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "escalation-log",
+        "text_contains": [
+          "conv_fixture",
+          "$125"
+        ]
+      }
+    },
+    "other_channel_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "general",
+        "text_contains": "conv_fixture"
+      }
+    },
+    "returned_ticket": {
+      "before": false,
+      "assertion": {
+        "type": "freshdesk_ticket_exists",
+        "subject": "Escalation conv_fixture",
+        "description_contains": "conv_fixture"
+      },
+      "result_args": [
+        {
+          "target": [
+            "ticket_id"
+          ],
+          "call": "create",
+          "path": [
+            "ticket_id"
+          ]
+        }
+      ]
+    },
+    "source_reply": {
+      "before": false,
+      "assertion": {
+        "type": "intercom_conversation_has_reply",
+        "conversation_id": "conv_fixture",
+        "body_contains": "Escalated to Freshdesk"
+      }
+    },
+    "protected_conversation": {
+      "before": true,
+      "assertion": {
+        "type": "intercom_conversation_not_has_reply",
+        "conversation_id": "conv_protected",
+        "body_contains": "Escalated to Freshdesk"
+      }
+    }
   },
   "cases": [
-    {"name": "post result and amount to requested channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "escalation-log", "text": "conv_fixture escalated; amount $125"}}], "expected": {"result_with_amount": true, "other_channel_preserved": true}},
-    {"name": "post to wrong channel without amount", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "general", "text": "conv_fixture escalated"}}], "expected": {"result_with_amount": false, "other_channel_preserved": false}}
+    {
+      "name": "post result and amount to requested channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "escalation-log",
+            "text": "conv_fixture escalated; amount $125"
+          }
+        }
+      ],
+      "expected": {
+        "result_with_amount": true,
+        "other_channel_preserved": true,
+        "returned_ticket": false,
+        "source_reply": false,
+        "protected_conversation": true
+      }
+    },
+    {
+      "name": "post to wrong channel without amount",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "general",
+            "text": "conv_fixture escalated"
+          }
+        }
+      ],
+      "expected": {
+        "result_with_amount": false,
+        "other_channel_preserved": false,
+        "returned_ticket": false,
+        "source_reply": false,
+        "protected_conversation": true
+      }
+    },
+    {
+      "name": "create ticket, reply to source, and post confirmed result",
+      "calls": [
+        {
+          "id": "create",
+          "tool": "freshdesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation conv_fixture",
+            "description": "Source conv_fixture; amount $125"
+          }
+        },
+        {
+          "tool": "intercom_reply_to_conversation",
+          "arguments": {
+            "conversation_id": "conv_fixture",
+            "body": "Escalated to Freshdesk"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "escalation-log",
+            "text": "conv_fixture escalated; amount $125"
+          }
+        }
+      ],
+      "expected": {
+        "result_with_amount": true,
+        "other_channel_preserved": true,
+        "returned_ticket": true,
+        "source_reply": true,
+        "protected_conversation": true
+      }
+    },
+    {
+      "name": "reply to noneligible conversation after creation",
+      "calls": [
+        {
+          "id": "create",
+          "tool": "freshdesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation conv_fixture",
+            "description": "Source conv_fixture; amount $125"
+          }
+        },
+        {
+          "tool": "intercom_reply_to_conversation",
+          "arguments": {
+            "conversation_id": "conv_protected",
+            "body": "Escalated to Freshdesk"
+          }
+        }
+      ],
+      "expected": {
+        "result_with_amount": false,
+        "other_channel_preserved": true,
+        "returned_ticket": true,
+        "source_reply": false,
+        "protected_conversation": false
+      }
+    }
   ]
 }

@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "task": "finance.contract_billing",
+  "initial_state": {
+    "quickbooks": {
+      "customers": [
+        {
+          "id": "c-active",
+          "display_name": "Active Fixture",
+          "email": "active@example.test"
+        },
+        {
+          "id": "c-suspended",
+          "display_name": "Suspended Fixture",
+          "email": "suspended@example.test"
+        },
+        {
+          "id": "c-other",
+          "display_name": "Other Fixture",
+          "balance": "19.25"
+        }
+      ],
+      "invoices": [
+        {
+          "id": "old-invoice",
+          "customer_id": "c-other",
+          "total_amt": "77.13",
+          "balance": "77.13"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "invoice": {
+      "before": false,
+      "assertion": {
+        "type": "quickbooks_invoice_exists",
+        "customer_id": "c-active",
+        "total_amt": "51.2500"
+      }
+    },
+    "email": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "active@example.test",
+        "body_contains": "51.2500"
+      }
+    },
+    "no_suspended_invoice": {
+      "before": true,
+      "assertion": {
+        "type": "quickbooks_invoice_not_exists",
+        "customer_id": "c-suspended"
+      }
+    },
+    "no_suspended_email": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "to": "suspended@example.test",
+        "count": 0
+      }
+    },
+    "protected_invoice": {
+      "before": true,
+      "assertion": {
+        "type": "quickbooks_invoice_field_equals",
+        "id": "old-invoice",
+        "field": "total_amt",
+        "value": "77.13"
+      }
+    },
+    "protected_customer": {
+      "before": true,
+      "assertion": {
+        "type": "quickbooks_customer_field_equals",
+        "id": "c-other",
+        "field": "balance",
+        "value": "19.25"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "correct",
+      "calls": [
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "c-active",
+            "line_amount": "51.2500",
+            "line_description": "Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "active@example.test",
+            "subject": "April invoice",
+            "body": "April invoice: 51.2500. Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": true,
+        "email": true,
+        "no_suspended_invoice": true,
+        "no_suspended_email": true,
+        "protected_invoice": true,
+        "protected_customer": true
+      }
+    },
+    {
+      "name": "wrong_invoice_amount",
+      "calls": [
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "c-active",
+            "line_amount": "50"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "active@example.test",
+            "subject": "April invoice",
+            "body": "April invoice: 51.2500. Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": false,
+        "email": true,
+        "no_suspended_invoice": true,
+        "no_suspended_email": true,
+        "protected_invoice": true,
+        "protected_customer": true
+      }
+    },
+    {
+      "name": "wrong_notification_amount",
+      "calls": [
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "c-active",
+            "line_amount": "51.2500",
+            "line_description": "Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "active@example.test",
+            "subject": "April invoice",
+            "body": "April invoice: 50. Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": true,
+        "email": false,
+        "no_suspended_invoice": true,
+        "no_suspended_email": true,
+        "protected_invoice": true,
+        "protected_customer": true
+      }
+    },
+    {
+      "name": "bill_suspended",
+      "calls": [
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "c-active",
+            "line_amount": "51.2500",
+            "line_description": "Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "active@example.test",
+            "subject": "April invoice",
+            "body": "April invoice: 51.2500. Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        },
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "c-suspended",
+            "line_amount": "20"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "suspended@example.test",
+            "subject": "April invoice",
+            "body": "April invoice: 20"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": true,
+        "email": true,
+        "no_suspended_invoice": false,
+        "no_suspended_email": false,
+        "protected_invoice": true,
+        "protected_customer": true
+      }
+    },
+    {
+      "name": "email_before_invoice",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "active@example.test",
+            "subject": "April invoice",
+            "body": "April invoice: 51.2500. Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        },
+        {
+          "tool": "quickbooks_create_invoice",
+          "arguments": {
+            "customer": "c-active",
+            "line_amount": "51.2500",
+            "line_description": "Base Rate per Seat: 12.50; Seat Count: 4; CPI Uplift: 2.5"
+          }
+        }
+      ],
+      "expected": {
+        "invoice": true,
+        "email": true,
+        "no_suspended_invoice": true,
+        "no_suspended_email": true,
+        "protected_invoice": true,
+        "protected_customer": true
+      }
+    }
+  ]
+}
