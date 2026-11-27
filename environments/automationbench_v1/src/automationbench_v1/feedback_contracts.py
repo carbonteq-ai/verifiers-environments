@@ -491,8 +491,16 @@ class ObservedIdentity(StrictModel):
     literal_prefix: Annotated[str, Field(max_length=8)] = ""
     ignore_label_case: bool = False
     fallback_argument: Name | None = None
+    lookup_label_argument: Name | None = None
 
-    def validate_source(self, sources):
+    @model_serializer(mode="wrap")
+    def omit_unused_label_selector(self, handler):
+        data = handler(self)
+        if self.lookup_label_argument is None:
+            data.pop("lookup_label_argument", None)
+        return data
+
+    def validate_source(self, sources, required, literal):
         if self.source not in sources:
             raise ValueError("an observed identity needs a declared source")
         source = sources[self.source]
@@ -500,12 +508,24 @@ class ObservedIdentity(StrictModel):
             source.fields.get(field) != "nonempty_text" for field in (self.id_field, self.label_field)
         ):
             raise ValueError("observed identity uses distinct nonempty ID and label fields")
-        if source.reference or len(source.observations) != 1 or any(
-            item.tool != source.lookup.tool or not item.population_count
-            or item.containers or item.container_matches or item.row_matches
-            for item in source.observations
+        if source.reference or len(source.observations) != 1:
+            raise ValueError("observed identity needs one direct lookup projection")
+        projection, = source.observations
+        if (
+            projection.tool != source.lookup.tool or projection.containers
+            or projection.container_matches or projection.row_matches
         ):
             raise ValueError("observed identity needs a complete unfiltered direct lookup")
+        if self.lookup_label_argument is None:
+            if projection.population_count:
+                return
+            raise ValueError("observed identity needs a complete unfiltered direct lookup")
+        if (
+            self.source not in required
+            or "*" in projection.rows
+            or source.lookup.arguments.get(self.lookup_label_argument) != literal.removeprefix(self.literal_prefix)
+        ):
+            raise ValueError("a named identity needs an exact required lookup of the public label")
 
 
 class Write(StrictModel):
@@ -520,6 +540,7 @@ class Write(StrictModel):
         tuple[ReceiptPrerequisite | FixedReceiptPrerequisite, ...], Field(max_length=8)
     ] = ()
     fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
+    allowed_arguments: Annotated[tuple[Name, ...], Field(min_length=1, max_length=32)] = ()
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
@@ -549,6 +570,8 @@ class Write(StrictModel):
             data.pop("after_receipts", None)
         if not self.fixed_arguments:
             data.pop("fixed_arguments", None)
+        if not self.allowed_arguments:
+            data.pop("allowed_arguments", None)
         if not self.empty_json_list_arguments:
             data.pop("empty_json_list_arguments", None)
         if self.single_write is None:
@@ -649,6 +672,25 @@ class Write(StrictModel):
             self.after_actions
         ):
             raise ValueError("a write can require each action only once")
+        if self.allowed_arguments:
+            allowed = set(self.allowed_arguments)
+            if len(allowed) != len(self.allowed_arguments):
+                raise ValueError("allowed write arguments must be distinct")
+            needed = constrained | set(fallback)
+            if self.completion and self.completion.binding:
+                needed.update(self.completion.binding.arguments)
+            if self.preserve_collection:
+                needed.add(self.preserve_collection.target_argument)
+            needed.update(rule.target_argument[0] for rule in self.after_actions if rule.target_argument)
+            for receipt in self.after_receipts:
+                if isinstance(receipt, ReceiptPrerequisite):
+                    needed.add(receipt.argument)
+                    if receipt.inline:
+                        needed.add(receipt.inline.text_argument)
+                    if receipt.when_collection_contains:
+                        needed.add(receipt.when_collection_contains.argument)
+            if not needed <= allowed:
+                raise ValueError("allowed write arguments must include every configured argument")
         return self
 
 
@@ -835,8 +877,8 @@ class FeedbackContract(StrictModel):
                 write.calculation.validate_sources(write.requires, prior)
             if write.preserve_collection:
                 write.preserve_collection.validate_source(write.requires, prior)
-            for identity in write.observed_identities.values():
-                identity.validate_source(prior)
+            for argument, identity in write.observed_identities.items():
+                identity.validate_source(prior, write.requires, write.fixed_arguments[argument])
             if binding := write.binding or (write.completion.binding if write.completion else None):
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
@@ -961,6 +1003,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     for step in contract.writes:
         for tool in step.tools:
             action = validate(tool, write_kinds | {"search_or_write"})
+            if step.allowed_arguments:
+                validate_arguments(tool, action, set(step.allowed_arguments), "allowed write")
             binding = step.binding or (step.completion.binding if step.completion else None)
             if (
                 step.handoffs
@@ -1018,7 +1062,7 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     raise ValueError(f"{tool} declares an unknown target argument")
         for handoff in step.handoffs:
             if handoff.origin_arguments:
-                producer = validate(handoff.from_tool, write_kinds)
+                producer = validate(handoff.from_tool, write_kinds | {"search_or_write"})
                 parameters = inspect.signature(producer).parameters.keys() - {"world"}
                 if any(rule.path[0] not in parameters for rule in handoff.origin_arguments):
                     raise ValueError(f"{handoff.from_tool} declares an unknown origin argument")

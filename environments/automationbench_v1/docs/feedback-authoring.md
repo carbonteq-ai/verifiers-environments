@@ -153,6 +153,23 @@ unverified. In public controls assert `expected_identities` for every
 declared argument. Compare the literal, the verified ID, and a different
 ID against the same earlier evidence.
 
+For a required native lookup that returns a single named record, use
+`lookup_label_argument` instead of a complete listing. The lookup must
+request the exact label and return a concrete record with the matching
+label and an ID. Use the verified ID for the write. A native name lookup
+may choose one match without proving uniqueness across the whole
+directory. Compare a valid returned ID and a similarly named or
+unlinked result.
+
+Use `allowed_arguments` when the request limits a write to a known set of
+top-level native arguments. Include the native required parameters and
+the arguments used by the stage's bindings and prerequisites. The rule
+asks the model to omit any other submitted parameter. Qualify the native
+omission behavior before opting in. In public controls use
+`expected_clear_arguments` to assert the exact extra keys and compare
+with a native case where the requested effect succeeds but an unrelated
+field changes.
+
 Use `preserve_collection` for a writer whose optional argument replaces a
 whole collection that the request expects it to extend. Declare the required
 `source`, the write's `target_argument` and corresponding source
