@@ -21,3 +21,11 @@ The counterexamples distinguish a duplicate create that the native writer accept
 - The grid read is capped per worksheet. Larger config or threshold tabs need a qualified unfiltered row projection. The public packet does not specify formula details, threshold boundary semantics, email normalization, milestone fields, or downstream status values. Resolve these from actual authority and verify map or CRM mutations and summary ordering separately.
 
 All 12 public controls passed with paired read and inspect-write outcomes for the three mapped writers. All five portable native effect cases matched their expected outcomes across 25 committed-state checks. Task-specific replay and effects remain unverified.
+
+## Revision: map destination after evidence is present
+
+The map writer now requires the public destination arguments `spreadsheet: ss_journey` and `worksheet: ws_map`. The paired decision controls use the same complete source receipts and propose the same destination except that the negative proposal uses `ws_rules`; the expected binding changes from matched to mismatch. This catches an accepted wrong-tab append even after all required reads succeed. It does not check the calculated cells or identify an existing row that needs an update; those remain dependent on the instruction and native readback.
+
+The added native case changes only Aster's destination in the existing successful scenario, using the same starting world and preceding reads. It expects the intended Aster map row and full map growth to fail and the independent rules-tab preservation check to fail, while preserving the other checks. The existing correct case checks the intended rows and rules preservation independently. The existing wrong-identity and wrong-destination case remains in the suite.
+
+The earlier pass counts above describe the staged baseline, not this revision. JSON was parsed locally, but this workspace does not provide the `abce` runtime, so the revised source and simulator gates were not run. The expected fixed-argument decisions and added native case are assumptions for the integrator to verify. No action rules were added. The create-branch, record-level identity, grid-size, and in-place-update gaps described above remain.

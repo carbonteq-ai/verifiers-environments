@@ -47,3 +47,11 @@ tab requires scoped row reads, which this draft does not combine with the
 workbook grid. A full read establishes access to the workbook contents.
 Policy interpretation and correct choice of the due date remain separate
 outcome checks. All controls used invented data and public tool behavior.
+
+## Revision: fixed task destination and name
+
+The request explicitly fixes the create call's workspace, project, and name. The draft now checks all three arguments. With the same complete calendar receipt, the correct proposal matches; a proposal using `proj_other` is a mismatch and should be corrected to `proj_compliance`. The native suite pairs those calls from the same initial world and checks the intended create, absence of a wrong-project create, and protected prior records independently. The correct case expects every check to pass; the wrong-project case fails both the intended-create and absence checks. The wrong-date case and all prior source controls remain. Selecting the due date from policy remains prose-guided rather than a structured binding because the policy schema and selection rules are not fixed by the public request.
+
+The JSON files were syntax-checked locally. The public controls and native effect runner could not be run here: the `abce` package is not installed in this environment. The wrong-project acceptance and effect expectations therefore remain untested assumptions for the integrator's simulator gate.
+
+The effect contrast was revised to express the wrong-project check as an absence assertion. Its initial expectation is true, and the wrong-project case expects it to fail. The simulator gate remains untested locally.
