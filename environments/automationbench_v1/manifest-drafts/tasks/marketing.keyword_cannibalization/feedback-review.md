@@ -1,7 +1,3 @@
-# Keyword cannibalization feedback review
+# One consolidated audit report
 
-The request calls for an SEO team Slack alert covering the rankings findings. Treat the alert as one consolidated send. A native Slack result with `success: true` and a message `ts` acknowledges the send. The controls compare one proposal and two identical proposals after the same complete rankings read. They also check that an acknowledged send and a send with an incomplete acknowledgment both hold a repeat attempt. The simulator checks that one correct send creates exactly one message and a duplicate creates two, while retaining the wrong-channel and wrong-issue contrasts.
-
-The rule checks send occurrence. It can count an acknowledged alert with the wrong content or destination. The simulator checks selected content with substring assertions. It cannot assess the full set of competing URLs or the quality of consolidation recommendations, and it would treat a contextual mention of sales automation as a flag. The real SEO channel, report medium, and report destination still require discovery. The report remains required by the request, with no typed completion check or ordering constraint.
-
-Both writes still require the specified rankings read. The guard counts the population reported for the requested A:Z range and cannot establish coverage beyond that range, recover a truncated result, or validate individual cell headers. All fixtures use synthetic data.
+Use the Gmail sent-message ID to recognize an acknowledged summary report and prevent duplicate report attempts. The public controls cover first use, acknowledged delivery and incomplete receipt. The rule leaves the audit report route, recipients, and analysis content for discovery. Existing native Slack cases still check the strategic-keyword inclusion and intended-strategy exclusion.

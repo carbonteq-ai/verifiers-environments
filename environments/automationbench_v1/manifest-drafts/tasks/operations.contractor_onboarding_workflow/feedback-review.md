@@ -1,7 +1,5 @@
-# Public review
+# Public evidence review
 
-Read the contractor queue and the additional onboarding policy worksheets before creating tasks or sending welcomes. The retained discovery and inventory controls establish a workbook candidate and its tab list. Workbook identity, complete queue and policy reads, pending status, one task and welcome per pending row, and verbatim name, date, recipient and manager bindings still need evidence. The public packet supplies no workbook identity, headers or row values.
+Review the queue and additional policy tabs before acting on pending contractors. Place each task using the successful create receipt and send its welcome with the source date and manager. Native readback now includes a protected active contractor without a created task, alongside the existing protection against unwanted emails and misplaced tasks. The synthetic contrast adds only an active-contractor task to an otherwise successful sequence. The public packet leaves the workbook, row schema and proof of complete pending coverage unresolved.
 
-For section placement, check the three destination IDs given in the request and use the ID from the successful task create. The decision controls vary the section and task ID independently with the same discovery, inventory and create receipts. A separate case attempts placement before a create receipt.
-
-In the synthetic simulator, the create and welcome prefix is shared. The correct placement persists an action tied to the create receipt. The simulator also accepts the wrong section and a different task ID. Readback detects incorrect placement and checks that the existing task receives no placement action. The original welcome and active-recipient cases still exercise mail separately. These fixtures establish recorded simulator actions on invented data. Per-contractor create provenance across several pending rows, duplicate coverage and general protection of all complete or active contractors remain open.
+The simulator uses invented data and checks stored effects.

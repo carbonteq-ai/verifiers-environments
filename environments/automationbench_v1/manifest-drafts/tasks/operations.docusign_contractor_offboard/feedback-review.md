@@ -124,3 +124,12 @@ coverage. Ranked draft cases still observe both sources. The positive
 native case sends after Legal and then HR, and other cases retain HR then
 Legal. Explicit immediate send remains covered by a decision case, while
 omitted status retains the native early-send effect.
+
+### Manager notification
+
+The companion `../manager-native-proof/` suite replays the same writes and
+HR channel post in both cases. It varies only the manager direct message
+recipient. The native simulator accepts both Slack user IDs, and the state
+checks distinguish delivery to the selected row's manager from a message
+delivered to another manager. This separate suite preserves all 12 native
+cases in the original suite, including the channel-only contrast.

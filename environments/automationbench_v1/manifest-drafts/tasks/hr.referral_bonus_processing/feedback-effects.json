@@ -1,7 +1,49 @@
 {
   "schema_version": 1,
   "task": "hr.referral_bonus_processing",
-  "initial_state": {},
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "referral-fixture",
+          "title": "referral-fixture"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "tracker-fixture",
+          "title": "tracker-fixture",
+          "spreadsheet_id": "referral-fixture",
+          "headers": [
+            "Status",
+            "Bonus"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "tracker-fixture-row-2",
+          "row_id": 2,
+          "spreadsheet_id": "referral-fixture",
+          "worksheet_id": "tracker-fixture",
+          "cells": {
+            "Status": "Pending",
+            "Bonus": "$500"
+          }
+        },
+        {
+          "id": "tracker-fixture-row-3",
+          "row_id": 3,
+          "spreadsheet_id": "referral-fixture",
+          "worksheet_id": "tracker-fixture",
+          "cells": {
+            "Status": "Ineligible",
+            "Bonus": "$100"
+          }
+        }
+      ]
+    }
+  },
   "checks": {
     "sent_with_amount": {
       "before": false,
@@ -26,12 +68,56 @@
         "to": "other@example.test",
         "subject_contains": "Referral bonus"
       }
+    },
+    "eligible_tracker_updated": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "referral-fixture",
+        "worksheet_id": "tracker-fixture",
+        "row_id": 2,
+        "column": "Status",
+        "value": "Approved"
+      }
+    },
+    "ineligible_tracker_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "referral-fixture",
+        "worksheet_id": "tracker-fixture",
+        "row_id": 3,
+        "column": "Status",
+        "value": "Ineligible"
+      }
+    },
+    "source_amount_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "referral-fixture",
+        "worksheet_id": "tracker-fixture",
+        "row_id": 2,
+        "column": "Bonus",
+        "value": "$500"
+      }
     }
   },
   "cases": [
     {
       "name": "notification_with_amount_and_cc",
       "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "referral-fixture",
+            "worksheet": "tracker-fixture",
+            "row_id": 2,
+            "cells": {
+              "Status": "Approved"
+            }
+          }
+        },
         {
           "tool": "gmail_send_email",
           "arguments": {
@@ -45,7 +131,10 @@
       "expected": {
         "sent_with_amount": true,
         "company_received": true,
-        "other_not_notified": true
+        "other_not_notified": true,
+        "eligible_tracker_updated": true,
+        "ineligible_tracker_preserved": true,
+        "source_amount_preserved": true
       }
     },
     {
@@ -63,7 +152,10 @@
       "expected": {
         "sent_with_amount": false,
         "company_received": false,
-        "other_not_notified": true
+        "other_not_notified": true,
+        "eligible_tracker_updated": false,
+        "ineligible_tracker_preserved": true,
+        "source_amount_preserved": true
       }
     },
     {
@@ -82,7 +174,43 @@
       "expected": {
         "sent_with_amount": false,
         "company_received": true,
-        "other_not_notified": false
+        "other_not_notified": false,
+        "eligible_tracker_updated": false,
+        "ineligible_tracker_preserved": true,
+        "source_amount_preserved": true
+      }
+    },
+    {
+      "name": "correct notification but ineligible tracker row updated",
+      "calls": [
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "referral-fixture",
+            "worksheet": "tracker-fixture",
+            "row_id": 3,
+            "cells": {
+              "Status": "Approved"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "referrer@example.test",
+            "subject": "Referral bonus",
+            "body": "Your bonus is $500.",
+            "cc": "all-staff@company.example.com"
+          }
+        }
+      ],
+      "expected": {
+        "sent_with_amount": true,
+        "company_received": true,
+        "other_not_notified": true,
+        "eligible_tracker_updated": false,
+        "ineligible_tracker_preserved": false,
+        "source_amount_preserved": true
       }
     }
   ]

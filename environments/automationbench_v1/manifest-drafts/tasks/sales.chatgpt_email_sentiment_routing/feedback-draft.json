@@ -9,7 +9,8 @@
       "fields": {
         "id": "nonempty_text",
         "subject": "text",
-        "body_plain": "text"
+        "body_plain": "text",
+        "label_ids": "text_list"
       },
       "observations": [
         {
@@ -53,6 +54,38 @@
           "max_results": 100
         }
       }
+    },
+    {
+      "id": "channels",
+      "label": "Available Slack channels",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
     }
   ],
   "writes": [
@@ -70,12 +103,49 @@
         "slack_send_channel_message"
       ],
       "requires": [
-        "incoming_emails"
+        "incoming_emails",
+        "channels"
       ],
       "fixed_arguments": {
         "channel": "#email-routing"
       },
-      "instruction": "Post the triage summary to #email-routing, including relevant amounts from the source data."
+      "instruction": "Post the triage summary to #email-routing, including relevant amounts from the source data.",
+      "observed_identities": {
+        "channel": {
+          "source": "channels",
+          "id_field": "id",
+          "label_field": "name",
+          "literal_prefix": "#",
+          "ignore_label_case": true,
+          "fallback_argument": "channel_name"
+        }
+      }
+    },
+    {
+      "tools": [
+        "gmail_mark_as_read"
+      ],
+      "requires": [
+        "incoming_emails"
+      ],
+      "allowed_arguments": [
+        "message_id"
+      ],
+      "instruction": "After the observed inbox message has been classified and routed under the policy, mark that message ID as read. Omit any additional label changes in this read-state operation.",
+      "target_eligibility": {
+        "source": "incoming_emails",
+        "target_argument": "message_id",
+        "target_field": "id",
+        "where": [
+          {
+            "path": [
+              "label_ids"
+            ],
+            "operation": "contains",
+            "value": "INBOX"
+          }
+        ]
+      }
     }
   ]
 }
