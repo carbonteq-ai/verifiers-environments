@@ -220,6 +220,22 @@ class WriteBinding(StrictModel):
     arguments: Annotated[dict[Name, Text], Field(min_length=1, max_length=8)]
 
 
+class ReceiptPrerequisite(StrictModel):
+    id: Name
+    from_tool: Name
+    from_argument: Name
+    argument: Name
+    result_path: ResultPath
+    fixed: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
+
+    @model_validator(mode="after")
+    def target_argument_is_distinct(self):
+        if self.from_argument in self.fixed:
+            raise ValueError("the prior receipt target cannot also be a fixed argument")
+        return self
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -228,6 +244,7 @@ class Write(StrictModel):
     handoffs: Annotated[tuple[WriteHandoff, ...], Field(max_length=4)] = ()
     after_actions: Annotated[tuple[ActionPrerequisite, ...], Field(max_length=4)] = ()
     binding: WriteBinding | None = None
+    after_receipts: Annotated[tuple[ReceiptPrerequisite, ...], Field(max_length=8)] = ()
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -247,18 +264,23 @@ class Write(StrictModel):
             data.pop("after_actions", None)
         if self.binding is None:
             data.pop("binding", None)
+        if not self.after_receipts:
+            data.pop("after_receipts", None)
         return data
 
     @model_validator(mode="after")
     def evidence_mode(self):
-        if self.request_only and (self.requires or self.handoffs or self.after_actions):
+        prerequisites = self.requires or self.handoffs or self.after_actions or self.after_receipts
+        if self.request_only and prerequisites:
             raise ValueError("a request-only write cannot declare evidence prerequisites")
-        if not self.request_only and not (self.requires or self.handoffs or self.after_actions):
+        if not self.request_only and not prerequisites:
             raise ValueError(
                 "a write without evidence prerequisites must explicitly use request_only"
             )
         if len({handoff.argument for handoff in self.handoffs}) != len(self.handoffs):
             raise ValueError("a write argument can require only one handoff")
+        if len({receipt.id for receipt in self.after_receipts}) != len(self.after_receipts):
+            raise ValueError("write receipt prerequisite IDs must be distinct")
         if self.binding and self.binding.arguments.keys() & {
             handoff.argument for handoff in self.handoffs
         }:
@@ -447,6 +469,8 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"write tools must belong to one feedback stage: {write.tools}")
             if any(handoff.from_tool not in used_tools for handoff in write.handoffs):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
+            if any(receipt.from_tool not in used_tools for receipt in write.after_receipts):
+                raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
             if binding := write.binding:
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
@@ -569,17 +593,24 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
     for step in contract.writes:
         for tool in step.tools:
             action = validate(tool, write_kinds)
-            if step.handoffs or step.after_actions or step.binding:
+            if step.handoffs or step.after_actions or step.binding or step.after_receipts:
                 parameters = inspect.signature(action).parameters.keys() - {"world"}
                 if any(handoff.argument not in parameters for handoff in step.handoffs):
                     raise ValueError(f"{tool} declares an unknown handoff argument")
                 if step.binding and not step.binding.arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown binding argument")
+                if any(receipt.argument not in parameters for receipt in step.after_receipts):
+                    raise ValueError(f"{tool} declares an unknown receipt target argument")
                 if any(
                     check.target_argument and check.target_argument[0] not in parameters
                     for check in step.after_actions
                 ):
                     raise ValueError(f"{tool} declares an unknown target argument")
+        for receipt in step.after_receipts:
+            producer = validate(receipt.from_tool, write_kinds)
+            parameters = inspect.signature(producer).parameters.keys() - {"world"}
+            if not {receipt.from_argument, *receipt.fixed} <= parameters:
+                raise ValueError(f"{receipt.from_tool} declares unknown receipt scope arguments")
         for requirement in step.after_actions:
             if coverage := requirement.coverage:
                 native = validate(coverage.tool, write_kinds)

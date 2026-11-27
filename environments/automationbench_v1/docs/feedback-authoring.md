@@ -183,6 +183,26 @@ binding, include the complete `expected_bound_arguments` map. Include
 a wrong eligible-looking target and a superseded read. Pair these with
 native effect controls showing the actual difference in destination or
 write values.
+A source can remain `observed` from an earlier valid read while its binding
+is `unavailable` after a newer incomplete result. The later write uses the
+binding outcome for current target readiness.
+
+Use `after_receipts` on a later write stage when the request requires an
+earlier write on that same record. Each requirement names an `id`,
+`from_tool`, `from_argument` for the earlier target, `argument` for the
+later target, `result_path` for the returned target, and `result_matches`
+for a positive acknowledgment. Use `fixed` for other required earlier call
+arguments. For example, a DocuSign send can require two earlier CC calls
+with different fixed addresses, each returning success and the same
+envelope ID. The response need only acknowledge the action. The declared
+address comes from the linked earlier call.
+
+Every control for that later stage declares `expected_prior_receipts` by
+requirement ID. Use `matched` for a linked acknowledgment, `missing` when
+there is no earlier call in that scope, or `uncertain` when an attempt
+lacks a qualifying response. A same-batch action is too late. An uncertain
+attempt calls for verification before retry. Native cases should check
+actual recipients and the consequences of wrong ordering separately.
 
 ## Actions derived from observed records
 

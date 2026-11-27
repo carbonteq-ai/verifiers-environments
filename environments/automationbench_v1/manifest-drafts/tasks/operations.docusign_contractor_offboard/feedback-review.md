@@ -41,3 +41,9 @@ The public request authorizes one agreement. The later DocuSign tools require on
 Native cases create the draft, attach HR and Legal to its returned ID, and send that envelope. Counterexamples verify the effects of a wrong signer, a correct send with an extra draft, and a successful send with the Legal CC missing. The initial state is synthetic. Match recipient selection and the required CC sequence separately from the uniqueness check.
 
 The second 50-update audit shortened the stage wording after inspecting the exact teacher notes. The longest note dropped from 117 to 96 words. All nine source and handoff decisions and four native effect cases agreed across both phrasings. The comparison records interpreter decisions and native effects under controlled calls.
+
+## Acknowledgments before sending
+
+The explicit send now verifies the earlier HR and Legal CC calls on the unique envelope. Each prior call carries the address and each linked successful native response returns the same envelope ID. Missing acknowledgments leave the send deferred. Uncertain attempts need inspection before retry.
+
+The native simulator accepts a send with Legal missing and accepts a later Legal addition. The late addition can make the final envelope equal to the correctly ordered case. Independent before-send readback confirms which recipients were already copied. The create-stage draft-status instruction and signer selection remain separate checks.
