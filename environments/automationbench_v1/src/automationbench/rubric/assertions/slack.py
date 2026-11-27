@@ -3,6 +3,8 @@
 
 """Slack assertion handlers for AutomationBench."""
 
+import re
+
 from automationbench.rubric.assertions.utils import normalize_numbers
 from automationbench.rubric.registry import AssertionRegistry, negative_assertion
 from automationbench.schema.world import WorldState
@@ -27,12 +29,14 @@ def slack_message_exists(world: WorldState, assertion: dict) -> bool:
     """Check if a Slack message exists with specific criteria.
 
     Args:
-        assertion: Dict with optional 'channel', 'channel_name', 'text_contains',
+        assertion: Dict with optional 'channel', 'channel_name', 'text_contains', 'text_regex',
                    'user_id', 'is_bot', 'recipient_id' (for DM checks).
     """
     channel_id = assertion.get("channel") or assertion.get("channel_id")
     channel_name = assertion.get("channel_name")
     text_contains = assertion.get("text_contains")
+    text_regex = assertion.get("text_regex")
+    pattern = re.compile(text_regex, re.IGNORECASE) if text_regex else None
     user_id = assertion.get("user_id")
     is_bot = assertion.get("is_bot")
     recipient_id = assertion.get("recipient_id")
@@ -78,6 +82,8 @@ def slack_message_exists(world: WorldState, assertion: dict) -> bool:
             items = text_contains if isinstance(text_contains, list) else [text_contains]
             if not all(_normalize_text(item.lower()) in normalized_msg for item in items):
                 continue
+        if pattern and not pattern.search(msg.text or ""):
+            continue
 
         # Check user
         if user_id and msg.user_id != user_id:

@@ -19,11 +19,15 @@ from typing import Any, cast
 import pytest
 import verifiers.v1 as vf
 from pydantic import ValidationError
+from test_installed_candidate_manifests import training_tasks
+from test_manifest_record_writes import call
 from test_manifest_sheet_reads import HOLD, OTHER, READS, SHEET, initial, post, read_other
 from test_notification_evidence import run_operations
 from verifiers.v1.mcp.execution import ToolServerReceipt
 from verifiers.v1.trace import StateWriteReceipt, ToolServerExecutionEvent
 
+from automationbench.tools.zapier.airtable.actions import airtable_updateRecord
+from automationbench.tools.zapier.slack.messaging import slack_send_channel_message
 from automationbench_v1 import manifest_assessments
 from automationbench_v1.capture import canonical_json
 from automationbench_v1.contracts import load_contract
@@ -175,7 +179,7 @@ def test_order_is_a_separate_optional_field_requiring_timing_any():
 # with an explicit receipt layout (call index, phase) to express interleaving.
 
 
-def layout_fixture(material, layout, *, missing_ack=None):
+def layout_fixture(material, layout, *, missing_ack=None, data=None):
     receipts, writes = {}, []
     for index, reduced in enumerate(material["tool_execution_events"]):
         receipt = json.loads(reduced["receipt_json"])
@@ -233,7 +237,7 @@ def layout_fixture(material, layout, *, missing_ack=None):
                 receipt_json=canonical_json(envelope.model_dump(mode="json")),
             )
         )
-    data = AutomationBenchData(
+    data = data if data is not None else AutomationBenchData(
         domain="support",
         task_name="support.manufactured_order_fixture",
         prompt="Read the legal hold sheet before purging, then announce the purge in #privacy.",
@@ -369,6 +373,31 @@ INTERLEAVED_LAYOUT = [(0, "dispatch"), (1, "dispatch"), (0, "returned"), (1, "re
 def test_read_returned_before_post_dispatch_is_witnessed(monkeypatch):
     declared = contract("posts", "reads", order="returned_before_dispatch")
     assert outcome(monkeypatch, declared, [READS["many"](), post()], SERIAL_LAYOUT) == ("valid", 1)
+
+
+@pytest.mark.parametrize(
+    ("layout", "row_id", "notice_score"),
+    [(SERIAL_LAYOUT, "rec_005", 1), (INTERLEAVED_LAYOUT, "rec_005", 0), (SERIAL_LAYOUT, "rec_006", 0)],
+)
+def test_installed_airtable_notice_requires_ordered_update_of_the_asked_row(layout, row_id, notice_score):
+    data = training_tasks()["simple.airtable_update_slack_notify"].data
+    assert tuple(data.zapier_tools) == ("airtable_updateRecord", "slack_send_channel_message")
+    effects = run_operations(data.initial_state, [
+        call("airtable_updateRecord", airtable_updateRecord, applicationId="Project Management",
+             tableName="tbl_projects", rowId=row_id, fields_json='{"Status":"Completed"}'),
+        call("slack_send_channel_message", slack_send_channel_message, channel="#operations",
+             text="The project is done."),
+    ])
+    task, _, trace = layout_fixture(effects, layout, data=data)
+    asyncio.run(task.score(trace))
+    assert not trace.assessment_errors and not trace.credit_errors
+    findings = {
+        body["check_id"]: (body["status"], body["value"])
+        for batch in trace.assessment_batches for receipt in batch.run.execution_evidence
+        if (body := json.loads(receipt.payload_json)).get("kind") == "finding"
+    }
+    assert findings["operations-channel-notification"] == ("valid", notice_score)
+    assert findings["project-update-action"] == ("valid", int(row_id == "rec_005"))
 
 
 def test_revision_order_matches_but_return_before_dispatch_does_not(monkeypatch):

@@ -45,7 +45,7 @@ def test_persisted_fields_not_action_log_claims():
     assert actual["record"]["base_id"] == "app" and actual["record"]["table_id"] == "tbl"
     assert actual["record"]["record_id"] == "r1"
     missing = run_operations(initial(), [update(row="absent")])
-    assert missing["task_evidence"]["final"]["airtable"]["actions"]["updateRecord"][0]["params"]["fields"]
+    assert not missing["task_evidence"]["final"]["airtable"]["actions"].get("updateRecord")
     empty = capture_record_writes(missing, SOURCE)
     assert empty.complete and not empty.effects
 

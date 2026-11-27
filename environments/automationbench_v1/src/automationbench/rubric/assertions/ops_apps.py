@@ -259,3 +259,24 @@ def airtable_record_exists(world: WorldState, assertion: dict) -> bool:
 def airtable_record_not_exists(world: WorldState, assertion: dict) -> bool:
     """Check that no Airtable record was created with matching criteria."""
     return not airtable_record_exists(world, assertion)
+
+
+@AssertionRegistry.register("airtable_stored_record_fields")
+def airtable_stored_record_fields(world: WorldState, assertion: dict) -> bool:
+    """Check fields on one materialized Airtable record by exact identity."""
+    base_id, table_id, row_id = (assertion.get(key) for key in ("base_id", "table_id", "record_id"))
+    fields = assertion.get("fields")
+    if not all(isinstance(key, str) and key for key in (base_id, table_id, row_id)):
+        return False
+    if not isinstance(fields, dict) or not fields:
+        return False
+    matches = [
+        row
+        for base in world.airtable.bases if base.get("id") == base_id
+        for table in base.get("tables", []) if table.get("id") == table_id
+        for row in table.get("records", []) if row.get("id") == row_id
+    ]
+    if len(matches) != 1 or not isinstance(stored := matches[0].get("fields"), dict):
+        return False
+    return all(key in stored and type(stored[key]) is type(value) and stored[key] == value
+               for key, value in fields.items())

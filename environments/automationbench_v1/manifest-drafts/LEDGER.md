@@ -137,3 +137,13 @@ Shard-2 eval install (2026-10-12). 63 support and Simple drafts are installed as
 | `support.zendesk_gdpr_purge` | 7 / 8 | 1 | not qualified | 2 known gaming |
 | `support.zendesk_hubspot_org_sync` | 16 / 16 | 0 | qualified candidate | 3 known gaming |
 | `support.zoho_account_health` | 6 / 6 | 0 | qualified candidate | 1 known gaming |
+
+## Local catalog migration for Airtable project completion
+
+The local candidate adopts the native Airtable update and stored-row fixture
+from AutomationBench fork commit `45cb0db` for
+`simple.airtable_update_slack_notify`. The packaged assessment checks the
+persisted update and its return before the Slack dispatch. The teacher uses
+the latest matching receipt before suggesting the notice. The pinned public
+packet and archived qualification for the previous fixture remain available
+at their original revisions.

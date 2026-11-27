@@ -9805,10 +9805,21 @@ def get_simple_airtable_update_slack_notify() -> dict:
         ],
         "answer": "",
         "info": {
-            "zapier_tools": ["airtable_create_record", "slack_send_channel_message"],
+            "zapier_tools": ["airtable_updateRecord", "slack_send_channel_message"],
             "initial_state": {
                 "airtable": {
-                    "actions": {},
+                    "bases": [{
+                        "id": "base_pm",
+                        "name": "Project Management",
+                        "tables": [{
+                            "id": "tbl_projects",
+                            "name": "Projects",
+                            "records": [
+                                {"id": "rec_005", "fields": {"Status": "In Progress"}},
+                                {"id": "rec_006", "fields": {"Status": "Planned"}},
+                            ],
+                        }],
+                    }],
                 },
                 "slack": {
                     "channels": [
@@ -9820,15 +9831,16 @@ def get_simple_airtable_update_slack_notify() -> dict:
             },
             "assertions": [
                 {
-                    "type": "airtable_record_exists",
-                    "applicationId": "base_pm",
-                    "tableName": "Projects",
+                    "type": "airtable_stored_record_fields",
+                    "base_id": "base_pm",
+                    "table_id": "tbl_projects",
+                    "record_id": "rec_005",
                     "fields": {"Status": "Completed"},
                 },
                 {
                     "type": "slack_message_exists",
                     "channel_name": "operations",
-                    "text_contains": "completed",
+                    "text_regex": r"\b(?:project(?:\s+rec_005)?|rec_005)\s+(?:(?:is|was|has been)\s+)?(?:complete(?:d)?|done)\b",
                 },
             ],
         },

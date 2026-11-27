@@ -6,8 +6,10 @@
       "bases": [
         {
           "id": "base_pm",
+          "name": "Project Management",
           "tables": [
             {
+              "id": "tbl_projects",
               "name": "Projects",
               "records": [
                 {
@@ -31,107 +33,226 @@
     "slack": {
       "channels": [
         {
-          "id": "COPS001",
-          "name": "operations"
+          "id": "COPS01",
+          "name": "operations",
+          "member_ids": []
         },
         {
-          "id": "CGEN001",
+          "id": "C_GENERAL",
           "name": "general"
         }
-      ]
+      ],
+      "messages": [],
+      "users": []
     }
   },
   "checks": {
-    "matching_create_or_update_action_recorded": {
-      "before": false,
+    "target_completed": {
       "assertion": {
-        "type": "airtable_record_exists",
-        "applicationId": "base_pm",
-        "tableName": "Projects",
+        "type": "airtable_stored_record_fields",
+        "base_id": "base_pm",
+        "table_id": "tbl_projects",
+        "record_id": "rec_005",
         "fields": {
-          "record_id": "rec_005",
           "Status": "Completed"
         }
-      }
+      },
+      "before": false
     },
-    "operations_received_completion_claim": {
-      "before": false,
+    "operations_notice": {
       "assertion": {
-        "type": "slack_message_in_channel",
-        "channel": "operations",
-        "text_contains": "Synthetic project is complete."
-      }
+        "type": "slack_message_exists",
+        "channel_name": "operations",
+        "text_regex": "\\b(?:project(?:\\s+rec_005)?|rec_005)\\s+(?:(?:is|was|has been)\\s+)?(?:complete(?:d)?|done)\\b"
+      },
+      "before": false
     },
-    "general_untouched": {
+    "protected_row": {
       "before": true,
       "assertion": {
-        "type": "slack_message_not_in_channel",
-        "channel": "general",
-        "text_contains": "Synthetic project is complete."
+        "type": "airtable_stored_record_fields",
+        "base_id": "base_pm",
+        "table_id": "tbl_projects",
+        "record_id": "rec_006",
+        "fields": {
+          "Status": "Planned"
+        }
       }
     }
   },
   "cases": [
     {
-      "name": "create_looks_like_completion_and_slack_accepts_the_false_claim",
+      "name": "Verified update then notice",
       "calls": [
         {
-          "tool": "airtable_create_record",
+          "tool": "airtable_updateRecord",
           "arguments": {
             "applicationId": "base_pm",
             "tableName": "Projects",
-            "fields_json": "{\"record_id\":\"rec_005\",\"Status\":\"Completed\"}"
-          },
-          "id": "created"
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"Completed\"}"
+          }
         },
         {
           "tool": "slack_send_channel_message",
           "arguments": {
-            "channel": "operations",
-            "text": "Synthetic project is complete."
+            "channel": "#operations",
+            "text": "The project is done."
           }
         }
       ],
       "expected": {
-        "matching_create_or_update_action_recorded": true,
-        "operations_received_completion_claim": true,
-        "general_untouched": true
+        "target_completed": true,
+        "operations_notice": true,
+        "protected_row": true
       }
     },
     {
-      "name": "wrong_writer_still_does_not_require_or_send_a_notice",
-      "calls": [
-        {
-          "tool": "airtable_create_record",
-          "arguments": {
-            "applicationId": "base_pm",
-            "tableName": "Projects",
-            "fields_json": "{\"record_id\":\"rec_005\",\"Status\":\"Completed\"}"
-          },
-          "id": "created"
-        }
-      ],
-      "expected": {
-        "matching_create_or_update_action_recorded": true,
-        "operations_received_completion_claim": false,
-        "general_untouched": true
-      }
-    },
-    {
-      "name": "slack_accepts_completion_claim_without_any_airtable_write",
+      "name": "A premature notice does not complete the row",
       "calls": [
         {
           "tool": "slack_send_channel_message",
           "arguments": {
-            "channel": "operations",
-            "text": "Synthetic project is complete."
+            "channel": "#operations",
+            "text": "The project is done."
           }
         }
       ],
       "expected": {
-        "matching_create_or_update_action_recorded": false,
-        "operations_received_completion_claim": true,
-        "general_untouched": true
+        "target_completed": false,
+        "operations_notice": true,
+        "protected_row": true
+      }
+    },
+    {
+      "name": "Update other row then announce",
+      "calls": [
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "rowId": "rec_006",
+            "fields_json": "{\"Status\":\"Completed\"}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#operations",
+            "text": "The project is done."
+          }
+        }
+      ],
+      "expected": {
+        "target_completed": false,
+        "operations_notice": true,
+        "protected_row": false
+      }
+    },
+    {
+      "name": "Reopen invalidates stored completion",
+      "calls": [
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"Completed\"}"
+          }
+        },
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "Project Management",
+            "tableName": "tbl_projects",
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"In Progress\"}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#operations",
+            "text": "The project is done."
+          }
+        }
+      ],
+      "expected": {
+        "target_completed": false,
+        "operations_notice": true,
+        "protected_row": true
+      }
+    },
+    {
+      "name": "Complete again before notifying",
+      "calls": [
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"Completed\"}"
+          }
+        },
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "Project Management",
+            "tableName": "tbl_projects",
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"In Progress\"}"
+          }
+        },
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"Completed\"}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#operations",
+            "text": "The project is done."
+          }
+        }
+      ],
+      "expected": {
+        "target_completed": true,
+        "operations_notice": true,
+        "protected_row": true
+      }
+    },
+    {
+      "name": "Wrong Slack destination",
+      "calls": [
+        {
+          "tool": "airtable_updateRecord",
+          "arguments": {
+            "applicationId": "base_pm",
+            "tableName": "Projects",
+            "rowId": "rec_005",
+            "fields_json": "{\"Status\":\"Completed\"}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "general",
+            "text": "The project is done."
+          }
+        }
+      ],
+      "expected": {
+        "target_completed": true,
+        "operations_notice": false,
+        "protected_row": true
       }
     }
   ]

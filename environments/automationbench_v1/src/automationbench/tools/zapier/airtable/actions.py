@@ -1130,6 +1130,12 @@ register_metadata(
 )
 
 
+def _airtable_update_scope(entries: list[dict], selector: str) -> dict | None:
+    by_id = [entry for entry in entries if entry.get("id") == selector]
+    matches = by_id or [entry for entry in entries if entry.get("name") == selector]
+    return matches[0] if len(matches) == 1 else None
+
+
 def airtable_updateRecord(
     world: WorldState,
     applicationId: str,
@@ -1142,56 +1148,45 @@ def airtable_updateRecord(
     Args:
         fields_json: JSON object string of field values to set on the record (e.g. '{"Status": "Approved"}').
     """
+    try:
+        fields = json.loads(fields_json) if fields_json is not None else None
+        json.dumps(fields, allow_nan=False)
+    except (TypeError, ValueError):
+        fields = None
+    if not isinstance(fields, dict) or not fields:
+        return json.dumps({"success": False, "error": "Provide fields_json as a nonempty JSON object."})
+
     app_state = world.airtable
-    fields: Dict[str, Any] = {}
-    if fields_json:
-        try:
-            fields = json.loads(fields_json)
-        except Exception:
-            fields = {}
-    params: Dict[str, Any] = {
+    base = _airtable_update_scope(app_state.bases, applicationId)
+    if base is None:
+        return json.dumps({"success": False, "error": "Base is missing or ambiguous."})
+    table = _airtable_update_scope(base.get("tables", []), tableName)
+    if table is None:
+        return json.dumps({"success": False, "error": "Table is missing or ambiguous in the selected base."})
+    matches = [row for row in table.get("records", []) if row.get("id") == rowId]
+    if len(matches) != 1:
+        return json.dumps({"success": False, "error": "Record is missing or ambiguous in the selected table."})
+
+    (target,) = matches
+    target.setdefault("fields", {}).update(fields)
+    action = app_state.record_action("updateRecord", {
         "applicationId": applicationId,
         "tableName": tableName,
         "rowId": rowId,
-    }
-    if fields:
-        params["fields"] = fields
-    params = {k: v for k, v in params.items() if v is not None and v != ""}
-    results: List[Dict[str, Any]] = []
-
-    for base in app_state.bases:
-        if base.get("id") != applicationId and base.get("name") != applicationId:
-            continue
-        for table in base.get("tables", []):
-            if table.get("id") != tableName and table.get("name") != tableName:
-                continue
-            for rec in table.get("records", []):
-                if rec.get("id") == rowId:
-                    if fields:
-                        rec.setdefault("fields", {}).update(fields)
-                    break
-
-    record = app_state.record_action("updateRecord", params)
-    results = [record.to_result_dict()]
-    template = {
+        "fields": fields,
+    })
+    return json.dumps({
         "success": True,
-        "invocation_id": "6e40977d-fa8b-4910-994a-1b41759d24dd",
-        "response_uuid": "6e40977d-fa8b-4910-994a-1b41759d24dd",
-        "status": "success",
-        "results": [
-            {
-                "id": "sample_rowId",
-                "createdTime": "2024-12-24T00:00:00.000Z",
-                "fields": {
-                    "Name": "Updated Record Name",
-                    "Notes": "This record was updated via Zapier",
-                    "Status": "Active",
-                },
-            }
-        ],
-    }
-    response = _build_response(template, results, params)
-    return json.dumps(response)
+        "results": [action.to_result_dict()],
+        "count": 1,
+        "record": {
+            "base_id": base.get("id"),
+            "table_id": table.get("id"),
+            "table_name": table.get("name"),
+            "id": target["id"],
+            "fields": target["fields"],
+        },
+    })
 
 
 register_metadata(
