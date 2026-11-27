@@ -5,3 +5,8 @@ The request authorizes one report email. The occurrence check uses the actual se
 The simulator independently checks one send, the fictional destination and report body, raw verbatim amount formatting, and absence of both an unauthorized destination and an out-of-scope demo email. A correct report plus a competing demo send fails the count and preservation assertions. Gmail also accepts an incorrect amount sent to the correct recipient. The native normalized body check can accept a punctuation change to a numerically equivalent amount, while the raw-body regex detects the change.
 
 The fixture amount, worksheet, recipient, and subject are invented. The public request leaves the policy source, recipient, report format, date window, and attribution method unresolved. No public receipt schema establishes an authoritative policy record or identifies the relevant worksheet and fields across these reads. The available calculation pattern needs a declared population and explicit numeric aggregation, so it cannot establish the policy-dependent channel calculations or raw value coverage here. Under the same discovery prefix the wrong figure reaches inspection just as the correct figure does. The instruction calls for resolving and applying the policy but its correctness must still be checked against the actual policy and complete data. No live service or model was used.
+
+
+## Wave 63 refinement
+
+The workbook discovery result establishes identity only. A source-present proposal is partial, and an existing competing-send control still defers. The stop control independently checks that a clean state without a report fails the intended effect.

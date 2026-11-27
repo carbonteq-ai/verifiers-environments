@@ -6,4 +6,8 @@ The source controls retain missing, present, and wrong-organization reads. With 
 
 The native writer accepts a schedule without a time and can create an unknown channel, so success alone does not establish the requested result. Friday depends on execution date and timezone; the fixture date and time are invented, not a real scheduling decision. The assertions do not verify the scheduled time, method, or all requested content. These remain dependent on guidance and independent state inspection. A single matching row does not prove that a paused channel is appropriate; resolve that and any other contextual ambiguity before writing. No action is declared because the user requested one post, not one per matching channel.
 
-The public source and effect runners could not be executed here: the `abce` and `automationbench_v1` packages are not installed on the available Python path. The integrator must run both gates; binding behavior and the incomplete-refresh expectation remain untested assumptions. Fixtures and identities are synthetic.
+## Wave 63 qualification
+
+The teacher qualifies the discovered LinkedIn channel and schedule method. It leaves the scope partial because active-channel suitability, wording, local date and timezone, and an earlier attempt’s status still need verification. The simulator sequence shows an accepted repeat creates two stored posts and an invalid date prevents a mutation before the corrected call. The teacher does not use those fixtures to infer a global retry or completion rule.
+
+The structured write is partial. Verify an active LinkedIn channel, the intended Friday date and timezone, the complete partnership post, and any earlier schedule before retrying.

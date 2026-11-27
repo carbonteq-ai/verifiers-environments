@@ -11,3 +11,10 @@ The feedback instructions use average daily occupancy as the available evidence.
 Local public validation passed all nine decision controls and nine native effect cases using the audit runtime and both source trees. No external service was called.
 
 The non-empty observation accepts a larger complete read. Native controls verify the resolved spreadsheet and worksheet IDs on every room receipt.
+
+
+## Wave 63 refinement
+
+The email guard uses a returned SENT message ID. An acknowledged or uncertain attempt calls for inspection before another send, and a native replay counts repeated sends. Both stages remain partial for selection and payload, with Facilities parent identity open for the page.
+
+Integration review retained the native repeat witnesses. Public checks do not qualify a prior attempt solely by tool name. The exact intended repeat remains unresolved.

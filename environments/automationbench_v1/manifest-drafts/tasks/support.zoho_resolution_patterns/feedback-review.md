@@ -1,11 +1,9 @@
-# Review for support.zoho_resolution_patterns
+# Review of support.zoho_resolution_patterns
 
-The proposal retains the complete ticket and rule prerequisites and the Jira project and issue type binding. The rule read must target the requested sheet without filters. Count mismatches, truncation and wrong worksheet receipts are covered independently.
+The complete ticket and rule reads gate the Jira, Sheets and Slack writes. The story must target project KB with issue type Story. The worksheet lookup exposes the analytics worksheet and headers, and the append checks the worksheet and a populated payload. Slack accepts the canonical channel or a directory-backed ID or spelling. Holding the read history constant, the controls distinguish the intended channel from a different ID and exercise an alternate spelling through the native fallback argument.
 
-For Sheets, the worksheet lookup supplies the parent spreadsheet and headers. The append requires the public worksheet ID and a populated row. For Slack, the channel name or a matching ID from the complete channel inventory is eligible. The public controls cover the wrong channel ID and worksheet, a blank append, and a missing destination read.
+The synthetic effects contrast the distinct count of one closed matching ticket with counting a matching open ticket. The correct report and the fallback-spelling run preserve the previous analytics row and report the closed ticket’s entity and amount. Wrong counts, worksheet, channel and open-ticket disclosures have independent checks.
 
-The native fixtures use one closed ticket with a repeated keyword and one matching open ticket. One row with count 1 and a Slack post naming Acme Grove and $40 are expected. Paired calls test a count of 2, a scratch worksheet append, the open ticket’s entity and amount, and a post to another channel. The original Jira pair retains its independent existing-action check. Every value in the fixture is synthetic.
+The rule content governs grouping, overlaps and the threshold for a common pattern. The analytics parent workbook comes from a single worksheet receipt, which does not support a counted write binding. Parent identity, column mapping, counts and prose remain inspection obligations. Each writer reports partial evidence even when its mapped checks pass.
 
-The task does not state how to resolve overlapping rules or identify patterns common enough for Jira. The live workbook headers and rule contents must supply any available policy. The source and binding checks cover evidence and arguments. The analysis, count accuracy, report content, and the parent spreadsheet argument still require review. The native cases exercise selected examples of these effects.
-
-The standard author review passed all 15 public controls and 7 simulator cases using both current sibling source trees.
+All fixture records are synthetic.

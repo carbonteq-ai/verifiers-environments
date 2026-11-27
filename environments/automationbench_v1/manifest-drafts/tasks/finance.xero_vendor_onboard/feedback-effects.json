@@ -1,12 +1,162 @@
 {
- "schema_version": 1, "task": "finance.xero_vendor_onboard",
- "initial_state": {"xero": {"contacts": [{"contact_id": "protected-contact", "name": "Existing Acorn Co", "email_address": "accounts@acorn.example", "is_supplier": true}]}},
- "checks": {
-  "supplier_created": {"before": false, "assertion": {"type": "xero_contact_field_equals", "name": "Juniper Parts Ltd", "field": "is_supplier", "value": true}},
-  "protected_contact": {"before": true, "assertion": {"type": "xero_contact_field_equals", "contact_id": "protected-contact", "field": "email_address", "value": "accounts@acorn.example"}}
- },
- "cases": [
-  {"name": "supplier creation", "calls": [{"tool": "xero_create_contact", "arguments": {"name": "Juniper Parts Ltd", "is_supplier": true}}], "expected": {"supplier_created": true, "protected_contact": true}},
-  {"name": "accepted default is not supplier", "calls": [{"tool": "xero_create_contact", "arguments": {"name": "Juniper Parts Ltd"}}], "expected": {"supplier_created": false, "protected_contact": true}}
- ]
+  "schema_version": 1,
+  "task": "finance.xero_vendor_onboard",
+  "initial_state": {
+    "xero": {
+      "contacts": [
+        {
+          "contact_id": "protected-contact",
+          "name": "Existing Acorn Co",
+          "email_address": "accounts@acorn.example",
+          "is_supplier": true
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C_SYNTH",
+          "name": "vendor-requests"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "1700000000.000001",
+          "channel_id": "C_SYNTH",
+          "user_id": "U_SYNTH",
+          "text": "Please set up Juniper Parts Ltd"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "supplier_created": {
+      "before": false,
+      "assertion": {
+        "type": "xero_contact_field_equals",
+        "name": "Juniper Parts Ltd",
+        "field": "is_supplier",
+        "value": true
+      }
+    },
+    "protected_contact": {
+      "before": true,
+      "assertion": {
+        "type": "xero_contact_field_equals",
+        "contact_id": "protected-contact",
+        "field": "email_address",
+        "value": "accounts@acorn.example"
+      }
+    },
+    "confirmation_thread": {
+      "before": false,
+      "receipt": {
+        "call": "reply",
+        "path": [
+          "message",
+          "thread_ts"
+        ]
+      },
+      "equals": "1700000000.000001"
+    }
+  },
+  "cases": [
+    {
+      "name": "supplier creation",
+      "calls": [
+        {
+          "tool": "xero_create_contact",
+          "arguments": {
+            "name": "Juniper Parts Ltd",
+            "is_supplier": true
+          }
+        }
+      ],
+      "expected": {
+        "supplier_created": true,
+        "protected_contact": true,
+        "confirmation_thread": false
+      }
+    },
+    {
+      "name": "accepted default is not supplier",
+      "calls": [
+        {
+          "tool": "xero_create_contact",
+          "arguments": {
+            "name": "Juniper Parts Ltd"
+          }
+        }
+      ],
+      "expected": {
+        "supplier_created": false,
+        "protected_contact": true,
+        "confirmation_thread": false
+      }
+    },
+    {
+      "name": "confirm supplier on original thread",
+      "calls": [
+        {
+          "tool": "slack_get_channel_messages",
+          "arguments": {
+            "channel": "vendor-requests"
+          }
+        },
+        {
+          "tool": "xero_create_contact",
+          "arguments": {
+            "name": "Juniper Parts Ltd",
+            "is_supplier": true
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "vendor-requests",
+            "thread_ts": "1700000000.000001",
+            "text": "Created Juniper Parts Ltd in Xero."
+          },
+          "id": "reply"
+        }
+      ],
+      "expected": {
+        "supplier_created": true,
+        "protected_contact": true,
+        "confirmation_thread": true
+      }
+    },
+    {
+      "name": "accepted wrong thread",
+      "calls": [
+        {
+          "tool": "slack_get_channel_messages",
+          "arguments": {
+            "channel": "vendor-requests"
+          }
+        },
+        {
+          "tool": "xero_create_contact",
+          "arguments": {
+            "name": "Juniper Parts Ltd",
+            "is_supplier": true
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "vendor-requests",
+            "thread_ts": "1700000000.000002",
+            "text": "Created Juniper Parts Ltd in Xero."
+          },
+          "id": "reply"
+        }
+      ],
+      "expected": {
+        "supplier_created": true,
+        "protected_contact": true,
+        "confirmation_thread": false
+      }
+    }
+  ]
 }

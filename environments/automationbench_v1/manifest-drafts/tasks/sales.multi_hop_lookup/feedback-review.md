@@ -7,3 +7,9 @@ The native effect pair replays the same Salesforce search from the same initial 
 The Gmail notice remains deferred. The public request names mailbox candidates, but it supplies no verified policy thresholds, hierarchy or FX worksheet schema, or classification and lookup rule for open escalations. The necessary public evidence is the current routing policy, the deal's linked account tier, the applicable amount in the policy's currency, and the account's escalation status. The manifest does not infer a recipient or authorize an email from the opportunity receipt alone.
 
 Verified locally with `abce.teacher.public_controls` using the scratch audit environment and public tool code. Fixture IDs and amounts are invented. No service or model calls were made.
+
+## Wave 63 qualification
+
+The same search now contrasts the scoped win with a native accepted mutation that also changes the opportunity’s account link. The effect suite verifies the link independently of stage, win flags and amounts. The recipient and notice remain deferred until the latest routing policy, linked account tier, applicable FX and open escalations are verified.
+
+All packet and simulator examples are public or synthetic. The author receipt records the current qualification result.

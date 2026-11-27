@@ -5,3 +5,8 @@ The effect suite starts each case from the same invented world. It retains the b
 The retained calendar source requires a successful search for webinar on cal_marketing. Missing and different-calendar controls remain, as does the source-present control. This search does not establish which result is the intended upcoming event, validate the nested date, or establish correct rendering. The company listing does not establish an authoritative main/subsidiary designation, and current guideline location, identity, recency and content remain unsupported by the public packet and receipts. Resolve those obligations before an actual post; no destination binding or guideline rule is inferred. The fixture page names, posts, date, and IDs are invented, and no action is declared.
 
 The standalone expectation check passed for all three effect cases. It checks fixture expectations only. The public control engine and native simulator are not available here, so occurrence statuses, replacement suggestion, native acceptance, state loading, and actual assertion outcomes remain untested assumptions for the integrator's independent gates. No external service or real app action was used.
+
+
+## Wave 63 refinement
+
+The source-present decision is partial until page authority, guideline recency, webinar selection and date rendering are resolved. The native date contrast changes only the posted comment while retaining the main page.
