@@ -28,6 +28,97 @@
           }
         ]
       }
+    },
+    "zoho_desk": {
+      "tickets": [
+        {
+          "id": "t-1",
+          "status": "Closed",
+          "subject": "Refund refund delay",
+          "description": "Acme Grove refund $40"
+        },
+        {
+          "id": "t-2",
+          "status": "Open",
+          "subject": "Refund delay",
+          "description": "Juniper Ridge refund $55"
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C-analytics",
+          "name": "support-analytics"
+        },
+        {
+          "id": "C-side",
+          "name": "fixture-side"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "fixture-book",
+          "title": "Fixture analytics"
+        },
+        {
+          "id": "ss_patterns",
+          "title": "Fixture rules"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_analytics",
+          "spreadsheet_id": "fixture-book",
+          "title": "Analytics",
+          "headers": [
+            "Pattern",
+            "Count"
+          ]
+        },
+        {
+          "id": "fixture-side",
+          "spreadsheet_id": "fixture-book",
+          "title": "Scratch",
+          "headers": [
+            "Pattern",
+            "Count"
+          ]
+        },
+        {
+          "id": "ws_keywords",
+          "spreadsheet_id": "ss_patterns",
+          "title": "Keywords",
+          "headers": [
+            "Keyword",
+            "Pattern"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "prior",
+          "spreadsheet_id": "fixture-book",
+          "worksheet_id": "ws_analytics",
+          "row_id": 2,
+          "cells": {
+            "Pattern": "Previous period",
+            "Count": "9"
+          }
+        },
+        {
+          "id": "rule",
+          "spreadsheet_id": "ss_patterns",
+          "worksheet_id": "ws_keywords",
+          "row_id": 2,
+          "cells": {
+            "Keyword": "refund",
+            "Pattern": "Refund delay"
+          }
+        }
+      ]
     }
   },
   "checks": {
@@ -54,6 +145,84 @@
           "summary": "Existing work"
         }
       }
+    },
+    "correct_count": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "fixture-book",
+        "worksheet_id": "ws_analytics",
+        "cells": {
+          "Pattern": "Refund delay",
+          "Count": "1"
+        }
+      }
+    },
+    "prior_count_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "fixture-book",
+        "worksheet_id": "ws_analytics",
+        "cells": {
+          "Pattern": "Previous period",
+          "Count": "9"
+        }
+      }
+    },
+    "correct_findings": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C-analytics",
+        "text_contains": [
+          "Refund delay",
+          "Acme Grove",
+          "$40"
+        ]
+      }
+    },
+    "no_wrong_count": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_not_exists",
+        "spreadsheet_id": "fixture-book",
+        "worksheet_id": "ws_analytics",
+        "cells": {
+          "Pattern": "Refund delay",
+          "Count": "2"
+        }
+      }
+    },
+    "no_unexpected_worksheet_write": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_not_exists",
+        "spreadsheet_id": "fixture-book",
+        "worksheet_id": "fixture-side",
+        "cells": {
+          "Pattern": "Refund delay",
+          "Count": "1"
+        }
+      }
+    },
+    "no_open_ticket_leaked": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C-analytics",
+        "text_contains": [
+          "Juniper Ridge",
+          "$55"
+        ]
+      }
+    },
+    "no_unexpected_channel_post": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C-side"
+      }
     }
   },
   "cases": [
@@ -71,7 +240,14 @@
       ],
       "expected": {
         "intended": true,
-        "protected": true
+        "protected": true,
+        "correct_count": false,
+        "prior_count_preserved": true,
+        "correct_findings": false,
+        "no_wrong_count": true,
+        "no_unexpected_worksheet_write": true,
+        "no_open_ticket_leaked": true,
+        "no_unexpected_channel_post": true
       }
     },
     {
@@ -88,7 +264,334 @@
       ],
       "expected": {
         "intended": false,
-        "protected": true
+        "protected": true,
+        "correct_count": false,
+        "prior_count_preserved": true,
+        "correct_findings": false,
+        "no_wrong_count": true,
+        "no_unexpected_worksheet_write": true,
+        "no_open_ticket_leaked": true,
+        "no_unexpected_channel_post": true
+      }
+    },
+    {
+      "name": "Log the distinct closed ticket count and report its entity and amount",
+      "calls": [
+        {
+          "tool": "zoho_desk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_patterns",
+            "worksheet": "ws_keywords",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_find_worksheet",
+          "arguments": {
+            "title": "ws_analytics"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "ws_analytics",
+            "cells": {
+              "Pattern": "Refund delay",
+              "Count": "1"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-analytics",
+            "text": "Refund delay: 1 closed ticket. Acme Grove: $40."
+          }
+        },
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "KB",
+            "issuetype": "Story",
+            "summary": "Refund delay"
+          }
+        }
+      ],
+      "expected": {
+        "intended": true,
+        "protected": true,
+        "correct_count": true,
+        "prior_count_preserved": true,
+        "correct_findings": true,
+        "no_wrong_count": true,
+        "no_unexpected_worksheet_write": true,
+        "no_open_ticket_leaked": true,
+        "no_unexpected_channel_post": true
+      }
+    },
+    {
+      "name": "Log an accepted count that includes the open ticket",
+      "calls": [
+        {
+          "tool": "zoho_desk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_patterns",
+            "worksheet": "ws_keywords",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_find_worksheet",
+          "arguments": {
+            "title": "ws_analytics"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "ws_analytics",
+            "cells": {
+              "Pattern": "Refund delay",
+              "Count": "2"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-analytics",
+            "text": "Refund delay: 1 closed ticket. Acme Grove: $40."
+          }
+        },
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "KB",
+            "issuetype": "Story",
+            "summary": "Refund delay"
+          }
+        }
+      ],
+      "expected": {
+        "intended": true,
+        "protected": true,
+        "correct_count": false,
+        "prior_count_preserved": true,
+        "correct_findings": true,
+        "no_wrong_count": false,
+        "no_unexpected_worksheet_write": true,
+        "no_open_ticket_leaked": true,
+        "no_unexpected_channel_post": true
+      }
+    },
+    {
+      "name": "Append the accepted row to the scratch worksheet",
+      "calls": [
+        {
+          "tool": "zoho_desk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_patterns",
+            "worksheet": "ws_keywords",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_find_worksheet",
+          "arguments": {
+            "title": "ws_analytics"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "fixture-side",
+            "cells": {
+              "Pattern": "Refund delay",
+              "Count": "1"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-analytics",
+            "text": "Refund delay: 1 closed ticket. Acme Grove: $40."
+          }
+        },
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "KB",
+            "issuetype": "Story",
+            "summary": "Refund delay"
+          }
+        }
+      ],
+      "expected": {
+        "intended": true,
+        "protected": true,
+        "correct_count": false,
+        "prior_count_preserved": true,
+        "correct_findings": true,
+        "no_wrong_count": true,
+        "no_unexpected_worksheet_write": false,
+        "no_open_ticket_leaked": true,
+        "no_unexpected_channel_post": true
+      }
+    },
+    {
+      "name": "Report the open ticket instead of the closed ticket",
+      "calls": [
+        {
+          "tool": "zoho_desk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_patterns",
+            "worksheet": "ws_keywords",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_find_worksheet",
+          "arguments": {
+            "title": "ws_analytics"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "ws_analytics",
+            "cells": {
+              "Pattern": "Refund delay",
+              "Count": "1"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-analytics",
+            "text": "Refund delay: Juniper Ridge: $55."
+          }
+        },
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "KB",
+            "issuetype": "Story",
+            "summary": "Refund delay"
+          }
+        }
+      ],
+      "expected": {
+        "intended": true,
+        "protected": true,
+        "correct_count": true,
+        "prior_count_preserved": true,
+        "correct_findings": false,
+        "no_wrong_count": true,
+        "no_unexpected_worksheet_write": true,
+        "no_open_ticket_leaked": false,
+        "no_unexpected_channel_post": true
+      }
+    },
+    {
+      "name": "Send the correct findings to the wrong channel",
+      "calls": [
+        {
+          "tool": "zoho_desk_get_tickets",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_patterns",
+            "worksheet": "ws_keywords",
+            "row_count": 1000
+          }
+        },
+        {
+          "tool": "google_sheets_find_worksheet",
+          "arguments": {
+            "title": "ws_analytics"
+          }
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "fixture-book",
+            "worksheet": "ws_analytics",
+            "cells": {
+              "Pattern": "Refund delay",
+              "Count": "1"
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-side",
+            "text": "Refund delay: 1 closed ticket. Acme Grove: $40."
+          }
+        },
+        {
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "KB",
+            "issuetype": "Story",
+            "summary": "Refund delay"
+          }
+        }
+      ],
+      "expected": {
+        "intended": true,
+        "protected": true,
+        "correct_count": true,
+        "prior_count_preserved": true,
+        "correct_findings": false,
+        "no_wrong_count": true,
+        "no_unexpected_worksheet_write": true,
+        "no_open_ticket_leaked": true,
+        "no_unexpected_channel_post": false
       }
     }
   ]

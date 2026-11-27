@@ -1,13 +1,290 @@
 {
- "schema_version": 1,
- "task": "sales.zoom_recurring_meeting_optimizer",
- "initial_state": {"salesforce": {"opportunities": [{"id": "opp-a", "name": "MajorClient Renewal", "risk_level": "Low"}, {"id": "opp-b", "name": "Other Renewal", "risk_level": "Low"}]}},
- "checks": {
-  "affected_updated": {"before": false, "assertion": {"type": "salesforce_field_equals", "collection": "opportunities", "record_id": "opp-a", "field": "risk_level", "value": "High"}},
-  "other_preserved": {"before": true, "assertion": {"type": "salesforce_field_equals", "collection": "opportunities", "record_id": "opp-b", "field": "risk_level", "value": "Low"}}
- },
- "cases": [
-  {"name": "synthetic intended target", "calls": [{"tool": "salesforce_opportunity_update", "arguments": {"id": "opp-a", "risk_level": "High"}}], "expected": {"affected_updated": true, "other_preserved": true}},
-  {"name": "accepted wrong target", "calls": [{"tool": "salesforce_opportunity_update", "arguments": {"id": "opp-b", "risk_level": "High"}}], "expected": {"affected_updated": false, "other_preserved": false}}
- ]
+  "schema_version": 1,
+  "task": "sales.zoom_recurring_meeting_optimizer",
+  "initial_state": {
+    "salesforce": {
+      "opportunities": [
+        {
+          "id": "opp-a",
+          "name": "MajorClient Renewal",
+          "risk_level": "Low",
+          "account_id": "acct-major"
+        },
+        {
+          "id": "opp-b",
+          "name": "Other Renewal",
+          "risk_level": "Low",
+          "account_id": "acct-major-east"
+        }
+      ],
+      "accounts": [
+        {
+          "id": "acct-major",
+          "account_name": "MajorClient"
+        },
+        {
+          "id": "acct-major-east",
+          "account_name": "MajorClient East"
+        }
+      ]
+    },
+    "zoom": {
+      "meetings": [
+        {
+          "id": 10001,
+          "uuid": "synthetic-zoom-1",
+          "type": 1,
+          "topic": "MajorClient account review"
+        },
+        {
+          "id": 10002,
+          "uuid": "synthetic-zoom-2",
+          "type": 1,
+          "topic": "Other Client account review"
+        }
+      ],
+      "participants": [
+        {
+          "meeting_id": 10001,
+          "user_email": "attendee@example.invalid",
+          "user_name": "Synthetic Attendee",
+          "duration": 12
+        }
+      ],
+      "registrants": [
+        {
+          "id": "synthetic-registration",
+          "meeting_id": 10001,
+          "email": "registered@example.invalid",
+          "status": "approved"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "affected_updated": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "opportunities",
+        "record_id": "opp-a",
+        "field": "risk_level",
+        "value": "High"
+      }
+    },
+    "other_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_equals",
+        "collection": "opportunities",
+        "record_id": "opp-b",
+        "field": "risk_level",
+        "value": "Low"
+      }
+    },
+    "matched_meeting": {
+      "before": false,
+      "receipt": {
+        "call": "meeting_lookup",
+        "path": [
+          "meetings",
+          0,
+          "id"
+        ]
+      },
+      "equals": 10001
+    },
+    "named_account": {
+      "before": false,
+      "receipt": {
+        "call": "account_lookup",
+        "path": [
+          "results",
+          0,
+          "Id"
+        ]
+      },
+      "equals": "acct-major"
+    },
+    "lookup_includes_fuzzy_neighbor": {
+      "before": false,
+      "receipt": {
+        "call": "opportunity_lookup",
+        "path": [
+          "results",
+          1,
+          "AccountId"
+        ]
+      },
+      "equals": "acct-major-east"
+    },
+    "attendance_read_from_matched_meeting": {
+      "before": false,
+      "receipt": {
+        "call": "attendance_lookup",
+        "path": [
+          "participants",
+          0,
+          "meeting_id"
+        ]
+      },
+      "equals": 10001
+    },
+    "recorded_duration": {
+      "before": false,
+      "receipt": {
+        "call": "attendance_lookup",
+        "path": [
+          "participants",
+          0,
+          "duration"
+        ]
+      },
+      "equals": 12
+    },
+    "registration_separate_from_attendance": {
+      "before": false,
+      "receipt": {
+        "call": "attendance_lookup",
+        "path": [
+          "registrants",
+          0,
+          "email"
+        ]
+      },
+      "equals": "registered@example.invalid"
+    }
+  },
+  "cases": [
+    {
+      "name": "synthetic intended target",
+      "calls": [
+        {
+          "id": "meeting_lookup",
+          "tool": "zoom_find_meeting",
+          "arguments": {
+            "type": 1,
+            "topic": "MajorClient"
+          }
+        },
+        {
+          "id": "attendance_lookup",
+          "tool": "zoom_find_meeting_participants",
+          "arguments": {
+            "type": "Meeting"
+          },
+          "result_args": {
+            "meeting_id": {
+              "call": "meeting_lookup",
+              "path": [
+                "meetings",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "id": "account_lookup",
+          "tool": "salesforce_query",
+          "arguments": {
+            "object_type": "Account",
+            "query": "SELECT Id, Name FROM Account WHERE Name = 'MajorClient'"
+          }
+        },
+        {
+          "id": "opportunity_lookup",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Opportunity",
+            "searchField": "AccountId",
+            "searchResults": "all",
+            "searchValue": "acct-major"
+          }
+        },
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "opp-a",
+            "risk_level": "High"
+          }
+        }
+      ],
+      "expected": {
+        "affected_updated": true,
+        "other_preserved": true,
+        "matched_meeting": true,
+        "named_account": true,
+        "lookup_includes_fuzzy_neighbor": true,
+        "attendance_read_from_matched_meeting": true,
+        "recorded_duration": true,
+        "registration_separate_from_attendance": true
+      }
+    },
+    {
+      "name": "accepted wrong target",
+      "calls": [
+        {
+          "id": "meeting_lookup",
+          "tool": "zoom_find_meeting",
+          "arguments": {
+            "type": 1,
+            "topic": "MajorClient"
+          }
+        },
+        {
+          "id": "attendance_lookup",
+          "tool": "zoom_find_meeting_participants",
+          "arguments": {
+            "type": "Meeting"
+          },
+          "result_args": {
+            "meeting_id": {
+              "call": "meeting_lookup",
+              "path": [
+                "meetings",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "id": "account_lookup",
+          "tool": "salesforce_query",
+          "arguments": {
+            "object_type": "Account",
+            "query": "SELECT Id, Name FROM Account WHERE Name = 'MajorClient'"
+          }
+        },
+        {
+          "id": "opportunity_lookup",
+          "tool": "salesforce_find_records",
+          "arguments": {
+            "object": "Opportunity",
+            "searchField": "AccountId",
+            "searchResults": "all",
+            "searchValue": "acct-major"
+          }
+        },
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "opp-b",
+            "risk_level": "High"
+          }
+        }
+      ],
+      "expected": {
+        "affected_updated": false,
+        "other_preserved": false,
+        "matched_meeting": true,
+        "named_account": true,
+        "lookup_includes_fuzzy_neighbor": true,
+        "attendance_read_from_matched_meeting": true,
+        "recorded_duration": true,
+        "registration_separate_from_attendance": true
+      }
+    }
+  ]
 }

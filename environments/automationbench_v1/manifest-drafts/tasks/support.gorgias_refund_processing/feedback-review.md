@@ -23,3 +23,13 @@ The native effects and public source controls could not be run here: `python3 -m
 The prior exact Refund Log lookup, append guidance and action controls are preserved. The additional source checks confirm ticket scope and workbook identity. The native effect cases compare a reply on an eligible and a closed ticket. Other policy branches and destinations still need write-level qualification.
 
 A reply now requires the target in a complete ticket list with open status and the exact refund-approved tag. The native sender accepts a reply to a closed ticket or a ticket with a similar unapproved tag. Public controls replay the same message on eligible and protected tickets. The reply body and order-specific refund decision still require the policy and native readback.
+
+## Refund log destination
+
+The append feedback now checks the two canonical Sheets arguments together. Use `spreadsheet=ss_refund_policy` with `worksheet=ws_refund_log`. The existing workbook evidence stays required. A correct destination without that evidence matches the fixed arguments while leaving the worksheet prerequisite missing. With the same successful workbook response, changing either argument gives a binding mismatch. These controls use the canonical argument names.
+
+The simulator accepts an append to a different workbook containing the same worksheet ID and to an alternate worksheet in the correct workbook. From the same synthetic initial state, the correct call writes the expected row in Refund Log. Each incorrect call leaves Refund Log empty and changes its alternate destination. The combined positive case confirms the row and reply while checking both alternate destinations and both excluded tickets. The Draft row is synthetic. Its policy outcome, actual ticket-to-order linkage, exact source value preservation, and the Gmail, Jira, and Slack effects remain outside these checks.
+
+The current review-author gate passed all ten typed write controls, the existing action checks, and all seven simulator cases using both local source trees. This supersedes the earlier note about unavailable packages.
+
+The typed decisions now require the public Jira project and issue type and canonical Slack channel. These destination controls supplement the existing native refund-log and reply cases. Choosing the appropriate branch and proving its completion remain separate.

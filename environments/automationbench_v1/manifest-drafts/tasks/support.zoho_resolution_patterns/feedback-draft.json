@@ -80,8 +80,28 @@
                 "success"
               ],
               "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_patterns"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_keywords"
             }
-          ]
+          ],
+          "default_arguments": {
+            "lookup_value": null,
+            "lookup_key": null,
+            "lookup_key_support": null,
+            "lookup_value_support": null,
+            "col_name": null,
+            "filters": null
+          }
         }
       ],
       "lookup": {
@@ -91,6 +111,85 @@
           "worksheet": "ws_keywords",
           "row_count": 1000
         }
+      }
+    },
+    {
+      "id": "analytics_target",
+      "label": "Worksheet ws_analytics and its headers",
+      "fields": {
+        "id": "nonempty_text",
+        "spreadsheet_id": "nonempty_text",
+        "headers": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": [
+            "worksheet"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_analytics"
+            }
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "title"
+              ],
+              "value": "ws_analytics"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_worksheet",
+        "arguments": {
+          "title": "ws_analytics"
+        }
+      }
+    },
+    {
+      "id": "channels",
+      "label": "Complete Slack channel inventory",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "population_count": [
+            "total"
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
       }
     }
   ],
@@ -115,9 +214,14 @@
       ],
       "requires": [
         "tickets",
-        "rules"
+        "rules",
+        "analytics_target"
       ],
-      "instruction": "Count closed-ticket patterns using the keyword rules and log the counts to ws_analytics after identifying its destination and columns."
+      "instruction": "Verify the parent spreadsheet and headers of ws_analytics. Append populated rows using the actual headers. Count distinct matching closed ticket IDs using the keyword rules and exclude open or reopened tickets. Check the returned rows.",
+      "fixed_arguments": {
+        "worksheet": "ws_analytics"
+      },
+      "require_populated_sheet_row": true
     },
     {
       "tools": [
@@ -125,9 +229,23 @@
       ],
       "requires": [
         "tickets",
-        "rules"
+        "rules",
+        "channels"
       ],
-      "instruction": "Post findings to #support-analytics, including affected entity names and relevant amounts from the evidence."
+      "instruction": "Post the closed-ticket pattern counts to #support-analytics using its verified channel identity. Include affected entity names and relevant amounts, with currency where supplied. Check the Slack acknowledgment.",
+      "fixed_arguments": {
+        "channel": "#support-analytics"
+      },
+      "observed_identities": {
+        "channel": {
+          "source": "channels",
+          "id_field": "id",
+          "label_field": "name",
+          "literal_prefix": "#",
+          "ignore_label_case": true,
+          "fallback_argument": "channel_name"
+        }
+      }
     }
   ]
 }
