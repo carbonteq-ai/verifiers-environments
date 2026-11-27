@@ -109,3 +109,11 @@ joins an array of text as CSV and treats an empty array as omitted. Verify
 both forms against the same existing tags. A marker-only array commits and
 drops a tag just like a marker-only string. The revised check understands
 the accepted argument and requests preservation when it can prove the loss.
+
+## Revision: reply target after complete reads
+
+The request limits auto-responses to new tickets. The native ticket listing returns the entire counted population, and the comment writer accepts any existing ticket ID without checking status. The added unfiltered `ticket_population` source and target eligibility check therefore hold a proposed comment to an observed non-new ticket. The paired controls use the same complete ticket, template, condition, and organization evidence: the private response to `T-FIXTURE` is eligible, while the identical response to the open `T-EXCLUDED` is protected. The compact correction is: reply only to an eligible new ticket; route Human Review matches instead.
+
+The synthetic native cases use one initial world. A private comment on the new ticket satisfies the intended comment assertion and preserves the excluded ticket; a comment on the open ticket leaves the intended comment absent and violates the excluded-ticket absence assertion. Both retain the excluded ticket's existing tag. The suite retains the inline-reply-then-marker effect with the preserving array case; the redundant CSV variant was removed to meet the 12-case schema limit. Source controls remain. The standalone expectation checker passed all 12 cases. Native implementation inspection confirms that the comment writer appends to any existing ticket, but the native effect runner and context-engine controls were not run here: their Python dependencies are unavailable. The integrator must independently run both gates.
+
+The status check does not establish which new tickets match arbitrary Human Review conditions or which template applies; those decisions remain in the instruction and require model and native-effect review. It also applies to the separate comment writer only: the update writer can itself append a comment, and its conditional routing/inline behavior is not captured by this status-only rule. The retained historical validation statements above describe the staged baseline, not new independent replays in this revision.
