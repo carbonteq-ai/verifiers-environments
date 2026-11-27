@@ -102,6 +102,14 @@ class Projection(StrictModel):
     response_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
     container_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
     row_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
+    default_arguments: Annotated[dict[Name, Value | None], Field(max_length=8)] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def omit_unused_defaults(self, handler):
+        result = handler(self)
+        if not self.default_arguments:
+            result.pop("default_arguments", None)
+        return result
 
 
 class EmptyResult(StrictModel):
@@ -1459,7 +1467,9 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
         if source.proposed_target and source.proposed_target.default_arguments:
             validate_defaults(lookup.tool, action, source.proposed_target.default_arguments)
         for projection in source.observations:
-            validate(projection.tool, read_kinds)
+            reader = validate(projection.tool, read_kinds)
+            if projection.default_arguments:
+                validate_defaults(projection.tool, reader, projection.default_arguments)
     for step in contract.writes:
         if step.binding and (direct := step.binding.direct_read):
             reader = validate(direct.tool, {"read"})

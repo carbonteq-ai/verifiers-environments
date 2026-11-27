@@ -58,6 +58,35 @@ def test_visible_legacy_gmail_mark_as_read_is_a_feedback_write():
         validate_feedback_tools(contract, {"gmail_find_email"})
 
 
+def test_projection_defaults_must_match_native_tool_signature():
+    draft = {
+        "schema_version": 1,
+        "task": "support.example",
+        "scoring_manifest_sha256": "a" * 64,
+        "sources": [{
+            "id": "policy",
+            "label": "Escalation policy",
+            "fields": {"id": "nonempty_text"},
+            "lookup": {"tool": "gmail_find_email", "arguments": {"query": "escalation policy"}},
+            "observations": [{
+                "tool": "gmail_find_email",
+                "rows": ["messages", "*"],
+                "default_arguments": {"id": None, "label": None, "include_spam_trash": False},
+            }],
+        }],
+        "writes": [{
+            "tools": ["gmail_send_email"],
+            "requires": ["policy"],
+            "instruction": "Use the applicable policy.",
+        }],
+    }
+    validate_feedback_tools(FeedbackContract.model_validate(draft))
+    defaults = draft["sources"][0]["observations"][0]["default_arguments"]
+    defaults["label"] = "INBOX"
+    with pytest.raises(ValueError, match="different native default for label"):
+        validate_feedback_tools(FeedbackContract.model_validate(draft))
+
+
 def test_authoring_batches_include_reserved_tasks_with_public_inputs_only():
     items = [entry(n, "reserved" if n == 4 else "development") for n in range(11)]
     batches = build_feedback_authoring_batches(items)

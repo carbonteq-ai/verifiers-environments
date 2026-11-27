@@ -1,5 +1,14 @@
 # Manifest authoring guide
 
+Feedback source projections may declare `default_arguments` to require the
+native default for arguments that could bypass or change the scope of a
+read. Omitted and explicitly supplied native defaults are equivalent.
+Validation checks each declared value against the native handler signature.
+For a counted Gmail search, lock `id`, `label`, and `include_spam_trash` to
+their defaults on `gmail_find_email`. The list alias has no `id` argument.
+Retain the query match and population count, and test an actual native
+response from both the canonical and altered scopes.
+
 Native synthetic-control archives must retain the exact task data through wire
 serialization. Copy the retained native `TraceTask[WireTaskData]` task value
 when its public input is unchanged; keep typed `AutomationBenchData` separately
