@@ -1025,6 +1025,7 @@ class Write(StrictModel):
     require_single_gmail_to: StrictBool = False
     gmail_allowed_recipients: Annotated[tuple[Text, ...], Field(min_length=1, max_length=12)] = ()
     unavailable_evidence: Text | None = None
+    unmapped_evidence: Text | None = None
     single_write: SingleWrite | None = None
     calculation: WriteCalculation | None = None
     completion: WriteCompletion | None = None
@@ -1076,6 +1077,8 @@ class Write(StrictModel):
             data.pop("gmail_allowed_recipients", None)
         if self.unavailable_evidence is None:
             data.pop("unavailable_evidence", None)
+        if self.unmapped_evidence is None:
+            data.pop("unmapped_evidence", None)
         if self.single_write is None:
             data.pop("single_write", None)
         if self.calculation is None:
@@ -1102,10 +1105,20 @@ class Write(StrictModel):
         )
         if self.request_only and prerequisites:
             raise ValueError("a request-only write cannot declare evidence prerequisites")
-        if not self.request_only and not prerequisites:
+        if not self.request_only and not prerequisites and self.unmapped_evidence is None:
             raise ValueError(
                 "a write without evidence prerequisites must explicitly use request_only"
             )
+        if self.unmapped_evidence is not None and (
+            not self.unmapped_evidence.strip() or self.request_only or self.unavailable_evidence
+            or self.completion or self.single_write
+            or not (
+                prerequisites or self.fixed_arguments or self.allowed_arguments
+                or self.empty_json_list_arguments or self.require_populated_sheet_row
+                or self.require_single_gmail_to or self.gmail_allowed_recipients or self.payload_patch
+            )
+        ):
+            raise ValueError("unmapped evidence needs an independent check without completion or an unconditional hold")
         if len({handoff.argument for handoff in self.handoffs}) != len(self.handoffs):
             raise ValueError("a write argument can require only one handoff")
         if self.single_write and len(self.tools) != 1:
@@ -1453,6 +1466,11 @@ class FeedbackContract(StrictModel):
                 for prerequisite in (*write.handoffs, *write.after_receipts)
             ):
                 raise ValueError("a write cannot require a receipt from a writer held for unavailable evidence")
+            if any(
+                used_writes[prerequisite.from_tool].unmapped_evidence
+                for prerequisite in (*write.handoffs, *write.after_receipts)
+            ):
+                raise ValueError("a write prerequisite cannot rely on a writer with unmapped evidence")
             eligibility = write.target_eligibility
             if eligibility:
                 eligibility.validate_sources(prior, write.requires)
@@ -1482,6 +1500,7 @@ class FeedbackContract(StrictModel):
                     or producer.require_single_gmail_to
                     or producer.gmail_allowed_recipients
                     or producer.unavailable_evidence
+                    or producer.unmapped_evidence
                     or (producer.preserve_collection and not eligibility.category)
                 ):
                     raise ValueError("a qualified receipt producer must use reconstructible eligibility")

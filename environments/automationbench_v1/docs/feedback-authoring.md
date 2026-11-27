@@ -105,6 +105,22 @@ When a write uses only values given by the request, use `"request_only": true`
 with an empty `requires` list. If the writer still needs to discover a target
 or policy, capture the prerequisite or defer that obligation in the review.
 
+When an independent check is supported but some prerequisite still
+requires interpretation or source authority, name that prerequisite in
+`unmapped_evidence`. Keep every structured check that the public request
+and native receipts support. The teacher can correct a wrong argument or
+request a known missing read. If those checks pass, it reports
+`inspect_partial_write` and names the remaining evidence. This result only
+covers the declared checks. It cannot qualify completion or serve as a
+declared predecessor receipt for another stage.
+
+For each partial-write control, assert the exact
+`expected_unmapped_evidence`. Include a passing scoped check and an
+independent correction or missing-read case. Use `unavailable_evidence`
+only when the toolset cannot establish the needed prerequisite even after
+otherwise valid reads. Missing author knowledge of a live schema or
+policy belongs in `unmapped_evidence` when a separate check is supportable.
+
 In `feedback-review.md`, describe the requirement that would be missed,
 a source-present control, a source-missing control, and a wrong or premature
 write that qualification must catch. State which obligations the draft
