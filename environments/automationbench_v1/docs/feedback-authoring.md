@@ -154,6 +154,19 @@ An unqualified result or a pending same-batch change can supersede an
 earlier match. Keep the historical receipt behavior for durable events,
 such as an earlier creation with its own returned identity.
 
+For a repeat-safe correction, an optional `recovery` can name a
+`state_path`, a known contradictory `observed_value`, an
+`acknowledgement_path`, and a short `instruction` naming the observed
+state, authorized correction, and receipt to wait for. Declare exact
+result matches for the acknowledgement, the stable native identity at
+`result_path`, all relevant parent scopes, and the desired state. With
+one complete linked latest attempt, the instruction appears only when
+every check except that state matches and the observed state exactly
+equals the declared alternative. Unknown values, errors, competing
+attempts, and pending reads retain verification guidance. The latest
+write still fails the prerequisite until a qualifying receipt arrives.
+Never use recovery to repeat an operation that could create a duplicate.
+
 In public controls use `same_batch_calls` to add a declared precursor in
 the same batch as the proposed dependent write. Compare no attempt, a
 same-batch proposal, one earlier qualified result, and an earlier effect

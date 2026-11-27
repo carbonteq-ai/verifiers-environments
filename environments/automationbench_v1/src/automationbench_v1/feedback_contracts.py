@@ -602,6 +602,13 @@ class FixedReceiptMatch(StrictModel):
     value: Value
 
 
+class FixedReceiptRecovery(StrictModel):
+    state_path: ResultPath
+    observed_value: Value
+    acknowledgement_path: ResultPath
+    instruction: Annotated[str, Field(min_length=1, max_length=280)]
+
+
 class FixedReceiptPrerequisite(StrictModel):
     scope: Literal["fixed"]
     id: Name
@@ -610,12 +617,15 @@ class FixedReceiptPrerequisite(StrictModel):
     result_path: ResultPath
     result_matches: Annotated[tuple[FixedReceiptMatch, ...], Field(min_length=1, max_length=12)]
     latest_attempt: StrictBool = False
+    recovery: FixedReceiptRecovery | None = None
 
     @model_serializer(mode="wrap")
-    def omit_default_latest(self, handler):
+    def omit_default_options(self, handler):
         data = handler(self)
         if not self.latest_attempt:
             data.pop("latest_attempt", None)
+        if self.recovery is None:
+            data.pop("recovery", None)
         return data
 
     @model_validator(mode="after")
@@ -628,6 +638,24 @@ class FixedReceiptPrerequisite(StrictModel):
             raise ValueError("fixed receipt evidence requires concrete equality checks")
         if len({match.path for match in self.result_matches}) != len(self.result_matches):
             raise ValueError("fixed receipt result checks need distinct paths")
+        if self.recovery:
+            recovery = self.recovery
+            checks = {match.path: match.value for match in self.result_matches}
+            paths = {self.result_path, recovery.state_path, recovery.acknowledgement_path}
+            if not self.latest_attempt or len(paths) != 3 or not paths <= checks.keys():
+                raise ValueError("fixed receipt recovery requires latest, identity, acknowledgement, and state checks")
+            identity = checks[self.result_path]
+            acknowledgement = checks[recovery.acknowledgement_path]
+            expected = checks[recovery.state_path]
+            if not (
+                (type(identity) is int or isinstance(identity, str) and identity.strip())
+                and acknowledgement is not False
+                and str(acknowledgement).strip()
+                and type(expected) is type(recovery.observed_value)
+                and expected != recovery.observed_value
+                and recovery.instruction.strip()
+            ):
+                raise ValueError("fixed receipt recovery requires a positive receipt and a distinct known state")
         return self
 
 
