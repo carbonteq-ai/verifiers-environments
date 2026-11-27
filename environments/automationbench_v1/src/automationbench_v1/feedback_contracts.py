@@ -1360,6 +1360,11 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
             if any(receipt.from_tool not in used_writes for receipt in write.after_receipts):
                 raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
+            if any(
+                used_writes[prerequisite.from_tool].unavailable_evidence
+                for prerequisite in (*write.handoffs, *write.after_receipts)
+            ):
+                raise ValueError("a write cannot require a receipt from a writer held for unavailable evidence")
             eligibility = write.target_eligibility
             if eligibility:
                 eligibility.validate_sources(prior, write.requires)

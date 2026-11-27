@@ -9,6 +9,9 @@ complete locator read. Each public control asserts
 all its related observations are present. Native effect fixtures may show
 the consequences of dispatching a held proposal. Revisit the declaration
 when the task can obtain the missing evidence.
+An automatic action, completion rule or dependent write cannot require
+the held writer. Mark its dependent writes with the missing evidence
+too when they cannot proceed independently.
 
 Use `require_single_gmail_to: true` when the public request requires one
 direct Gmail recipient whose address comes from task evidence. Pass

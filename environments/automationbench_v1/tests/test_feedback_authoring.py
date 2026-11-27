@@ -95,6 +95,28 @@ def test_unavailable_evidence_cannot_coexist_with_an_executable_action_for_the_s
         FeedbackContract.model_validate(action_payload)
 
 
+def test_unavailable_evidence_cannot_be_required_as_a_write_handoff(action_payload):
+    action_payload["actions"] = []
+    action_payload["writes"] = [
+        {
+            "tools": ["zendesk_update_ticket"],
+            "requires": ["tickets"],
+            "instruction": "Wait for the conversation contents.",
+            "unavailable_evidence": "The public tools only expose metadata.",
+        },
+        {
+            "tools": ["zendesk_add_comment"],
+            "requires": [],
+            "instruction": "Use the ticket ID from the update.",
+            "handoffs": [{
+                "from_tool": "zendesk_update_ticket", "result_path": ["ticket", "id"], "argument": "ticket_id",
+            }],
+        },
+    ]
+    with pytest.raises(ValueError, match="cannot require a receipt from a writer held"):
+        FeedbackContract.model_validate(action_payload)
+
+
 def test_unscored_proposal_does_not_qualify_as_installed_feedback(action_payload):
     contract = FeedbackContract.model_validate({**action_payload, "scoring_manifest_sha256": None})
     validate_proposal_binding(contract)
