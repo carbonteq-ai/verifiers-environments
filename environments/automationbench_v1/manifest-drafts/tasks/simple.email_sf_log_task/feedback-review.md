@@ -1,7 +1,11 @@
-# Review
+# Public evidence review
 
-The task requires finding the client's timeline email before logging it, with the exact requested subject and contact. The draft requires a Gmail search receipt containing a sender, subject, body and message ID, and checks the public subject and contact arguments. The present control supplies a synthetic full message; the missing control expects a read. The wrong-contact control and native effect counterexample exercise an otherwise plausible task on a different contact. The effect suite also checks preservation of an unrelated existing task.
+The revision accepts a full message by ID, and requires a nonempty body on either Gmail route. The same sender and subject without the body leave evidence missing. The native counterexample uses the requested contact and subject but omits timeline details. The retained fixed contact argument uses the canonical spelling, with alias limitations documented above.
 
-The search query is a practical public-input-derived lookup, not proof of identity or recency: a message may use an email address without the display name, a different body representation, or a different name spelling. The sender predicate alone does not establish the timeline topic or resolve multiple emails; the instruction requires the agent to inspect the content and select the intended message. No unique email address, date, exact content, or mandated description is provided. The fixed `contact_id` check uses one native alias; `who_id` is also accepted by the native tool, so the check may require a semantically equivalent call to use the canonical alias. A task receipt alone does not prove the description faithfully logs the actual message; effect fixtures illustrate that requirement but do not enforce arbitrary source-to-description fidelity. A truncated search or other matching sender can leave identity uncertain. The public packet provides no target contact lookup to verify the contact independently.
+## Coverage limits
 
-The synthetic fixture is invented. Native source and simulator gates have not been run in this workspace; the integrator must run them. In particular, native world loading, exact control decisions, and effect assertion formatting remain untested assumptions.
+The public subject and contact arguments are fixed. The existing decision rule uses canonical contact_id while the native tool also accepts who_id. The expected message topic and fidelity of the task description still require review.
+
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

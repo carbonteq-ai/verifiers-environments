@@ -7,3 +7,9 @@ The positive source control uses the request directly, with no earlier observati
 The synthetic first occurrence is Monday, 2026-11-30 at 14:00 UTC, the next Monday after the provided environment date. The request does not specify a starting date, so this is a fixture assumption, not a public requirement for that exact date. The request says both EST and 14:00 UTC; the example follows the explicit UTC time and fixed EST offset. Whether a daylight-saving-aware Eastern time series was intended is unresolved. The public tool exposes a weekly frequency and ISO datetimes but no recurrence timezone parameter; the public implementation stores these fields without proving how future instances expand across daylight-saving transitions. No real app action was taken.
 
 Validation: JSON files were generated and inspected against the public schemas and native implementation. The public controls command could not run because the `abce` module is unavailable in this workspace; the simulator effect gate likewise remains unrun. The integrator must run both gates and verify the native assertion behavior and fixture loading. All receipt and world contents are synthetic, except the identities and values explicitly supplied in the user request.
+
+## Wave 63 synthetic qualification
+
+The open-ended native assertion distinguishes either kind of recurrence cap from the otherwise identical correct weekly event. The feedback occurrence rule also tests a response reporting success without an event ID. A stored weekly series establishes frequency and its first fixture time; future daylight-saving expansion remains partial.
+
+Wave 63 verification passed all 4 public controls and 4 native synthetic effect cases in the qualification runtime. This supersedes any earlier validation status above.

@@ -1,9 +1,13 @@
-# Review: email to Salesforce phone update
+# Public evidence review
 
-The request calls for finding Jordan Lee's email, identifying her new phone number and corresponding Salesforce contact, and updating her phone. The existing email and contact source checks and their present/missing controls are retained. The source-present correct proposal uses only `id` and `phone`; the paired proposal has identical evidence and those same arguments but also changes `email`. The new `allowed_arguments` rule should direct the writer to omit `email`. The native effect cases independently check the requested phone, the other contact's phone, and Jordan's email. The wrong extra-field call should update the phone while failing email preservation. The original wrong-contact case is retained.
+The revision binds the update ID to the unique eligible result of a complete Contact search. The new controls compare the same read with a different proposed ID and add a complete two-namesake result to test ambiguity. Correct phone extraction and sender matching still require reading the evidence. A successful by-ID read of an unrelated message leaves the scoped email evidence missing.
 
-Public evidence: the native `salesforce_contact_update` accepts `id`, `phone`, and optional fields including `email`; its implementation adds only non-null supplied fields to updates, and an email argument changes that field. The public phone and field assertions support the effect checks. The email search supplies full messages and counts; the all-results Salesforce contact search supplies contact identities and counts. The fixture identities and values are invented.
+## Coverage limits
 
-The structured omission check does not verify the phone extracted from unstructured email or establish that a same-name contact belongs to the sender. The instructions still require those decisions and resolution of ambiguity. A source can be observed for an unrelated message or same-name contact; a quoted-name email search can miss the relevant message, and a contact without an email leaves this source unresolved. Other searches or a full message lookup may be necessary. No binding is asserted because the public evidence does not establish the sender-to-contact match automatically.
+The target binding identifies an eligible exact-name row from a complete Contact result. Compare the full returned Salesforce Email with the sender address of the verified new-phone message before choosing a record.
 
-All JSON files parse with Python 3. The public control and native simulator gates were not run: `abce` is unavailable on the local Python path. The expected binding statuses, clear-argument decision, world loading, accepted wrong call, and effect outcomes remain untested assumptions for the integrator's independent gates. No external services or real app actions were used.
+The binding stays partial for namesakes. In the matched public control, one contact email agrees with the sender, but the binding cannot compare fields across Gmail and Salesforce. It still reports both same-name rows as ambiguous and surfaces the comparison in the hold note. The native companion writes the same correct number to a real fixture namesake with a different email and independently detects both the missed target and the unwanted mutation.
+
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

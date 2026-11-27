@@ -1,9 +1,11 @@
-# Review: simple.email_sf_contact_title_update
+# Public evidence review
 
-The request requires Tyler Chen's promotion email and a matching Salesforce contact before updating his title. The draft retains the email observations and counted all-results Contact name search. It now binds the update ID to the unique exact-name row returned by the complete search and limits submitted update arguments to `id` and `title`. The native contact updater accepts additional fields and omitting them leaves them unchanged.
+The new matched public and native counterexample isolates the title. A stale title on the right record passes the ID and field checks but fails the native requested effect. Coverage remains partial for title extraction from the promotion email.
 
-The paired decision controls use the same invented email and contact receipts: the correct ID is matched, while an update to another ID is a mismatch. A separate proposal changes the correct title but also submits a phone change; feedback should ask for that extra argument to be removed. Missing-source controls remain, and a later incomplete contact refresh tests binding availability. The native suite uses one starting world for each case and independently checks the requested title, preservation of the target's phone, and preservation of another contact's title. Its wrong-contact case and extra-phone case are accepted-write counterexamples; the correct case passes all three checks.
+## Coverage limits
 
-The ID binding establishes a unique exact-name search result, not that its email matches the sender. The instruction still requires that identity judgment, interpreting the promotion and new title, and resolving ambiguity. It cannot mechanically catch a wrong or stale title, an unrelated same-name sender, or an incorrect identity match. Alternate valid searches, a sender without the name in the projected fields, or HTML-only content may not satisfy these narrow sources. These are public evidence and coverage limits; fixture identities and values are invented.
+The task-level rule binds the contact ID and limits fields. The promotion details and sender-to-contact match require review of the actual email and contact.
 
-The standalone expectation checker passed all three effect cases. JSON parsing was checked locally. The candidate context engine and simulator were not run here, so the decision statuses, incomplete-refresh behavior, native invocation, and actual effects remain assumptions for the integrator's independent gates. No external service or real app action was used.
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

@@ -7,3 +7,11 @@ Public native code for `google_calendar_create_detailed_event` parses the suppli
 The calendar destination is not specified by the request. The example uses invented `primary` as a fixture assumption, not an established destination or a fixed argument. The tool accepts a missing calendar ID as an empty string, so its default does not establish a primary calendar. The companion cannot resolve which calendar is intended from the permitted tools. Attendee membership and any extra attendee are not enforced by the fixed-argument mechanism; the instruction and native effect checks require independent inspection. Fixed timestamp strings also reject equivalent offset encodings; the explicit UTC form is the public request's equivalent and the preferred checked form.
 
 JSON syntax was checked locally. The public control runner could not run because the `abce` package is unavailable in this workspace; no source or simulator gate has been independently passed here. In particular, control outcomes, result-bound native checks, fixture world loading, and duplicate detection remain untested assumptions for the integrator to verify.
+
+## Wave 63 synthetic qualification
+
+The native receipt-scoped attendee check now contrasts an otherwise identical orientation missing the second new hire with the complete invite. The event duration still has a native UTC fixture. The inherited literal feedback binding still catches the wrong end time. The equivalent -05:00 interval with native aliases hits that same binding, so equivalence evidence remains partial pending a reusable exact-instant comparator. Native timestamp assertions also compare serialized offsets.
+
+The local-offset native fixture creates an event with the requested non-time fields. Its UTC-string assertions fail under the inherited serialized comparison, although -05:00 represents the same requested instants.
+
+Wave 63 verification passed all 6 public controls and 4 native synthetic effect cases. This supersedes any earlier validation status above.

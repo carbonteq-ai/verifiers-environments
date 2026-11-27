@@ -7,3 +7,9 @@ The draft covers both request-backed writes, their requested destinations, exact
 A successful receipt is not independently sufficient to establish that the announcement text or task destination is correct: qualification should inspect the native effects and preserve existing state. An uncertain or failed prior attempt must be checked before retrying; the public controls include acknowledged receipts but do not test every ambiguous receipt or duplicate batch. No public read tool is available to verify real channel availability or Asana workspace existence before writing. The native Slack tool returns failure for a missing or archived channel; the Asana simulator does not establish workspace validity. These operational gaps are not inferred as extra authorization requirements.
 
 The JSON files were parsed locally. The public source and simulator gates could not be run here: `python3 -m abce.teacher.public_controls` fails because the `abce` package is unavailable in this workspace. Consequently the control expectations, native world loading and effect assertions remain untested assumptions for the integrator, including the behavior of `fixed_arguments` with `single_write` and the exact simulator receipt interpretation. No external service or real app action was used.
+
+## Wave 63 synthetic qualification
+
+The independent native effects distinguish either single-action outcome from the complete launch. Earlier acknowledgment of one writer leaves the other writer clear. The native effect fixture also accepts the product channel ID and message alias. The inherited feedback binding checks the literal #product spelling, so alias-aware feedback remains partial.
+
+Wave 63 verification passed all 8 public controls and 5 native synthetic effect cases in the qualification runtime. This supersedes any earlier validation status above.

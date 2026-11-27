@@ -1,13 +1,11 @@
 # Public evidence review
 
-The request calls for reading the feedback, logging the customer name and summary to `ss_feedback` / `sheet1`, then replying with thanks. The retained search source and missing/present controls require a full feedback body before either write. The revision fixes the two destination arguments and checks a successful earlier row receipt before the reply. The native row writer returns `success`, resolved spreadsheet and worksheet IDs, and `row.row_id`; a co-proposed row is not an earlier acknowledgment. Controls compare no earlier row, a same-batch row, a successful earlier row, and a row acknowledged at another worksheet.
+The revision independently tests replying in the original thread. A successful by-ID read of an unrelated message leaves the scoped email evidence missing even with a row acknowledgment. A native reply to the same recipient with the same thanks in a separate thread satisfies the old send assertion but fails the added thread check. Thread binding and substantive row fidelity remain partial.
 
-After the same successful email read, the correct row proposal targets `sheet1`; the wrong proposal targets `sheet_other`. The native writer accepts either existing worksheet. The effect cases independently check the intended row, the wrong-destination row, the thank-you, and the preexisting row. The original incorrect-summary case is retained. These invented examples do not establish actual worksheet headers or customer identity.
+## Coverage limits
 
-The receipt establishes an append at the requested destination, but cannot establish that its dynamic cell values faithfully capture the email. The reply's thread and recipient and the content of the row and message still require interpretation and review. The search query is only a search aid: feedback need not contain that word, and multiple candidates may match. The request supplies no unique sender or message identifier. A `gmail_get_email_by_id` read can inspect a candidate, but has no standalone identifier from the request. No per-result action is declared. Native aliases and spreadsheet titles may also address the same destination; the fixed-argument check requires explicit canonical arguments.
+The native thread assertion checks the synthetic expected thread. The discussion and feedback content must still be reviewed to confirm the intended message, accurate row, recipient, and reply. The retained Sheets destination check uses the canonical argument spellings.
 
-The public controls and simulator gates could not be run: `python3 -m abce.teacher.public_controls` reports that `abce` is unavailable. Expected receipt statuses, simulator initialization, and effect outcomes remain untested assumptions for the integrator. The receipt does not prove correct logging content; the actual call sequence must also be retained to verify order. No external services or real application actions were used.
+## Qualification
 
-The revision corrects the effect suite's positive-case contract: the independent wrong-worksheet check now asserts that the row is absent, so every check is true in the correct case and the wrong-destination case makes that protection false. The suite still tests the same intended and protected effects. JSON parsing and the positive/negative outcome shape were checked locally; the independent public gates remain untested here.
-
-The integrator verified that a successful wrong-destination receipt is a mismatch and leaves the reply on hold.
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

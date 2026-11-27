@@ -1,11 +1,13 @@
 # Public evidence review
 
-The request requires the new direct mobile from Marcus Rivera's email and an update to his Salesforce contact. The digest matches the packet. All fixture IDs, addresses, numbers, and records are invented.
+The revision binds the update ID to the unique eligible result of a complete Contact search. The new controls compare the same read with a different proposed ID and add a complete two-namesake result to test ambiguity. Correct phone extraction and sender matching still require reading the evidence.
 
-The retained source controls contrast full email and contact observations with each read missing. The Salesforce name lookup is counted and name-filtered; the email source accepts full-message responses from either Gmail tool. These observations do not prove that the sender is Marcus, that the body contains his current direct mobile, or that the contact is the sender. A name search can have multiple matches and an email search can miss relevant messages. Resolving identity, conflicts, and the number still depends on interpreting the evidence; the contract does not bind the contact ID or extracted number. The instruction directs that judgment. No exact miss is asserted.
+## Coverage limits
 
-The revision adds an `allowed_arguments` check for `id` and `mobile_phone`, grounded in the request to update the mobile. The public native contact tool has distinct optional `phone` and `mobile_phone` parameters and only includes non-null fields in its update; an omitted phone is preserved. The paired decision controls use identical complete synthetic reads: the correct call sets the mobile alone, while the wrong call also sets `phone`. The latter should request omission of `phone` even though all required reads succeeded. This check does not enforce that mobile_phone is supplied or has the correct value.
+The target binding identifies an eligible exact-name row from a complete Contact result. Compare the full returned Salesforce Email with the sender address of the verified new-mobile message before choosing a record.
 
-The retained native effect cases independently check the intended mobile and preservation of Marcus's main phone and the other contact's mobile. The added case sets both phone fields: the intended mobile succeeds while the main-phone preservation check fails. Each case uses the same starting world. The public standalone expectation checker passed for all four cases. It validates the synthetic expectations, not actual native execution.
+The binding stays partial for namesakes. In the matched public control, one contact email agrees with the sender, but the binding cannot compare fields across Gmail and Salesforce. It still reports both same-name rows as ambiguous and surfaces the comparison in the hold note. The native companion writes the same correct number to a real fixture namesake with a different email and independently detects both the missed target and the unwanted mutation.
 
-The source and simulator gates were not run in this workspace; schema interpretation, decision statuses, and actual native effects remain for the integrator to verify. In particular, the expected binding statuses for the allowed-argument controls are untested assumptions. No external service or real app action was used.
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

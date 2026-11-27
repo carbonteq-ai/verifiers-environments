@@ -1,7 +1,11 @@
-The request requires locating the enthusiastic email and the corresponding Salesforce lead before changing that lead's rating to Hot. The draft requires both sources, binds the update ID to the unique exact-name lead in the complete search response, and fixes the rating. The instruction calls for comparing the sender and lead and preserving other fields. The source-present control supplies both synthetic receipts; the missing-email control holds the write. The wrong-target control tests ID binding, and an incomplete refresh tests stale target evidence. The synthetic effects contrast the intended update with an update to a different, similarly named lead and check preservation of its rating and the intended lead's company.
+# Public evidence review
 
-Public evidence: Gmail's full search returns message fields with success, messages, and total_count; Salesforce's find-records tool searches substrings, returns results and total_count, and supports all results. Salesforce lead update takes an ID and optional rating and other fields. Thus a first-result search or an unverified name alone is insufficient. The email fixture and both lead identities are invented.
+The revision accepts a full message read by ID and limits the lead write to ID and rating. The same evidence with an added company field triggers omission feedback. Native effects detect the unwanted company mutation even when Hot is written successfully.
 
-Limitations: the engine cannot compare the sender address with the lead Email or judge enthusiasm from arbitrary prose, so source observation is not proof of either; those remain explicit review obligations. The particular quoted-name search, exact from_name and plain-text body are conservative and can miss legitimate messages, including HTML-only mail, alternate sender display names, or messages found through another query or ID. Likewise the name search can miss a lead whose name differs. Multiple exact-name leads remain ambiguous even when their email could resolve them. Other supplied update arguments are not mechanically prohibited. The synthetic controls do not prove those obligations.
+## Coverage limits
 
-The candidate engine and simulator packages are not installed on this authoring path (python3 cannot import abce), so source and effect gates were not run here. The integrator must run both gates and inspect any diagnostics, including the incomplete-refresh expectation and native assertion/world compatibility. No real application actions were performed.
+The lead binding uses a complete exact-name candidate set. Assess enthusiasm and compare the sender to the matched lead before writing.
+
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

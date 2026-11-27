@@ -7,3 +7,9 @@ Public evidence: `google_calendar_create_detailed_event` accepts the mapped argu
 The fixed-argument check does not enforce attendee or date values; the instruction and synthetic native effects cover these for review, and qualification must independently catch wrong dates, attendee, destination, and other unintended changes. ISO midnight and an exclusive end are a reasonable interpretation of a two-day all-day span, but the public implementation merely stores datetimes and does not itself establish real Google Calendar API semantics or timezone behavior. The synthetic fixtures do not establish production calendar behavior.
 
 The local Python environment cannot import `automationbench_v1`, so the public source-control and simulator gates were not run here. JSON syntax was checked locally; schema compatibility, control statuses, native state loading, and simulator outcomes remain untested assumptions for the integrator's independent gates. No real calendar action was taken.
+
+## Wave 63 synthetic qualification
+
+Independent native controls distinguish a truncated one-day interval from a missing invitation. The complete effect qualifies with naive fixture dates or explicit UTC midnight boundaries. The event calendar remains a synthetic destination because the request does not name one.
+
+Wave 63 verification passed all 4 public controls and 5 native synthetic effect cases in the qualification runtime. This supersedes any earlier validation status above.

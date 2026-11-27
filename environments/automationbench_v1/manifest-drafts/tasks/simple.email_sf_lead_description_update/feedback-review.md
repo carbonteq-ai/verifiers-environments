@@ -1,11 +1,11 @@
-# Review
+# Public evidence review
 
-The request calls for finding Sarah Johnson's email and adding its signature's LinkedIn URL to her Salesforce lead description. The draft retains the email and exact-name lead search prerequisites and binds the update's `id` to the unique eligible lead returned by the complete lead search. Once both reads are present, the paired controls propose the same description to either the returned ID or a different ID; the latter must be held as a binding mismatch. Controls also cover a missing email, an incomplete newer lead read, and two same-name leads. The binding alone does not establish that a unique same-name lead is the email sender; compare email addresses and other identity evidence before writing.
+The revision restricts updates to lead ID and description. Identical reads contrast a description-only proposal with an extra status change, and native effects expose the collateral status mutation. A second native counterexample includes the URL but drops the prior note. Arbitrary note preservation and URL extraction remain partial.
 
-The synthetic native cases start from the same world. The correct call updates the intended description while preserving another lead's description and the target's status. The wrong-destination call is accepted by the writer and changes the other lead; separate assertions detect both the missing intended effect and the damaged protected record. All fixture contents and identities are invented. The standalone expectation checker passed both cases; it checks the expected contrast, not actual simulator execution.
+## Coverage limits
 
-Public native code shows full Gmail search results expose message bodies and Salesforce's all-results search returns a count and lead records. The update replaces the supplied description. The instruction therefore asks to retain existing content. This revision adds destination binding to the baseline; its source checks and native effect cases remain intact.
+The lead binding uses a complete exact-name candidate set. Sender identity, signature URL extraction, and preservation of arbitrary description text require reviewing the observed records and proposed description.
 
-The current structured rules cannot extract and bind the signature URL or preserve arbitrary existing description text. A wrong URL or an overwritten note can pass the ID binding and needs inspection of the actual email, lead and write. The source predicates also cannot prove that the URL is in the signature or that the matching names denote the same person. Name-based email search may miss a sender represented only by an address, and HTML-only content is not covered. No action is declared because the request does not establish a per-record target population.
+## Qualification
 
-The public controls and simulator were not run: their environment packages are unavailable here. Source decisions, fixture loading, native acceptance, and actual assertion outcomes remain assumptions for the integrator's gates. The scoring digest is copied from the packet, not independently recomputed.
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

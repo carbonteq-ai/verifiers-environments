@@ -1,7 +1,11 @@
-# Review: simple.event_asana_calendar
+# Public evidence review
 
-The request supplies the Asana task name and `ws_ops` workspace directly. The draft covers that request-only write, fixes both arguments, and holds a repeat after an acknowledged successful creation. The public native implementation records the supplied workspace and name in a `create_task` action and returns `success`, `status`, and `results[0].id`. The positive control proposes both requested arguments; the wrong-workspace control and synthetic native effect contrast expose a plausible incorrect write. The acknowledged control covers a duplicate. There is no source-missing control because this stage has no read prerequisite.
+Coverage remains partial. The calendar has no public destination or timezone, so the Asana contract is retained and the added native effect contrast uses a synthetic calendar and local wall-clock values. The matched Asana creation accompanies the one-hour kickoff, a 30-minute kickoff, and an omitted calendar stage. The fixture calendar does not assert a user-authorized destination.
 
-The calendar stage is deferred: the request does not specify a calendar ID or timezone, and the two permitted tools offer no calendar or timezone lookup. The calendar writer accepts a calendar ID and ISO date-times, appends an event, and does not establish which calendar or timezone the user intended. The title, March 5 at 11:00, and one-hour duration are public, but they do not resolve destination or timezone. A wrong calendar, timezone, start, or duration could produce a successful yet incorrect write; qualification must inspect the actual event and preserve existing events. No assertion that a particular calendar or timezone is authorized is made here.
+## Coverage limits
 
-The effects are synthetic; `ws_other` and the receipt identity are invented. The effect check tests recorded Asana action parameters, not external Asana state. Native calendar effects and full simulator/source gates have not been run locally; the integrator must run them. The public code shows the receipt structure, but the local environment may not include the runtime required to execute the gates.
+The calendar stage is covered by synthetic native effects. A real calendar destination and timezone remain unresolved. The assertion normalizes the synthetic naive timestamps with a UTC suffix for comparison.
+
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.

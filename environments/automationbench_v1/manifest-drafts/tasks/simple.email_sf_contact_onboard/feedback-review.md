@@ -1,9 +1,11 @@
-# Review: simple.email_sf_contact_onboard
+# Public evidence review
 
-The welcome email must be read before creating one contact with its details and Acme Corp as company. The source-present control supplies a full synthetic message; the no-read and metadata-only controls leave it missing. The matching correct and wrong-email proposals use the identical full read. Feedback should direct the wrong proposal to use `mira.vale@example.test`, the address in that email. The source check does not parse free-form email bodies into structured contact fields, so this correction depends on interpreting the instruction and evidence; the two proposals have the same source and occurrence statuses. The native effect cases independently contrast those calls with the same synthetic account ID and verify the unrelated existing contact remains present.
+A matching welcome subject with an empty body leaves the evidence missing. An otherwise correct native contact creation without the synthetic account link fails the requested effect while preserving the unrelated contact. Coverage is partial because the available tools cannot resolve the Acme Corp account.
 
-The revision adds a single-write acknowledgment rule: a successful create returning `contact.Id` holds a subsequent create. The paired prior-acknowledgment control tests this separately from the wrong-email decision. The native create implementation appends a contact and returns `success` and a display contact; the display schema uses `Id`. An acknowledgment does not establish that the contact's fields were correct. The effect checks use an invented account ID solely to compare stored fields, not as evidence of Acme's identity.
+## Coverage limits
 
-The allowed tools expose no account lookup, and the create tool accepts an account ID but neither resolves a company name nor validates the ID. Therefore Acme Corp's mapping is unresolved; an arbitrary ID or description cannot establish it. Email selection and field extraction also remain dependent on interpretation: the welcome subject and plain-text body are imperfect proxies, results may be truncated, and several messages may match. A relevant HTML-only or differently titled message may not satisfy this source. No complete population or unique email is claimed.
+The create tool accepts an account ID. The available tools provide no public way to establish which ID belongs to Acme Corp. The synthetic account ID exercises the native association effect. Name, address, and title extraction still require interpreting the welcome message.
 
-The standalone synthetic expectation check passed. JSON syntax was checked. The actual public source controls and simulator effects were not run; the integrator must verify their statuses, acknowledgment handling, and native state outcomes. No external service or real app action was used.
+## Qualification
+
+The public decision controls and synthetic native effects passed under the author qualification runtime. The evidence uses invented identities and state.
