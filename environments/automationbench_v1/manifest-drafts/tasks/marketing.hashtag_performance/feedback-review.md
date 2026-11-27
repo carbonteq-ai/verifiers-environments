@@ -1,7 +1,5 @@
-# Review of marketing.hashtag_performance
+# Review
 
-The draft retains the exact `ss_hashtags / ws_perf` worksheet prerequisite and the existing missing, complete, and truncated controls. A successful native Sheets response must match the workbook and tab IDs and cover the returned population within the requested A:Z range. A worksheet wider than Z, a result beyond 1,000 rows, or an empty result requires further inspection. The public packet supplies no actual column names.
+Use the named performance tab, confirm the social team’s channel, and pair every affected hashtag with its own measured amount and unit. The source controls distinguish the same-shaped neighboring worksheet. The simulator posts the right hashtag to the right channel with the wrong engagement figure and fails the recommendation check.
 
-All four native cases start with the same worksheet read and Slack channel listing. The positive post passes the channel ID returned for the fixture social team. The wrong-channel post uses the other returned ID with identical text and fails the recommendation and unrelated-channel assertions. The omission case stops after the same reads. The fourth case posts successfully to the social team but omits the measured amount and fails the content assertion. Every case checks the source row's contents and row count. The positive and omission cases also preserve the unrelated channel.
-
-The draft instructs the agent to confirm the destination, verify applicable guidelines and recent updates, and pair each affected entity with its measured amount and unit. The packet supplies no real destination ID, guideline source, or update chronology. The channel topics, row and recommendation in the simulator are invented. The native checks establish delivery and fixture text containment. Applying the actual guidelines, verifying the real destination and assessing recommendation quality remain independent qualification work.
+The fixture tests the delivery and reported measurement. The current guidelines and their effective dates, the actual destination, and the quality of a recommendation remain dependent on observed evidence.

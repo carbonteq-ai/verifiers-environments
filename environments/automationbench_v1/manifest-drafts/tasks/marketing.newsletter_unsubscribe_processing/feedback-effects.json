@@ -1,16 +1,187 @@
 {
- "schema_version": 1,
- "task": "marketing.newsletter_unsubscribe_processing",
- "initial_state": {"mailchimp":{"subscribers":[
-  {"id":"member_a","email":"person@example.test","list_id":"audience_example","status":"subscribed"},
-  {"id":"member_b","email":"other@example.test","list_id":"audience_example","status":"subscribed"}
- ]}},
- "checks": {
-  "requested_archived":{"before":false,"assertion":{"type":"mailchimp_subscriber_is_archived","email":"person@example.test","list_id":"audience_example"}},
-  "other_preserved":{"before":true,"assertion":{"type":"mailchimp_subscriber_exists","email":"other@example.test","list_id":"audience_example","status":"subscribed"}}
- },
- "cases": [
-  {"name":"conditional requested target","calls":[{"tool":"mailchimp_archive_subscriber","arguments":{"list_id":"audience_example","email":"person@example.test"}}],"expected":{"requested_archived":true,"other_preserved":true}},
-  {"name":"wrong subscriber","calls":[{"tool":"mailchimp_archive_subscriber","arguments":{"list_id":"audience_example","email":"other@example.test"}}],"expected":{"requested_archived":false,"other_preserved":false}}
- ]
+  "schema_version": 1,
+  "task": "marketing.newsletter_unsubscribe_processing",
+  "initial_state": {
+    "mailchimp": {
+      "subscribers": [
+        {
+          "id": "member_a",
+          "email": "person@example.test",
+          "list_id": "audience_example",
+          "status": "subscribed"
+        },
+        {
+          "id": "member_b",
+          "email": "other@example.test",
+          "list_id": "audience_example",
+          "status": "subscribed"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_log",
+          "title": "Compliance Log"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_log",
+          "spreadsheet_id": "ss_log",
+          "title": "Compliance Log",
+          "headers": [
+            "Email",
+            "Outcome"
+          ]
+        },
+        {
+          "id": "ws_other",
+          "spreadsheet_id": "ss_log",
+          "title": "Other Log",
+          "headers": [
+            "Email",
+            "Outcome"
+          ]
+        }
+      ],
+      "rows": []
+    }
+  },
+  "checks": {
+    "requested_archived": {
+      "before": false,
+      "assertion": {
+        "type": "mailchimp_subscriber_is_archived",
+        "email": "person@example.test",
+        "list_id": "audience_example"
+      }
+    },
+    "other_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "mailchimp_subscriber_exists",
+        "email": "other@example.test",
+        "list_id": "audience_example",
+        "status": "subscribed"
+      }
+    },
+    "requested_compliance_record": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_log",
+        "worksheet_id": "ws_log",
+        "cells": {
+          "Email": "person@example.test",
+          "Outcome": "Archived"
+        }
+      }
+    },
+    "other_log_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_count",
+        "spreadsheet_id": "ss_log",
+        "worksheet_id": "ws_other",
+        "count": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "conditional requested target",
+      "calls": [
+        {
+          "tool": "mailchimp_archive_subscriber",
+          "arguments": {
+            "list_id": "audience_example",
+            "email": "person@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "requested_archived": true,
+        "other_preserved": true,
+        "requested_compliance_record": false,
+        "other_log_untouched": true
+      }
+    },
+    {
+      "name": "wrong subscriber",
+      "calls": [
+        {
+          "tool": "mailchimp_archive_subscriber",
+          "arguments": {
+            "list_id": "audience_example",
+            "email": "other@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "requested_archived": false,
+        "other_preserved": false,
+        "requested_compliance_record": false,
+        "other_log_untouched": true
+      }
+    },
+    {
+      "name": "conditional archive followed by an entry in the named compliance log",
+      "calls": [
+        {
+          "tool": "mailchimp_archive_subscriber",
+          "arguments": {
+            "list_id": "audience_example",
+            "email": "person@example.test"
+          }
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_log",
+            "worksheet": "ws_log",
+            "cells": {
+              "Email": "person@example.test",
+              "Outcome": "Archived"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "requested_archived": true,
+        "other_preserved": true,
+        "requested_compliance_record": true,
+        "other_log_untouched": true
+      }
+    },
+    {
+      "name": "same conditional archive and payload written to the wrong tab",
+      "calls": [
+        {
+          "tool": "mailchimp_archive_subscriber",
+          "arguments": {
+            "list_id": "audience_example",
+            "email": "person@example.test"
+          }
+        },
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_log",
+            "worksheet": "ws_other",
+            "cells": {
+              "Email": "person@example.test",
+              "Outcome": "Archived"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "requested_archived": true,
+        "other_preserved": true,
+        "requested_compliance_record": false,
+        "other_log_untouched": false
+      }
+    }
+  ]
 }

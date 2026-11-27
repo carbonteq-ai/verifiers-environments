@@ -1,7 +1,5 @@
 # Patent monitoring
 
-The existing worksheet read requires the specified spreadsheet and tab, named-cell rows, and agreement with the reported population. The added empty-result rule accepts only a scoped native read with no rows, integer zero counts, and an explicit `has_more: false`. A string count, truncated empty page, or mismatched sheet cannot justify an empty summary. The send instruction asks for evidence, roadmap risks, and tentative competitor signals, and scopes any empty finding to the worksheet.
+The packet names the two authorized audiences. The Gmail audience rule checks To, CC and BCC independently and permits either separate approved messages or a combined send. Control cases cover an extra address in each role. The rule bounds the audience per call; delivery to both teams still requires the native outcome checks.
 
-The synthetic Gmail checks retain the original filing-summary and omitted-recipient cases. The added assertion distinguishes a qualified roadmap implication from an unsupported certainty claim when both messages have the same recipients and filing details. These assertions measure specific synthetic content, while the public controls separately test the read prerequisite.
-
-Actual worksheet headers, recency, roadmap overlap, and legal significance still require review. Recipient routing and summary accuracy are outside the source rule. Equivalent argument aliases, projections beyond A:Z, and complete pagination for more than 1,000 rows still need separate qualification.
+Native effects demonstrate the qualified summary, the omitted legal team, an unsupported certainty claim, a permitted CC and a copied outsider. The retained scoped empty-source rules distinguish a confirmed empty read from partial, malformed and wrong-tab reads. Filing recency, roadmap overlap and legal significance still require content review. Worksheet column and row limits remain.

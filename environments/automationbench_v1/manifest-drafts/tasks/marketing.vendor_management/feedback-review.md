@@ -1,7 +1,5 @@
-# Marketing vendor contracts
+# Vendor management
 
-Before Gmail or Slack can reach write inspection, read the requested contract rows and the full messages from a Gmail subject search for vendor management. The controls exercise both Gmail search tools, missing and truncated results, metadata without message bodies, and scope changes that return only the superseded policy by message ID or label. The Gmail decision fixtures use actual simulator responses, including numeric timestamps.
+Retained controls test both Gmail search tools, complete and partial results, message bodies and searches restricted to only the superseded message. A complete query result does not establish authority, applicability or supersession.
 
-A complete search covers its query. Use current applicable guidance from a verified authority to establish the expiry window, effective date, action and destination. The typed checks establish that evidence is present. Policy authority, alternate titles, supersession, dates, routing and verbatim free text remain instructions. Confirm worksheet headers and full population, especially if the A:Z range or 1,000-row limit excludes data.
-
-The native Gmail fixture uses invented contract and policy records. The paired cases read the same contract and both policy versions, then send to the current or superseded recipient, or round the contract amount. Checks distinguish the stored effects and verify row preservation. Slack controls cover evidence availability only. All sends ran within the simulator.
+The native same-read pair now catches using the superseded 30-day rule for the invented Juniper contract 25 days out, while the correct renewal and recipient still pass. Existing cases retain the current and superseded destinations, exact amount, and preserved source. The date window, recipients, vendor fields and amounts are fixture values. Slack remains limited to source controls.
