@@ -7,3 +7,7 @@ The paired native cases stage a draft and post identical progress text. Only the
 The public playbook discovery check recognizes a visible message containing “playbook” from the named room. An authoritative, current playbook may require additional history or thread reads. Verify every outcome mentioned in the update against the tool results. The typed destination rule checks the canonical name. Equivalent observed room IDs and the `channel_name` alias are outside its coverage. The truth of the Slack text, the authorized next stage, the template or signer selection, calendar availability, the talking-points content, and other action sequencing still require verification.
 
 Public tool contracts used here are `slack_list_channel_messages` for room-scoped message discovery, `slack_send_channel_message` for delivery, and `docusign_create_envelope_from_template` with explicit `status: created` for draft staging. The synthetic assertions use native `slack_message_exists` and `docusign_envelope_exists`.
+
+## Wave 59
+
+The paired effects exercise the requested preparation block on two invented calendars while preserving the existing booking and the baseline draft and update. The public request does not specify a calendar or availability policy, so the companion leaves calendar selection to discovery.

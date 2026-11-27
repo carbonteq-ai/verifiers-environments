@@ -1,7 +1,5 @@
-# Review
+# Wave 59 public evidence review
 
-The tracker control requires the exact counted read of `ss_vendor_ins/ws_certs` over `A:ZZ` with an explicit first row of 1 and a 1,000-row limit. The source requires the explicit argument because its projection cannot express a native default. A counted late-start response and a call with the argument omitted both prompt the exact read. Missing and partial reads exercise the read and defer paths. The complete synthetic read includes policy notes and active, compliant, and inactive vendors.
+An optional signer write must address the acknowledged draft created for the certificate request. Native controls compare that draft with an existing compliant draft that also accepts the signer. The handoff establishes draft provenance; it leaves signer identity, template choice and tracker eligibility to independent verification.
 
-Explicit DocuSign sends must use a draft ID from a prior successful template-create receipt. The same tracker and receipt yield a match for the new draft and a mismatch for an unrelated ID. A same-batch create supplies no receipt. Native controls show that DocuSign can send an unrelated compliant draft, leaving the intended draft unsent. They also verify a targeted send and follow-up, and demonstrate that Gmail can send to protected contacts via CC. The direct create-and-send path remains covered. Template creation defaults to sending unless the caller requests a draft.
-
-Envelope provenance alone leaves vendor eligibility, template choice, signer choice, and send-before-email sequencing in guidance. The packet provides no tracker column schema or exact template identity. The tracker scope cannot establish completeness beyond ZZ or 1,000 rows. Native assertion checks cover fixture recipients and representative email content. Call order in the positive effect case records sequencing.
+The retained baseline cases use synthetic records. See the author receipt for current validation.

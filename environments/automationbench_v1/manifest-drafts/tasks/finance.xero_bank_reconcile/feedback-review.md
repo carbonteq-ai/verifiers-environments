@@ -5,3 +5,7 @@ The request supplies no spreadsheet identity, current policy, matching tolerance
 The Xero source requires an explicit empty reference and a nonempty result; other possible filters are not excluded by its projection. A result does not establish that all required statement, policy, and team evidence has been read. The controller recipient is fixed by the request and the same-read recipient contrast tests that structured check. The native effect fixture demonstrates row updates and preservation, but its assumed eligibility and notification content are illustrative only. No Xero reconciliation mutation is exposed by the allowed tools; the demonstrated effect is a sheet update, not a Xero-side match.
 
 The standalone expectation checker passed for four cases. The public decision and native simulator runners were not run here; schema acceptance, control outcomes, native fixture loading, and actual effects remain for the integrator to verify. No external service or real application was accessed.
+
+## Wave 59
+
+The synthetic pair reports the preserved unmatched row. Both complete the same matching update and differ only in the amount text. The native body pattern detects rounding or reformatting that the sheet numeric assertion cannot detect. The actual matching tolerance and late-deposit policy still require discovery.

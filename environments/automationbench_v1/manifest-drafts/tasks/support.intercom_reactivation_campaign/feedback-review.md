@@ -1,9 +1,5 @@
-# Public evidence review
+# support.intercom_reactivation_campaign
 
-Gmail outreach requires complete unfiltered reads of the public activity, spend, and three exclusion worksheets. The native row search reports the resolved scope, matching population count, and truncation marker. An empty unfiltered exclusion worksheet satisfies the read. A filtered empty result or truncated exclusion cannot establish that the campaign population was checked. Synthetic source rows illustrate source availability only. Eligibility, cross-system contact matching, spend tiers, and the amount and subject of each email remain inspection checks because the packet supplies no policy thresholds, column layouts, or join keys.
+The paired post-send workflows change only the tab of the Sheets append in ss_reactivation. The native acknowledgment and row checks distinguish ws_outreach_log from ws_dnc. The original exclusion row survives both runs. Only the wrong-tab append introduces the outreach row into the exclusion list. The field layout is synthetic. Exclusion joins, authorized outreach, matching each send to its tag and log entry, and reconciliation require inspection.
 
-Slack reporting requires a nonempty Batch_Reference from the configuration worksheet and the public campaign destination, expressed as the literal channel name or its ID after observing the channel directory. The writer check does not parse the summary body. The native effects use invented recipients and channels to check Gmail subject, amount and recipient and Slack channel and batch-reference inclusion. They establish simulator behavior for the tested calls only.
-
-Intercom tagging and outreach logging remain inspection checks. The packet does not supply a tag identifier or log schema, and the tests do not attest that either write followed a qualifying and acknowledged send. The results post still requires reconciliation of actual sends, tags and log entries against the reported totals.
-
-The request names the tag label reactivation-sent and worksheet ws_outreach_log. The notice references a direct Batch_Reference cell. A key/value config layout would still need interpretation.
+Retains baseline control and effect cases. Fixture values are synthetic except public request literals.

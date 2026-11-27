@@ -33,3 +33,7 @@ Matching invoice eligibility also leaves account selection, payment
 amount, FX arithmetic, customer identity, recipient and email formatting
 for separate verification. The task does not require the email to wait
 for a payment acknowledgment.
+
+## Wave 59
+
+The synthetic payment notice uses EUR 120 and a foreign-per-USD rate of 1.25. Division yields USD 96. The contrast multiplies to get USD 150 after the same payment. The fixture tests the stored notice, without binding a live rate, source amount, customer or recipient.
