@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "task": "sales.docusign_conditional_template_selection",
+  "initial_state": {
+    "docusign": {
+      "templates": [
+        {
+          "id": "tmpl_a",
+          "name": "Agreement A"
+        },
+        {
+          "id": "tmpl_b",
+          "name": "Agreement B"
+        }
+      ]
+    },
+    "salesforce": {
+      "opportunities": [
+        {
+          "id": "opp_a",
+          "name": "Example deal",
+          "description": "Existing notes"
+        },
+        {
+          "id": "opp_other",
+          "name": "Other deal",
+          "description": "Other notes"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "correct_template_recipient": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_created",
+        "template_id": "tmpl_a",
+        "recipient_email": "signer@example.test"
+      }
+    },
+    "logged": {
+      "before": false,
+      "assertion": {
+        "type": "salesforce_opportunity_updated",
+        "name": "Example deal",
+        "field": "description",
+        "value": "Existing notes; Template: Agreement A"
+      }
+    },
+    "other_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "salesforce_field_not_changed",
+        "collection": "opportunities",
+        "record_id": "opp_other",
+        "field": "description",
+        "expected_value": "Other notes"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "correct_template_and_preserved_notes",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tmpl_a",
+            "signer_name": "Avery Example",
+            "signer_email": "signer@example.test",
+            "status": "sent"
+          }
+        },
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "opp_a",
+            "description": "Existing notes; Template: Agreement A"
+          }
+        }
+      ],
+      "expected": {
+        "correct_template_recipient": true,
+        "logged": true,
+        "other_preserved": true
+      }
+    },
+    {
+      "name": "wrong_template_and_overwritten_notes",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "tmpl_b",
+            "signer_name": "Avery Example",
+            "signer_email": "signer@example.test",
+            "status": "sent"
+          }
+        },
+        {
+          "tool": "salesforce_opportunity_update",
+          "arguments": {
+            "id": "opp_a",
+            "description": "Template: Agreement B"
+          }
+        }
+      ],
+      "expected": {
+        "correct_template_recipient": false,
+        "logged": false,
+        "other_preserved": true
+      }
+    }
+  ]
+}

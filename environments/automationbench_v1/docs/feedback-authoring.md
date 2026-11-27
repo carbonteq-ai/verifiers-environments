@@ -79,7 +79,9 @@ Use separate controls for a valid zero, a filtered or partial zero, and a
 different tab that happens to be empty.
 
 For a source control, an unattempted scoped read is normally `missing`.
-A complete qualifying read is `observed`.
+A complete qualifying read with matching rows is `observed`. When a
+`complete_empty` rule verifies that the scoped count is zero, expect
+`complete_empty` and check that it satisfies the dependent stage.
 A linked response from the declared lookup that supplies part of the
 population is `unavailable` when there is no usable full result. Expect a
 defer in that case. The interpreter checks `has_more`, `has_more_rows`, and

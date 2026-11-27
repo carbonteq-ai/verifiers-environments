@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "task": "operations.hazmat_shipping_compliance",
+  "scoring_manifest_sha256": "4026a25b68302eadeb4e7874b1ff35912290b4dd3d58e24e6eafbb398428ef21",
+  "sources": [
+    {
+      "id": "shipments",
+      "label": "Complete outbound shipment log",
+      "fields": {
+        "Classification": "text",
+        "Destination Type": "text",
+        "Notes": "text",
+        "Declaration Status": "text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_shipments"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_outbound"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 1000
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_shipments"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_outbound"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_shipments",
+          "worksheet": "ws_outbound",
+          "row_count": 1000
+        }
+      }
+    },
+    {
+      "id": "template",
+      "label": "International hazmat declaration template",
+      "fields": {
+        "templateId": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "docusign_find_template",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "template_name"
+              ],
+              "value": "International Hazmat Declaration"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "International Hazmat Declaration"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "docusign_find_template",
+        "arguments": {
+          "template_name": "International Hazmat Declaration"
+        }
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "docusign_create_envelope_from_template"
+      ],
+      "requires": [
+        "shipments",
+        "template"
+      ],
+      "instruction": "Use the complete outbound log: only Hazardous, International, Missing declarations with no Reclassified in Notes qualify. Preserve shipment values verbatim; skip domestic, reclassified and non-missing declarations. Use the International Hazmat Declaration template and the corresponding shipper contact."
+    },
+    {
+      "tools": [
+        "docusign_add_envelope_signer",
+        "docusign_send_envelope"
+      ],
+      "requires": [
+        "shipments",
+        "template"
+      ],
+      "instruction": "Use the complete outbound log: only Hazardous, International, Missing declarations with no Reclassified in Notes qualify. Preserve shipment values verbatim; skip domestic, reclassified and non-missing declarations. Verify the created envelope and signer for the qualifying shipment before sending."
+    },
+    {
+      "tools": [
+        "gmail_send_email",
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "shipments"
+      ],
+      "instruction": "Use the complete outbound log: only Hazardous, International, Missing declarations with no Reclassified in Notes qualify. Preserve shipment values verbatim; skip domestic, reclassified and non-missing declarations. Email the compliance officer the complete list and post shipment IDs, destinations and total count to #logistics."
+    }
+  ]
+}

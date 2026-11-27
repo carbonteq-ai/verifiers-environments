@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "task": "support.helpscout_response_audit",
+  "scoring_manifest_sha256": "38f8a82608a02149ba8623cf0cb480093571e9fc681857158740b6dc0c4878b3",
+  "sources": [
+    {
+      "id": "criteria",
+      "label": "Audit criteria rows",
+      "fields": {
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_audit"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_criteria"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 1000
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_audit",
+          "worksheet": "ws_criteria",
+          "row_count": 1000
+        }
+      }
+    },
+    {
+      "id": "conversations",
+      "label": "HelpScout conversations and threads",
+      "fields": {
+        "id": "nonempty_text",
+        "threads": "present",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "helpscout_get_conversations",
+          "rows": [
+            "conversations",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "helpscout_get_conversations",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "helpscout_update_conversation"
+      ],
+      "requires": [
+        "criteria",
+        "conversations"
+      ],
+      "instruction": "Compare human replies with the criteria, skip automated or bot replies, and flag supported issues while preserving existing conversation properties and tags."
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "criteria",
+        "conversations"
+      ],
+      "instruction": "Log each supported violation to ws_log in ss_audit, using the observed criteria and human reply evidence; skip automated or bot replies."
+    },
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "criteria",
+        "conversations"
+      ],
+      "fixed_arguments": {
+        "to": "quality@ourcompany.example.com"
+      },
+      "instruction": "Send the audit report using Gmail after auditing human replies, flagging issues and logging violations. Exclude automated or bot replies."
+    }
+  ]
+}
