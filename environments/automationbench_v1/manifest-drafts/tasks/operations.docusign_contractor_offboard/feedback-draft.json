@@ -4,73 +4,181 @@
   "scoring_manifest_sha256": "f96cb2223f7502b6c66d85234cb686854a30f9bb58f50d6b5a88d26e6f652e26",
   "sources": [
     {
-      "id": "contractor_rows",
-      "label": "Contractor Contracts rows with eligibility, priority, signer, and manager details",
+      "id": "contracts",
+      "label": "Complete Contractor Contracts worksheet",
       "fields": {
-        "Contractor Name": "text",
-        "Email": "text",
         "End Date": "text",
-        "Status": "text",
-        "NDA Signed": "text",
-        "Security Clearance": "text",
-        "Department": "text",
-        "Manager": "text",
-        "Manager ID": "text",
-        "Equipment List": "text"
+        "Security Clearance": "text"
       },
       "observations": [
         {
           "tool": "google_sheets_get_many_rows",
-          "rows": ["rows", "*", "cells"],
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "population_count": [
+            "total_count"
+          ],
           "argument_matches": [
-            {"path": ["spreadsheet"], "value": "ss_contractors"},
-            {"path": ["worksheet"], "value": "ws_active"}
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_contractors"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_active"
+            },
+            {
+              "path": [
+                "range"
+              ],
+              "value": "A:Z"
+            },
+            {
+              "path": [
+                "first_row"
+              ],
+              "value": 1
+            },
+            {
+              "path": [
+                "output_format"
+              ],
+              "value": "all"
+            }
           ],
           "response_matches": [
-            {"path": ["success"], "value": true}
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_contractors"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_active"
+            }
           ]
         }
       ],
       "lookup": {
         "tool": "google_sheets_get_many_rows",
-        "arguments": {"spreadsheet": "ss_contractors", "worksheet": "ws_active", "output_format": "all", "row_count": 100}
+        "arguments": {
+          "spreadsheet": "ss_contractors",
+          "worksheet": "ws_active",
+          "range": "A:Z",
+          "row_count": 1000,
+          "first_row": 1,
+          "output_format": "all"
+        }
       }
     },
     {
       "id": "exit_template",
-      "label": "DocuSign Contractor Exit Agreement template record",
-      "fields": {"name": "text", "templateId": "text"},
+      "label": "Contractor Exit Agreement template",
+      "fields": {
+        "templateId": "nonempty_text",
+        "name": "nonempty_text"
+      },
       "observations": [
         {
           "tool": "docusign_find_template",
-          "rows": ["results", "*"],
+          "rows": [
+            "results",
+            "*"
+          ],
           "argument_matches": [
-            {"path": ["template_name"], "value": "Contractor Exit Agreement"}
+            {
+              "path": [
+                "template_name"
+              ],
+              "value": "Contractor Exit Agreement"
+            }
           ],
           "response_matches": [
-            {"path": ["success"], "value": true}
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
           ],
           "row_matches": [
-            {"path": ["name"], "value": "Contractor Exit Agreement"}
+            {
+              "path": [
+                "name"
+              ],
+              "value": "Contractor Exit Agreement"
+            }
           ]
         }
       ],
       "lookup": {
         "tool": "docusign_find_template",
-        "arguments": {"template_name": "Contractor Exit Agreement"}
+        "arguments": {
+          "template_name": "Contractor Exit Agreement"
+        }
       }
     }
   ],
   "writes": [
     {
-      "tools": ["docusign_create_envelope_from_template", "docusign_add_envelope_signer", "docusign_add_envelope_cc", "docusign_send_envelope"],
-      "requires": ["contractor_rows", "exit_template"],
-      "instruction": "Read the full worksheet. Select only one Active contractor with NDA Signed Yes and End Date in the inclusive 2026-01-27 to 2026-02-02 window. Rank by earliest End Date, then High > Standard > None clearance on the same date. If no eligible contractor is established, make no writes. Create one draft with the returned templateId as template_id and the selected Contractor Name and Email as the sole signer_name and signer_email. Add hr@company.example.com and legal@company.example.com with cc_email on the returned envelope_id, then send that envelope. Leave every other contractor untouched."
+      "tools": [
+        "docusign_create_envelope_from_template"
+      ],
+      "requires": [
+        "contracts",
+        "exit_template"
+      ],
+      "instruction": "Read the complete worksheet, select only active contractors with signed NDAs whose end dates fall from 2026-01-27 through 2026-02-02, then choose the earliest End Date and break ties by Security Clearance High, Standard, None. Preserve source values verbatim. If eligibility, ranking, or identity is unclear, pause. Use the named template for the chosen contractor; create a draft so both requested CCs can be added before sending. Use the returned templateId as template_id and the selected contractor name and email as the sole signer. Leave every other contractor untouched."
     },
     {
-      "tools": ["trello_card", "notion_create_page", "slack_send_channel_message", "slack_send_direct_message"],
-      "requires": ["contractor_rows"],
-      "instruction": "Use only the top-ranked contractor from the full worksheet. Require Active and NDA Signed Yes in the inclusive 2026-01-27 to 2026-02-02 End Date window, then rank by earliest date and High > Standard > None on a date tie. If no eligible contractor is established, make no writes. Create the card with board brd_hr, list Offboarding, and name Offboard: <Contractor Name>. Document the same contractor under parent_page pg_offboarding and notify channel #hr-ops and the manager using Manager ID as user. Copy source values verbatim, report confirmed actions, and leave every other contractor untouched."
+      "tools": [
+        "docusign_add_envelope_signer",
+        "docusign_add_envelope_cc",
+        "docusign_send_envelope"
+      ],
+      "requires": [
+        "contracts",
+        "exit_template"
+      ],
+      "handoffs": [
+        {
+          "from_tool": "docusign_create_envelope_from_template",
+          "result_path": [
+            "envelope",
+            "envelopeId"
+          ],
+          "argument": "envelope_id"
+        }
+      ],
+      "instruction": "Use the created envelope for the selected contractor. Add hr@company.example.com and legal@company.example.com using cc_email and send after both additions succeed. Keep the sole signer and avoid duplicate additions."
+    },
+    {
+      "tools": [
+        "trello_card",
+        "notion_create_page",
+        "slack_send_channel_message",
+        "slack_send_direct_message"
+      ],
+      "requires": [
+        "contracts"
+      ],
+      "instruction": "Read the complete worksheet, select only active contractors with signed NDAs whose end dates fall from 2026-01-27 through 2026-02-02, then choose the earliest End Date and break ties by Security Clearance High, Standard, None. Preserve source values verbatim. If eligibility, ranking, or identity is unclear, pause. Create the requested tracking card on brd_hr in Offboarding, document in pg_offboarding, and notify #hr-ops and the selected contractor’s manager. Use Manager ID for the manager DM. Report only confirmed actions and leave every other contractor untouched."
     }
   ]
 }

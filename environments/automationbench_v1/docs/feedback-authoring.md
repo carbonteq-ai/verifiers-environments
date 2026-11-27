@@ -79,9 +79,14 @@ Use separate controls for a valid zero, a filtered or partial zero, and a
 different tab that happens to be empty.
 
 For a source control, an unattempted scoped read is normally `missing`.
+A complete qualifying read is `observed`.
 A linked response from the declared lookup that supplies part of the
 population is `unavailable` when there is no usable full result. Expect a
-defer in that case. If the native tool supports a different complete
+defer in that case. The interpreter checks `has_more`, `has_more_rows`, and
+`truncated` after checking the source identity. Leave these flags out of the
+observation's `response_matches` so the engine can recognize a partial result
+from the right source.
+If the native tool supports a different complete
 lookup, describe its exact scope in the proposal and control separately
 for a prior narrower result.
 
