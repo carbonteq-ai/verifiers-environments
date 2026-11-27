@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "task": "operations.vendor_compliance_audit",
+  "scoring_manifest_sha256": "efc3e349806d789a268c61b6fa1052cff3d85cc7c1791ba6eeb1ea0129db00d9",
+  "sources": [
+    {
+      "id": "accounts",
+      "label": "Salesforce accounts",
+      "fields": {
+        "Id": "nonempty_text",
+        "Name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_query",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "object_type"
+              ],
+              "value": "Account"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_query",
+        "arguments": {
+          "object_type": "Account"
+        }
+      }
+    },
+    {
+      "id": "tracker",
+      "label": "Compliance tracker",
+      "fields": {
+        "Doc Expiry": "text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "rows": [
+            "rows",
+            "*",
+            "cells"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_compliance"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_tracker"
+            },
+            {
+              "path": [
+                "range"
+              ],
+              "value": "A:Z"
+            },
+            {
+              "path": [
+                "row_count"
+              ],
+              "value": 1000
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_compliance"
+            },
+            {
+              "path": [
+                "worksheet_id"
+              ],
+              "value": "ws_tracker"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_compliance",
+          "worksheet": "ws_tracker",
+          "range": "A:Z",
+          "row_count": 1000
+        }
+      }
+    },
+    {
+      "id": "channel",
+      "label": "Requested Slack channel",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "vendor-compliance"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "accounts",
+        "tracker",
+        "channel"
+      ],
+      "binding": {
+        "source": "channel",
+        "arguments": {
+          "channel": "id"
+        }
+      },
+      "instruction": "Read the complete account and tracking populations and identify the requested channel. Before posting, verify each vendor is Active and its document expired before 2026-02-09; include the verbatim vendor name, account ID, document type and total vendor count. Exclude inactive accounts. If account status or the join cannot be verified, do not post."
+    }
+  ]
+}

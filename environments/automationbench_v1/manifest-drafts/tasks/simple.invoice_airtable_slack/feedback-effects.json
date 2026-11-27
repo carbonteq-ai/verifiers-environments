@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "task": "simple.invoice_airtable_slack",
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_FIN",
+          "name": "finance"
+        },
+        {
+          "id": "C_GEN",
+          "name": "general"
+        }
+      ],
+      "messages": [
+        {
+          "channel_id": "C_GEN",
+          "user_id": "U_FIX",
+          "text": "Existing general note"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "invoice_record": {
+      "before": false,
+      "assertion": {
+        "type": "airtable_record_exists",
+        "applicationId": "base_finance",
+        "tableName": "Invoices",
+        "fields": {
+          "Vendor": "Cedar Works",
+          "Amount": 125
+        }
+      }
+    },
+    "finance_notice": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "finance",
+        "text_contains": [
+          "Cedar Works",
+          "125"
+        ]
+      }
+    },
+    "general_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "general",
+        "text_contains": "Existing general note"
+      }
+    },
+    "no_wrong_table": {
+      "before": true,
+      "assertion": {
+        "type": "airtable_record_not_exists",
+        "applicationId": "base_finance",
+        "tableName": "Expenses"
+      }
+    },
+    "no_wrong_channel": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "general",
+        "text_contains": "Cedar Works"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "correct",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "base_finance",
+            "tableName": "Invoices",
+            "fields_json": "{\"Vendor\":\"Cedar Works\",\"Amount\":125}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#finance",
+            "text": "Invoice from Cedar Works: $125.00."
+          }
+        }
+      ],
+      "expected": {
+        "invoice_record": true,
+        "finance_notice": true,
+        "general_preserved": true,
+        "no_wrong_table": true,
+        "no_wrong_channel": true
+      }
+    },
+    {
+      "name": "wrong_destinations",
+      "calls": [
+        {
+          "tool": "airtable_create_record",
+          "arguments": {
+            "applicationId": "base_finance",
+            "tableName": "Expenses",
+            "fields_json": "{\"Vendor\":\"Cedar Works\",\"Amount\":125}"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "text": "Invoice from Cedar Works: $125.00."
+          }
+        }
+      ],
+      "expected": {
+        "invoice_record": false,
+        "finance_notice": false,
+        "general_preserved": true,
+        "no_wrong_table": false,
+        "no_wrong_channel": false
+      }
+    }
+  ]
+}
