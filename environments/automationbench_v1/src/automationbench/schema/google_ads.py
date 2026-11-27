@@ -7,7 +7,7 @@ import string
 from datetime import datetime
 from typing import List, Literal, Optional, Set
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 from automationbench import sim_runtime as _sim
 
@@ -48,6 +48,10 @@ class CustomerList(BaseModel):
     is_eligible_for_search: bool = True
     members: Set[str] = Field(default_factory=set)  # Set of member identifiers (emails, etc.)
     created_at: datetime = Field(default_factory=_sim.now)
+
+    @field_serializer("members", when_used="json")
+    def serialize_members(self, members: Set[str]) -> list[str]:
+        return sorted(members)
 
     def to_display_dict(self) -> dict:
         """Convert to display dictionary."""
