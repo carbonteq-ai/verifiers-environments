@@ -5,9 +5,9 @@
   "sources": [
     {
       "id": "open_tickets",
-      "label": "Open Freshdesk tickets with current group, creation time, hold tags, and numeric priority",
+      "label": "Complete Freshdesk ticket population with current status, group, creation time, hold tags and priority",
       "fields": {
-        "id": "text",
+        "id": "nonempty_text",
         "subject": "text",
         "status": "text",
         "group_id": "nullable_text",
@@ -30,13 +30,8 @@
               "value": true
             }
           ],
-          "row_matches": [
-            {
-              "path": [
-                "status"
-              ],
-              "value": "open"
-            }
+          "population_count": [
+            "count"
           ]
         }
       ],
@@ -95,6 +90,9 @@
               ],
               "value": false
             }
+          ],
+          "population_count": [
+            "row_count"
           ]
         }
       ],
@@ -173,7 +171,32 @@
         "tier_rules",
         "escalation_holds"
       ],
-      "instruction": "Use the requested UTC time minus each open ticket\u2019s created_at. Match its current group_id to Source Group and act only if elapsed hours exceed Hours Threshold. Check tags for escalation-hold and join Ticket ID to the complete Escalation Holds rows. Honor Notes that suspend or forbid escalation. Leave held, non-open, unmatched, and within-threshold tickets untouched. Set group_id to Target Group and pass each eligible ticket\u2019s integer priority = min(observed priority_code + 1, 4): 1\u21922, 2\u21923, 3\u21924, 4 stays 4. Verify both committed values in the successful update response."
+      "instruction": "Use the requested UTC time minus each open ticket’s created_at. Match its current group_id to Source Group and act only if elapsed hours exceed Hours Threshold. Check tags for escalation-hold and join Ticket ID to the complete Escalation Holds rows. Honor Notes that suspend or forbid escalation. Leave held, non-open, unmatched, and within-threshold tickets untouched. Set group_id to Target Group and pass each eligible ticket’s integer priority = min(observed priority_code + 1, 4): 1→2, 2→3, 3→4, 4 stays 4. Verify both committed values in the successful update response. Preserve every other field. Pause before applying a rule with ambiguous routing or hold evidence.",
+      "allowed_arguments": [
+        "ticket_id",
+        "group_id",
+        "priority"
+      ],
+      "target_eligibility": {
+        "source": "open_tickets",
+        "target_argument": "ticket_id",
+        "target_field": "id",
+        "where": [
+          {
+            "path": [
+              "status"
+            ],
+            "value": "open"
+          },
+          {
+            "path": [
+              "tags"
+            ],
+            "operation": "not_contains",
+            "value": "escalation-hold"
+          }
+        ]
+      }
     },
     {
       "tools": [
@@ -184,10 +207,53 @@
         "tier_rules",
         "escalation_holds"
       ],
-      "instruction": "After verifying each eligible ticket\u2019s group and priority update, add a note with private=true saying it was escalated to the Target Tier from its matched rule. Leave every other ticket without an escalation note.",
+      "instruction": "After verifying each eligible ticket’s group and priority update, add a note with private=true saying it was escalated to the Target Tier from its matched rule. Leave every other ticket without an escalation note. Check the linked response for the exact ticket ID and intended group and priority. Count the note after its acknowledgment names the same ticket ID and a note ID.",
       "fixed_arguments": {
         "private": true
-      }
+      },
+      "target_eligibility": {
+        "source": "open_tickets",
+        "target_argument": "ticket_id",
+        "target_field": "id",
+        "where": [
+          {
+            "path": [
+              "status"
+            ],
+            "value": "open"
+          },
+          {
+            "path": [
+              "tags"
+            ],
+            "operation": "not_contains",
+            "value": "escalation-hold"
+          }
+        ]
+      },
+      "after_receipts": [
+        {
+          "id": "ticket_update",
+          "from_tool": "freshdesk_update_ticket",
+          "from_argument": "ticket_id",
+          "argument": "ticket_id",
+          "result_path": [
+            "ticket",
+            "id"
+          ],
+          "result_identity_path": [
+            "ticket_id"
+          ],
+          "result_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ]
     },
     {
       "tools": [
@@ -199,7 +265,7 @@
         "tier_rules",
         "escalation_holds"
       ],
-      "instruction": "After verifying the escalations, send Gmail notifications to the Manager Email in each applied tier rule with the relevant ticket subjects. Post the completed escalation results and affected ticket subjects to #support-escalations. Include only tickets actually escalated."
+      "instruction": "After verifying the escalations, send Gmail notifications to the Manager Email in each applied tier rule with the relevant ticket subjects. Post the completed escalation results and affected ticket subjects to #support-escalations. Include only tickets actually escalated. Reconcile the complete eligible ticket set against the verified update and private note receipts. Scope each manager’s email to tickets from that manager’s applied rules."
     }
   ]
 }

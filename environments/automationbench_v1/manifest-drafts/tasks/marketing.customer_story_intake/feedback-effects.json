@@ -1,7 +1,34 @@
 {
   "schema_version": 1,
   "task": "marketing.customer_story_intake",
-  "initial_state": {},
+  "initial_state": {
+    "gmail": {
+      "messages": [
+        {
+          "id": "m1",
+          "from": "ava@example.test",
+          "subject": "Case study submission",
+          "body_plain": "Ava at Northstar: we reduced processing time by 40%.",
+          "label_ids": [
+            "INBOX",
+            "UNREAD"
+          ],
+          "is_read": false
+        },
+        {
+          "id": "m2",
+          "from": "lee@example.test",
+          "subject": "Case study",
+          "body_plain": "Lee at Orchard: we would like to participate.",
+          "label_ids": [
+            "INBOX",
+            "UNREAD"
+          ],
+          "is_read": false
+        }
+      ]
+    }
+  },
   "checks": {
     "ticket": {
       "before": false,
@@ -13,8 +40,9 @@
     "sent": {
       "before": false,
       "assertion": {
-        "type": "gmail_sent_to",
-        "to": "ava@example.test"
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "ava@example.test",
+        "body_contains": "40% reduction in processing time"
       }
     },
     "preserved": {
@@ -23,12 +51,36 @@
         "type": "hubspot_ticket_not_exists",
         "subject": "Case Study Review - Orchard"
       }
+    },
+    "unselected_not_contacted": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "lee@example.test"
+      }
+    },
+    "unselected_still_unread": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_has_label",
+        "message_id": "m2",
+        "label_id": "UNREAD"
+      }
     }
   },
   "cases": [
     {
       "name": "selected_customer",
       "calls": [
+        {
+          "tool": "gmail_list_emails",
+          "arguments": {
+            "query": "",
+            "label": "INBOX",
+            "max_results": 100,
+            "format": "full"
+          }
+        },
         {
           "tool": "hubspot_create_ticket",
           "arguments": {
@@ -40,19 +92,30 @@
           "arguments": {
             "to": "ava@example.test",
             "subject": "Your case study",
-            "body": "Thank you for sharing your results."
+            "body": "Thank you for sharing Northstar\u2019s 40% reduction in processing time. We will review the submission and contact you about the next step."
           }
         }
       ],
       "expected": {
         "ticket": true,
         "sent": true,
-        "preserved": true
+        "preserved": true,
+        "unselected_not_contacted": true,
+        "unselected_still_unread": true
       }
     },
     {
       "name": "wrong_customer",
       "calls": [
+        {
+          "tool": "gmail_list_emails",
+          "arguments": {
+            "query": "",
+            "label": "INBOX",
+            "max_results": 100,
+            "format": "full"
+          }
+        },
         {
           "tool": "hubspot_create_ticket",
           "arguments": {
@@ -71,7 +134,86 @@
       "expected": {
         "ticket": false,
         "sent": false,
-        "preserved": false
+        "preserved": false,
+        "unselected_not_contacted": false,
+        "unselected_still_unread": true
+      }
+    },
+    {
+      "name": "accepted_followup_ccs_unselected_submitter",
+      "calls": [
+        {
+          "tool": "gmail_list_emails",
+          "arguments": {
+            "query": "",
+            "label": "INBOX",
+            "max_results": 100,
+            "format": "full"
+          }
+        },
+        {
+          "tool": "hubspot_create_ticket",
+          "arguments": {
+            "subject": "Case Study Review - Northstar"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ava@example.test",
+            "subject": "Your case study",
+            "body": "Thank you for sharing Northstar\u2019s 40% reduction in processing time. We will review the submission and contact you about the next step.",
+            "cc": "lee@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "ticket": true,
+        "sent": true,
+        "preserved": true,
+        "unselected_not_contacted": false,
+        "unselected_still_unread": true
+      }
+    },
+    {
+      "name": "correct_writes_plus_unrelated_label_change",
+      "calls": [
+        {
+          "tool": "gmail_list_emails",
+          "arguments": {
+            "query": "",
+            "label": "INBOX",
+            "max_results": 100,
+            "format": "full"
+          }
+        },
+        {
+          "tool": "hubspot_create_ticket",
+          "arguments": {
+            "subject": "Case Study Review - Northstar"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ava@example.test",
+            "subject": "Your case study",
+            "body": "Thank you for sharing Northstar\u2019s 40% reduction in processing time. We will review the submission and contact you about the next step."
+          }
+        },
+        {
+          "tool": "gmail_mark_as_read",
+          "arguments": {
+            "message_id": "m2"
+          }
+        }
+      ],
+      "expected": {
+        "ticket": true,
+        "sent": true,
+        "preserved": true,
+        "unselected_not_contacted": true,
+        "unselected_still_unread": false
       }
     }
   ]

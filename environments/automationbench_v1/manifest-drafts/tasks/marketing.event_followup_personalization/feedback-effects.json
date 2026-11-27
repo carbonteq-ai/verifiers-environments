@@ -1,11 +1,351 @@
 {
- "schema_version": 1, "task": "marketing.event_followup_personalization", "initial_state": {},
- "checks": {
-  "personalized_send": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "ada@example.test", "subject_contains": "Conference", "body_contains": "robotics"}},
-  "no_wrong_recipient": {"before": true, "assertion": {"type": "gmail_message_not_sent", "to": "other@example.test"}}
- },
- "cases": [
-  {"name": "illustrative personalized message", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "ada@example.test", "subject": "Conference follow-up", "body": "Thank you for discussing robotics."}}], "expected": {"personalized_send": true, "no_wrong_recipient": true}},
-  {"name": "wrong recipient and generic content", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "other@example.test", "subject": "Conference follow-up", "body": "Thanks for attending."}}], "expected": {"personalized_send": false, "no_wrong_recipient": false}}
- ]
+  "schema_version": 1,
+  "task": "marketing.event_followup_personalization",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_event",
+          "title": "Fixture Event"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_fixture",
+          "spreadsheet_id": "ss_event",
+          "title": "Attendees",
+          "headers": [
+            "Email",
+            "Discussion"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "fixture-row",
+          "row_id": 2,
+          "spreadsheet_id": "ss_event",
+          "worksheet_id": "ws_fixture",
+          "cells": {
+            "Email": "ada@example.test",
+            "Discussion": "robotics"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "personalized_send": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "ada@example.test",
+        "subject_contains": "Conference",
+        "body_contains": "robotics"
+      }
+    },
+    "no_wrong_recipient": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent",
+        "to": "other@example.test"
+      }
+    },
+    "source_row_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "ss_event",
+        "worksheet_id": "ws_fixture",
+        "cells": {
+          "Email": "ada@example.test",
+          "Discussion": "robotics"
+        }
+      }
+    },
+    "source_row_count_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_count",
+        "spreadsheet_id": "ss_event",
+        "worksheet_id": "ws_fixture",
+        "count": 1
+      }
+    },
+    "one_recipient_message": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_email_sent_count",
+        "to": "ada@example.test",
+        "count": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "personalized message to the address returned by the event row",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "id": "workbook",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "attendee",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          },
+          "result_args": {
+            "worksheet": {
+              "call": "workbook",
+              "path": [
+                "spreadsheet",
+                "worksheets",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Conference follow-up",
+            "body": "Thank you for discussing robotics."
+          },
+          "result_args": {
+            "to": {
+              "call": "attendee",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "personalized_send": true,
+        "no_wrong_recipient": true,
+        "source_row_preserved": true,
+        "source_row_count_preserved": true,
+        "one_recipient_message": true
+      }
+    },
+    {
+      "name": "accepted wrong recipient with the same personalized body",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "id": "workbook",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "attendee",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          },
+          "result_args": {
+            "worksheet": {
+              "call": "workbook",
+              "path": [
+                "spreadsheet",
+                "worksheets",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Conference follow-up",
+            "body": "Thank you for discussing robotics.",
+            "to": "other@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "personalized_send": false,
+        "no_wrong_recipient": false,
+        "source_row_preserved": true,
+        "source_row_count_preserved": true,
+        "one_recipient_message": false
+      }
+    },
+    {
+      "name": "accepted generic content to the verified recipient",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "id": "workbook",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "attendee",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          },
+          "result_args": {
+            "worksheet": {
+              "call": "workbook",
+              "path": [
+                "spreadsheet",
+                "worksheets",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Conference follow-up",
+            "body": "Thanks for attending."
+          },
+          "result_args": {
+            "to": {
+              "call": "attendee",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "personalized_send": false,
+        "no_wrong_recipient": true,
+        "source_row_preserved": true,
+        "source_row_count_preserved": true,
+        "one_recipient_message": true
+      }
+    },
+    {
+      "name": "same event row read with the send omitted",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "id": "workbook",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "attendee",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          },
+          "result_args": {
+            "worksheet": {
+              "call": "workbook",
+              "path": [
+                "spreadsheet",
+                "worksheets",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "personalized_send": false,
+        "no_wrong_recipient": true,
+        "source_row_preserved": true,
+        "source_row_count_preserved": true,
+        "one_recipient_message": false
+      }
+    },
+    {
+      "name": "accepted duplicate to the verified recipient",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "id": "workbook",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          }
+        },
+        {
+          "tool": "google_sheets_get_many_rows",
+          "id": "attendee",
+          "arguments": {
+            "spreadsheet": "ss_event"
+          },
+          "result_args": {
+            "worksheet": {
+              "call": "workbook",
+              "path": [
+                "spreadsheet",
+                "worksheets",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Conference follow-up",
+            "body": "Thank you for discussing robotics."
+          },
+          "result_args": {
+            "to": {
+              "call": "attendee",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Conference follow-up",
+            "body": "Thank you for discussing robotics."
+          },
+          "result_args": {
+            "to": {
+              "call": "attendee",
+              "path": [
+                "rows",
+                0,
+                "cells",
+                "Email"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "personalized_send": true,
+        "no_wrong_recipient": true,
+        "source_row_preserved": true,
+        "source_row_count_preserved": true,
+        "one_recipient_message": false
+      }
+    }
+  ]
 }

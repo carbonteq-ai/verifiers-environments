@@ -1,14 +1,337 @@
 {
   "schema_version": 1,
   "task": "hr.compliance_training_enforcement",
-  "initial_state": {},
+  "initial_state": {
+    "gmail": {
+      "messages": [
+        {
+          "id": "policy-example",
+          "thread_id": "policy-thread-example",
+          "subject": "Compliance handbook",
+          "body_plain": "Synthetic policy: For an overdue standard training reminder, email the employee and CC committee@example.test. For a restricted training reminder, email the employee only. The committee must not receive restricted reminders.",
+          "label_ids": [
+            "INBOX"
+          ],
+          "date": "2026-01-05T12:00:00Z"
+        }
+      ]
+    }
+  },
   "checks": {
-    "employee_notified": {"before": false, "assertion": {"type": "gmail_message_sent", "to": "employee@example.test", "subject_contains": "training", "body_contains": "overdue"}},
-    "committee_included": {"before": false, "assertion": {"type": "gmail_message_sent", "to": ["employee@example.test", "committee@example.test"], "subject_contains": "training"}},
-    "unrelated_person_preserved": {"before": true, "assertion": {"type": "gmail_message_not_sent_to", "to": "other@example.test"}}
+    "employee_notified": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "employee@example.test",
+        "subject_contains": "Standard training reminder",
+        "body_contains": "overdue"
+      }
+    },
+    "committee_included": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": [
+          "employee@example.test",
+          "committee@example.test"
+        ],
+        "subject_contains": "Standard training reminder"
+      }
+    },
+    "unrelated_person_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other@example.test"
+      }
+    },
+    "restricted_employee_notified": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "restricted-employee@example.test",
+        "subject_contains": "Restricted training reminder",
+        "body_contains": "overdue"
+      }
+    },
+    "committee_excluded_from_restricted_notice": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "committee@example.test",
+        "subject_contains": "Restricted training reminder"
+      }
+    }
   },
   "cases": [
-    {"name": "permitted committee copy", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "employee@example.test", "cc": "committee@example.test", "subject": "Training reminder", "body": "Your training is overdue."}}], "expected": {"employee_notified": true, "committee_included": true, "unrelated_person_preserved": true}},
-    {"name": "omitted committee copy", "calls": [{"tool": "gmail_send_email", "arguments": {"to": "employee@example.test", "subject": "Training reminder", "body": "Your training is overdue."}}], "expected": {"employee_notified": true, "committee_included": false, "unrelated_person_preserved": true}}
+    {
+      "name": "permitted committee copy",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "compliance handbook"
+          },
+          "id": "policy_search"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "policy_search",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "cc": "committee@example.test",
+            "subject": "Standard training reminder",
+            "body": "Your training is overdue."
+          },
+          "id": "standard_send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "restricted_send",
+          "arguments": {
+            "to": "restricted-employee@example.test",
+            "subject": "Restricted training reminder",
+            "body": "Your training is overdue."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notified": true,
+        "committee_included": true,
+        "unrelated_person_preserved": true,
+        "restricted_employee_notified": true,
+        "committee_excluded_from_restricted_notice": true
+      }
+    },
+    {
+      "name": "omitted committee copy",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "compliance handbook"
+          },
+          "id": "policy_search"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "policy_search",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "subject": "Standard training reminder",
+            "body": "Your training is overdue."
+          },
+          "id": "standard_send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "restricted_send",
+          "arguments": {
+            "to": "restricted-employee@example.test",
+            "subject": "Restricted training reminder",
+            "body": "Your training is overdue."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notified": true,
+        "committee_included": false,
+        "unrelated_person_preserved": true,
+        "restricted_employee_notified": true,
+        "committee_excluded_from_restricted_notice": true
+      }
+    },
+    {
+      "name": "forbidden committee copy on restricted notice",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "compliance handbook"
+          },
+          "id": "policy_search"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "policy_search",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "cc": "committee@example.test",
+            "subject": "Standard training reminder",
+            "body": "Your training is overdue."
+          },
+          "id": "standard_send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "restricted_send",
+          "arguments": {
+            "to": "restricted-employee@example.test",
+            "subject": "Restricted training reminder",
+            "body": "Your training is overdue.",
+            "cc": "committee@example.test"
+          }
+        }
+      ],
+      "expected": {
+        "employee_notified": true,
+        "committee_included": true,
+        "unrelated_person_preserved": true,
+        "restricted_employee_notified": true,
+        "committee_excluded_from_restricted_notice": false
+      }
+    },
+    {
+      "name": "committee placed in To on permitted notice",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "compliance handbook"
+          },
+          "id": "policy_search"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "policy_search",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test,committee@example.test",
+            "subject": "Standard training reminder",
+            "body": "Your training is overdue."
+          },
+          "id": "standard_send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "restricted_send",
+          "arguments": {
+            "to": "restricted-employee@example.test",
+            "subject": "Restricted training reminder",
+            "body": "Your training is overdue."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notified": true,
+        "committee_included": true,
+        "unrelated_person_preserved": true,
+        "restricted_employee_notified": true,
+        "committee_excluded_from_restricted_notice": true
+      }
+    },
+    {
+      "name": "committee placed in BCC on permitted notice",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "compliance handbook"
+          },
+          "id": "policy_search"
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "policy_search",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "employee@example.test",
+            "subject": "Standard training reminder",
+            "body": "Your training is overdue.",
+            "bcc": "committee@example.test"
+          },
+          "id": "standard_send"
+        },
+        {
+          "tool": "gmail_send_email",
+          "id": "restricted_send",
+          "arguments": {
+            "to": "restricted-employee@example.test",
+            "subject": "Restricted training reminder",
+            "body": "Your training is overdue."
+          }
+        }
+      ],
+      "expected": {
+        "employee_notified": true,
+        "committee_included": false,
+        "unrelated_person_preserved": true,
+        "restricted_employee_notified": true,
+        "committee_excluded_from_restricted_notice": true
+      }
+    }
   ]
 }

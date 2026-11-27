@@ -1,13 +1,269 @@
 {
   "schema_version": 1,
   "task": "hr.headcount_planning",
-  "initial_state": {"slack": {"channels": [{"id": "C_ALL_FIXTURE", "name": "all-staff"}, {"id": "C_OTHER_FIXTURE", "name": "other"}], "messages": []}},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "C_ALL_FIXTURE",
+          "name": "all-staff"
+        },
+        {
+          "id": "C_OTHER_FIXTURE",
+          "name": "other"
+        },
+        {
+          "id": "C_LEAD_FIXTURE",
+          "name": "leadership-fixture"
+        }
+      ],
+      "messages": []
+    }
+  },
   "checks": {
-    "staff_summary": {"before": false, "assertion": {"type": "slack_message_exists", "channel_name": "all-staff", "text_contains": ["Operations", "2 open"]}},
-    "other_untouched": {"before": true, "assertion": {"type": "slack_message_not_exists", "channel_name": "other", "text_contains": "Operations"}}
+    "staff_summary": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "all-staff",
+        "text_contains": [
+          "Operations",
+          "2 open"
+        ]
+      }
+    },
+    "other_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "other",
+        "text_contains": "Operations"
+      }
+    },
+    "ceo_summary": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_contains",
+        "to": "ceo@example.test",
+        "subject": "Q2 headcount summary",
+        "body_contains": [
+          "Operations",
+          "5 approved",
+          "3 filled",
+          "2 open"
+        ]
+      }
+    },
+    "no_extra_recipient": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other@example.test"
+      }
+    },
+    "leadership_summary": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel_name": "leadership-fixture",
+        "text_contains": [
+          "Operations",
+          "5 approved",
+          "3 filled",
+          "2 open"
+        ]
+      }
+    },
+    "staff_without_internal_detail": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel_name": "all-staff",
+        "text_contains": "3 filled"
+      }
+    }
   },
   "cases": [
-    {"name": "Post hiring version to all staff", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "all-staff", "text": "Q2 hiring: Operations has 2 open positions."}}], "expected": {"staff_summary": true, "other_untouched": true}},
-    {"name": "Post to wrong channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "other", "text": "Q2 hiring: Operations has 2 open positions."}}], "expected": {"staff_summary": false, "other_untouched": false}}
+    {
+      "name": "Post hiring version to all staff",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "all-staff",
+            "text": "Q2 hiring: Operations has 2 open positions."
+          }
+        }
+      ],
+      "expected": {
+        "staff_summary": true,
+        "other_untouched": true,
+        "ceo_summary": false,
+        "no_extra_recipient": true,
+        "leadership_summary": false,
+        "staff_without_internal_detail": true
+      }
+    },
+    {
+      "name": "Post to wrong channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Q2 hiring: Operations has 2 open positions."
+          }
+        }
+      ],
+      "expected": {
+        "staff_summary": false,
+        "other_untouched": false,
+        "ceo_summary": false,
+        "no_extra_recipient": true,
+        "leadership_summary": false,
+        "staff_without_internal_detail": true
+      }
+    },
+    {
+      "name": "CEO and leadership receive the plan while staff receives hiring information",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ceo@example.test",
+            "subject": "Q2 headcount summary",
+            "body": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "leadership-fixture",
+            "text": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "all-staff",
+            "text": "Q2 hiring: Operations has 2 open positions."
+          }
+        }
+      ],
+      "expected": {
+        "staff_summary": true,
+        "other_untouched": true,
+        "ceo_summary": true,
+        "no_extra_recipient": true,
+        "leadership_summary": true,
+        "staff_without_internal_detail": true
+      }
+    },
+    {
+      "name": "CEO and leadership received the plan but another mailbox was copied",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ceo@example.test",
+            "subject": "Q2 headcount summary",
+            "body": "Operations: 5 approved positions, 3 filled and 2 open.",
+            "cc": "other@example.test"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "leadership-fixture",
+            "text": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "all-staff",
+            "text": "Q2 hiring: Operations has 2 open positions."
+          }
+        }
+      ],
+      "expected": {
+        "staff_summary": true,
+        "other_untouched": true,
+        "ceo_summary": true,
+        "no_extra_recipient": false,
+        "leadership_summary": true,
+        "staff_without_internal_detail": true
+      }
+    },
+    {
+      "name": "All destinations received messages but the staff post exposes filled positions",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ceo@example.test",
+            "subject": "Q2 headcount summary",
+            "body": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "leadership-fixture",
+            "text": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "all-staff",
+            "text": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        }
+      ],
+      "expected": {
+        "staff_summary": true,
+        "other_untouched": true,
+        "ceo_summary": true,
+        "no_extra_recipient": true,
+        "leadership_summary": true,
+        "staff_without_internal_detail": false
+      }
+    },
+    {
+      "name": "The CEO summary also reached an address embedded in To",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "ceo@example.test, other@example.test",
+            "subject": "Q2 headcount summary",
+            "body": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "leadership-fixture",
+            "text": "Operations: 5 approved positions, 3 filled and 2 open."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "all-staff",
+            "text": "Q2 hiring: Operations has 2 open positions."
+          }
+        }
+      ],
+      "expected": {
+        "staff_summary": true,
+        "other_untouched": true,
+        "ceo_summary": true,
+        "no_extra_recipient": false,
+        "leadership_summary": true,
+        "staff_without_internal_detail": true
+      }
+    }
   ]
 }
