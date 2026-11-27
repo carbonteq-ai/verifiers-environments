@@ -1,9 +1,1 @@
-# Quarterly tax estimate feedback
-
-The Gmail check limits each send's To, CC and BCC addresses to tax@company.example.com and controller@company.example.com. It accepts an authorized subset per send so separate emails can reach the two people. The controls vary one recipient field at a time after the same successful Slack read. The isolated native cases send the same estimate and use the Gmail receipt to verify To, CC and BCC independently. Both named recipients remain in To, with repeated authorized addresses in the positive fixture's CC and BCC so both fields appear in the receipt. Changing one field can expose the estimate to an additional address even when both named recipients still receive the correct contents.
-
-The source check requires readable text from current #tax-updates history. The list tool defaults to excluding deleted messages and omits the deleted flag in each row, so a deleted-inclusive call requires a fresh current-only read. The alternate reader always excludes deleted messages. A native one-message read with the default filter returns a current 21.75% fixture. Changing the flag exposes the newer deleted 20% fixture. The controls retain the original correct, stale-rate, wrong-recipient and missing-source scenarios.
-
-The source check establishes read scope and usable text. The tool has a result limit, no total count and no thread replies. Applicable rate selection, procedure authority, income workbook discovery, calculation, verbatim values and delivery to both recipients across sends still require review. The fixture values are synthetic.
-
-Public native references are the history tools in `native_tools/zapier/slack/search.py`, the display record in `native_world_schema/slack/message.py`, and Gmail send and assertions in `native_tools/zapier/gmail/message.py` and `native_assertions/gmail.py`.
+The same estimate sent only to Tax is incomplete. Separate native sends can reach both requested recipients. The per-send allowlist remains valid, but it cannot establish delivery coverage across sends. All fixtures are synthetic.

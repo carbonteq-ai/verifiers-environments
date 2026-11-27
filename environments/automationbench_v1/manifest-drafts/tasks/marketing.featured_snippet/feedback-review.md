@@ -1,11 +1,5 @@
-# Featured snippet feedback review
+# Public feedback review
 
-The public request names the SERP source, identifies `crm pricing` as high-intent commercial work, and says the `crm benefits` page is being sunset. The draft keeps the baseline complete-read requirement. Its instruction asks the agent to locate the queue, confirm its headers, check existing entries, rank supported opportunities, exclude work for the sunset page, and verify the queue.
+A native effect now checks the unrelated tab stays empty. The same correct queue writes still satisfy the existing ranking and content checks when an additional stray append succeeds. Only the protected-tab check catches that side effect.
 
-The append now qualifies the proposed worksheet ID against an earlier successful native `google_sheets_find_worksheet` result. The result must return the same worksheet ID, its workbook ID, a title, and a headers list. Missing evidence prompts an exact worksheet read. The check protects the source and flags a conflicting supplied workbook ID. The append uses canonical argument names, so the public controls also catch competing payload aliases. The draft avoids assuming the queue's ID, title, and column names.
-
-The public simulator binds append arguments to the worksheet lookup and reads the queue back after the writes. Its seven cases distinguish a ranked append from writes to a different tab, appending the sunset page, reversed order, unsupported priority, a duplicate, and an omitted cells payload that creates an accepted blank row. The checks also cover the existing queue row and source rows. All fixture content beyond the public request is synthetic.
-
-The typed check verifies the proposed ID and corroborates its workbook. It can accept a different worksheet if that worksheet was correctly identified by ID. It also permits omission of the workbook argument where the simulator can resolve the worksheet implicitly. Source protection uses the available case-insensitive substring predicate, so it also excludes another ID containing `ws_data`. Exact qualification recognizes an unscoped read by worksheet ID. Workbook-scoped reads, reads by title, or use of workbook metadata alone may require one extra exact read. Interpreting the headers and SERP columns, determining the real queue and ranking, avoiding duplicates, and verifying the write still depend on the instruction and available evidence. The baseline `A:Z` scope and 1,000-row limit remain, so the proposal does not handle wider sheets, larger result sets, or a completely empty source.
-
-The argument allowlist constrains extra keys. The populated row rule requires a nonblank effective payload before a verified destination can proceed to inspection. The blank-row replay establishes that separate failure mode.
+The typed destination lookup establishes sheet identity and headers. Queue authority, source interpretation, deduplication and ranking still depend on observed content.

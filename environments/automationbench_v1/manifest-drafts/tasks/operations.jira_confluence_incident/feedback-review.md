@@ -1,7 +1,5 @@
-# Facilities incident escalation
+# Public feedback review
 
-Read the facilities population and applicable escalation rules. Rank open incidents under those rules. Use the `project` value returned by the Operations Support lookup to create an Incident. Use the returned issue key for the Jira comment, and record notification only if confirmed. Put the selected incident details in `cloud_ops` / `SP_OPS`.
+The simulator accepts a Task in the Operations Support project and allows comments and documentation to follow. The handoff checks the successful create receipt for the returned project and canonical Incident type, so either native type spelling works. A Task receipt holds the comment. Multiple candidate creates require verification before using a returned key.
 
-The native project lookup returns `results[0].project`, derived from the resolved key or name. The typed check expects that value in the canonical `project` argument. The simulator also accepts equivalent project IDs or names and the `project_key` alias. The typed check does not normalize those alternatives. Synthetic controls exercise the observed project, a wrong project, an unsuccessful lookup, and the returned comment key versus a different key. Native effects check recorded issue creation and comment destinations, with separate wrong-project, preexisting-comment-target, and wrong-space cases. The comment text in the effect is synthetic.
-
-The packet supplies no rule location, observed priority order, tie policy, or notification receipt. The sheet check establishes coverage, and the project check establishes the expected canonical argument. The correctness of the incident selection and faithful use of its details require separate evidence. The Jira comment records text and does not deliver or verify a notification. Synthetic effects do not establish real Jira or Confluence activity.
+The create check verifies the project. The proposed issue type and selection of the most urgent incident still require inspection before creation. The comment and page remain partial until the actual notification and escalation evidence are verified.
