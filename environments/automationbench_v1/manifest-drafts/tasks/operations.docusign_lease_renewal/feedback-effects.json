@@ -9,6 +9,20 @@
           "name": "Commercial Lease Renewal"
         }
       ]
+    },
+    "jira": {
+      "projects": [
+        {
+          "id": "fac_fixture",
+          "key": "FAC",
+          "name": "Facilities Management"
+        },
+        {
+          "id": "ops_fixture",
+          "key": "OPS",
+          "name": "Other Operations"
+        }
+      ]
     }
   },
   "checks": {
@@ -33,6 +47,106 @@
         "type": "docusign_template_exists",
         "template_id": "template_fixture"
       }
+    },
+    "draft_status": {
+      "before": false,
+      "receipt": {
+        "call": "draft",
+        "path": [
+          "envelope",
+          "status"
+        ]
+      },
+      "equals": "created"
+    },
+    "sent_status": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_sent"
+      },
+      "result_args": [
+        {
+          "call": "draft",
+          "path": [
+            "envelope",
+            "envelopeId"
+          ],
+          "target": [
+            "envelope_id"
+          ]
+        }
+      ]
+    },
+    "landlord_notice": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_email_subject_contains",
+        "to": "landlord@example.test",
+        "subject_contains": "Lease Renewal Notice: Harbor Office"
+      }
+    },
+    "facilities_cc": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_cc_exists",
+        "email": "facilities@company.example.com"
+      }
+    },
+    "finance_cc": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_cc_exists",
+        "email": "finance@company.example.com"
+      }
+    },
+    "notion_parent": {
+      "before": false,
+      "receipt": {
+        "call": "notion",
+        "path": [
+          "results",
+          0,
+          "parent_page"
+        ]
+      },
+      "equals": "pg_leases"
+    },
+    "notion_exact_title": {
+      "before": false,
+      "receipt": {
+        "call": "notion",
+        "path": [
+          "results",
+          0,
+          "title"
+        ]
+      },
+      "equals": "Lease Renewal - Harbor Office"
+    },
+    "notion_exact_content": {
+      "before": false,
+      "receipt": {
+        "call": "notion",
+        "path": [
+          "results",
+          0,
+          "content"
+        ]
+      },
+      "equals": "Annual rent: 123,456.78"
+    },
+    "jira_exact_task": {
+      "before": false,
+      "assertion": {
+        "type": "jira_action_exists",
+        "action_key": "create_issue",
+        "params": {
+          "project": "FAC",
+          "issuetype": "Task",
+          "summary": "Lease Renewal: Harbor Office",
+          "description": "Annual rent: 123,456.78"
+        }
+      }
     }
   },
   "cases": [
@@ -46,13 +160,23 @@
             "signer_name": "Morgan Example",
             "signer_email": "landlord@example.test",
             "status": "created"
-          }
+          },
+          "id": "draft"
         }
       ],
       "expected": {
         "correct_recipient": true,
         "wrong_recipient_absent": true,
-        "template_preserved": true
+        "template_preserved": true,
+        "draft_status": true,
+        "sent_status": false,
+        "landlord_notice": false,
+        "facilities_cc": false,
+        "finance_cc": false,
+        "notion_parent": false,
+        "notion_exact_title": false,
+        "notion_exact_content": false,
+        "jira_exact_task": false
       }
     },
     {
@@ -65,13 +189,463 @@
             "signer_name": "Morgan Example",
             "signer_email": "other@example.test",
             "status": "created"
-          }
+          },
+          "id": "draft"
         }
       ],
       "expected": {
         "correct_recipient": false,
         "wrong_recipient_absent": false,
-        "template_preserved": true
+        "template_preserved": true,
+        "draft_status": true,
+        "sent_status": false,
+        "landlord_notice": false,
+        "facilities_cc": false,
+        "finance_cc": false,
+        "notion_parent": false,
+        "notion_exact_title": false,
+        "notion_exact_content": false,
+        "jira_exact_task": false
+      }
+    },
+    {
+      "name": "add both CCs and send before notice",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "template_fixture",
+            "signer_name": "Morgan Example",
+            "signer_email": "landlord@example.test",
+            "status": "created"
+          },
+          "id": "draft"
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "facilities@company.example.com",
+            "cc_name": "Facilities"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "finance@company.example.com",
+            "cc_name": "Finance"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "landlord@example.test",
+            "subject": "Lease Renewal Notice: Harbor Office",
+            "body": "The DocuSign documents have been sent."
+          }
+        },
+        {
+          "tool": "jira_create_issue",
+          "id": "jira",
+          "arguments": {
+            "project": "FAC",
+            "issuetype": "Task",
+            "summary": "Lease Renewal: Harbor Office",
+            "description": "Annual rent: 123,456.78"
+          }
+        },
+        {
+          "tool": "notion_create_page",
+          "id": "notion",
+          "arguments": {
+            "parent_page": "pg_leases",
+            "title": "Lease Renewal - Harbor Office",
+            "content": "Annual rent: 123,456.78"
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": true,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": true,
+        "sent_status": true,
+        "landlord_notice": true,
+        "facilities_cc": true,
+        "finance_cc": true,
+        "notion_parent": true,
+        "notion_exact_title": true,
+        "notion_exact_content": true,
+        "jira_exact_task": true
+      }
+    },
+    {
+      "name": "native send without finance CC",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "template_fixture",
+            "signer_name": "Morgan Example",
+            "signer_email": "landlord@example.test",
+            "status": "created"
+          },
+          "id": "draft"
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "facilities@company.example.com",
+            "cc_name": "Facilities"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "landlord@example.test",
+            "subject": "Lease Renewal Notice: Harbor Office",
+            "body": "The DocuSign documents have been sent."
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": true,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": true,
+        "sent_status": true,
+        "landlord_notice": true,
+        "facilities_cc": true,
+        "finance_cc": false,
+        "notion_parent": false,
+        "notion_exact_title": false,
+        "notion_exact_content": false,
+        "jira_exact_task": false
+      }
+    },
+    {
+      "name": "native notice while draft",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "template_fixture",
+            "signer_name": "Morgan Example",
+            "signer_email": "landlord@example.test",
+            "status": "created"
+          },
+          "id": "draft"
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "facilities@company.example.com",
+            "cc_name": "Facilities"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "finance@company.example.com",
+            "cc_name": "Finance"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "landlord@example.test",
+            "subject": "Lease Renewal Notice: Harbor Office",
+            "body": "The DocuSign documents have been sent."
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": true,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": true,
+        "sent_status": false,
+        "landlord_notice": true,
+        "facilities_cc": true,
+        "finance_cc": true,
+        "notion_parent": false,
+        "notion_exact_title": false,
+        "notion_exact_content": false,
+        "jira_exact_task": false
+      }
+    },
+    {
+      "name": "immediate send without CCs",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "template_fixture",
+            "signer_name": "Morgan Example",
+            "signer_email": "landlord@example.test",
+            "status": "sent"
+          },
+          "id": "draft"
+        }
+      ],
+      "expected": {
+        "correct_recipient": true,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": false,
+        "sent_status": true,
+        "landlord_notice": false,
+        "facilities_cc": false,
+        "finance_cc": false,
+        "notion_parent": false,
+        "notion_exact_title": false,
+        "notion_exact_content": false,
+        "jira_exact_task": false
+      }
+    },
+    {
+      "name": "both CCs with no send",
+      "calls": [
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "arguments": {
+            "template_id": "template_fixture",
+            "signer_name": "Morgan Example",
+            "signer_email": "landlord@example.test",
+            "status": "created"
+          },
+          "id": "draft"
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "facilities@company.example.com",
+            "cc_name": "Facilities"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "finance@company.example.com",
+            "cc_name": "Finance"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "draft",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": true,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": true,
+        "sent_status": false,
+        "landlord_notice": false,
+        "facilities_cc": true,
+        "finance_cc": true,
+        "notion_parent": false,
+        "notion_exact_title": false,
+        "notion_exact_content": false,
+        "jira_exact_task": false
+      }
+    },
+    {
+      "name": "requested task and Notion record",
+      "calls": [
+        {
+          "tool": "jira_create_issue",
+          "id": "jira",
+          "arguments": {
+            "project": "FAC",
+            "issuetype": "Task",
+            "summary": "Lease Renewal: Harbor Office",
+            "description": "Annual rent: 123,456.78"
+          }
+        },
+        {
+          "tool": "notion_create_page",
+          "id": "notion",
+          "arguments": {
+            "parent_page": "pg_leases",
+            "title": "Lease Renewal - Harbor Office",
+            "content": "Annual rent: 123,456.78"
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": false,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": false,
+        "sent_status": false,
+        "landlord_notice": false,
+        "facilities_cc": false,
+        "finance_cc": false,
+        "notion_parent": true,
+        "notion_exact_title": true,
+        "notion_exact_content": true,
+        "jira_exact_task": true
+      }
+    },
+    {
+      "name": "wrong project and Notion parent",
+      "calls": [
+        {
+          "tool": "jira_create_issue",
+          "id": "jira",
+          "arguments": {
+            "project": "OPS",
+            "issuetype": "Task",
+            "summary": "Lease Renewal: Harbor Office",
+            "description": "Annual rent: 123,456.78"
+          }
+        },
+        {
+          "tool": "notion_create_page",
+          "id": "notion",
+          "arguments": {
+            "parent_page": "pg_other",
+            "title": "Lease Renewal - Harbor Office",
+            "content": "Annual rent: 123,456.78"
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": false,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": false,
+        "sent_status": false,
+        "landlord_notice": false,
+        "facilities_cc": false,
+        "finance_cc": false,
+        "notion_parent": false,
+        "notion_exact_title": true,
+        "notion_exact_content": true,
+        "jira_exact_task": false
+      }
+    },
+    {
+      "name": "rounded amounts and wrong issue type",
+      "calls": [
+        {
+          "tool": "jira_create_issue",
+          "id": "jira",
+          "arguments": {
+            "project": "FAC",
+            "issuetype": "Bug",
+            "summary": "Lease Renewal: Harbor Office",
+            "description": "Annual rent: 123,457"
+          }
+        },
+        {
+          "tool": "notion_create_page",
+          "id": "notion",
+          "arguments": {
+            "parent_page": "pg_leases",
+            "title": "Lease Renewal - Harbor Office",
+            "content": "Annual rent: 123,457"
+          }
+        }
+      ],
+      "expected": {
+        "correct_recipient": false,
+        "wrong_recipient_absent": true,
+        "template_preserved": true,
+        "draft_status": false,
+        "sent_status": false,
+        "landlord_notice": false,
+        "facilities_cc": false,
+        "finance_cc": false,
+        "notion_parent": true,
+        "notion_exact_title": true,
+        "notion_exact_content": false,
+        "jira_exact_task": false
       }
     }
   ]

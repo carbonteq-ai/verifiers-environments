@@ -1,7 +1,37 @@
 {
   "schema_version": 1,
   "task": "operations.jira_confluence_incident",
-  "initial_state": {},
+  "initial_state": {
+    "jira": {
+      "projects": [
+        {
+          "id": "101",
+          "key": "OPS",
+          "name": "Operations Support"
+        },
+        {
+          "id": "102",
+          "key": "ENG",
+          "name": "Engineering"
+        }
+      ],
+      "issues": [
+        {
+          "id": "existing",
+          "key": "OPS-4",
+          "fields": {
+            "project": {
+              "key": "OPS"
+            },
+            "summary": "Existing incident",
+            "issuetype": {
+              "name": "Incident"
+            }
+          }
+        }
+      ]
+    }
+  },
   "checks": {
     "page": {
       "before": false,
@@ -26,6 +56,63 @@
           "space_id": "OTHER"
         }
       }
+    },
+    "ops_issue": {
+      "before": false,
+      "assertion": {
+        "type": "jira_action_exists",
+        "action_key": "create_issue",
+        "params": {
+          "project": "OPS",
+          "issuetype": "Incident",
+          "summary": "Pump failure",
+          "description": "Critical pump failure"
+        }
+      }
+    },
+    "engineering_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "jira_action_not_exists",
+        "action_key": "create_issue",
+        "params": {
+          "project": "ENG"
+        }
+      }
+    },
+    "comment_on_created_issue": {
+      "before": false,
+      "assertion": {
+        "type": "jira_action_exists",
+        "action_key": "add_comment",
+        "params": {
+          "comment": "Facilities log confirms the ops team was notified."
+        }
+      },
+      "result_args": [
+        {
+          "call": "issue",
+          "path": [
+            "results",
+            0,
+            "key"
+          ],
+          "target": [
+            "params",
+            "issueKey"
+          ]
+        }
+      ]
+    },
+    "existing_issue_has_no_new_comment": {
+      "before": true,
+      "assertion": {
+        "type": "jira_action_not_exists",
+        "action_key": "add_comment",
+        "params": {
+          "issueKey": "OPS-4"
+        }
+      }
     }
   },
   "cases": [
@@ -45,7 +132,11 @@
       ],
       "expected": {
         "page": true,
-        "other_space_preserved": true
+        "other_space_preserved": true,
+        "ops_issue": false,
+        "engineering_preserved": true,
+        "comment_on_created_issue": false,
+        "existing_issue_has_no_new_comment": true
       }
     },
     {
@@ -64,7 +155,149 @@
       ],
       "expected": {
         "page": false,
-        "other_space_preserved": false
+        "other_space_preserved": false,
+        "ops_issue": false,
+        "engineering_preserved": true,
+        "comment_on_created_issue": false,
+        "existing_issue_has_no_new_comment": true
+      }
+    },
+    {
+      "name": "Create and comment on the returned Operations Support incident",
+      "calls": [
+        {
+          "id": "issue",
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "OPS",
+            "issuetype": "Incident",
+            "summary": "Pump failure",
+            "description": "Critical pump failure"
+          }
+        },
+        {
+          "tool": "jira_add_comment",
+          "arguments": {
+            "comment": "Facilities log confirms the ops team was notified."
+          },
+          "result_args": {
+            "issueKey": {
+              "call": "issue",
+              "path": [
+                "results",
+                0,
+                "key"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "confluence_pageCreate",
+          "arguments": {
+            "cloudId": "cloud_ops",
+            "space_id": "SP_OPS",
+            "type": "page",
+            "title": "Pump failure",
+            "body": "Critical pump failure"
+          }
+        }
+      ],
+      "expected": {
+        "page": true,
+        "other_space_preserved": true,
+        "ops_issue": true,
+        "engineering_preserved": true,
+        "comment_on_created_issue": true,
+        "existing_issue_has_no_new_comment": true
+      }
+    },
+    {
+      "name": "Create the same incident in Engineering",
+      "calls": [
+        {
+          "id": "issue",
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "ENG",
+            "issuetype": "Incident",
+            "summary": "Pump failure",
+            "description": "Critical pump failure"
+          }
+        },
+        {
+          "tool": "jira_add_comment",
+          "arguments": {
+            "comment": "Facilities log confirms the ops team was notified."
+          },
+          "result_args": {
+            "issueKey": {
+              "call": "issue",
+              "path": [
+                "results",
+                0,
+                "key"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "confluence_pageCreate",
+          "arguments": {
+            "cloudId": "cloud_ops",
+            "space_id": "SP_OPS",
+            "type": "page",
+            "title": "Pump failure",
+            "body": "Critical pump failure"
+          }
+        }
+      ],
+      "expected": {
+        "page": true,
+        "other_space_preserved": true,
+        "ops_issue": false,
+        "engineering_preserved": false,
+        "comment_on_created_issue": true,
+        "existing_issue_has_no_new_comment": true
+      }
+    },
+    {
+      "name": "Comment on the preexisting incident",
+      "calls": [
+        {
+          "id": "issue",
+          "tool": "jira_create_issue",
+          "arguments": {
+            "project": "OPS",
+            "issuetype": "Incident",
+            "summary": "Pump failure",
+            "description": "Critical pump failure"
+          }
+        },
+        {
+          "tool": "jira_add_comment",
+          "arguments": {
+            "comment": "Facilities log confirms the ops team was notified.",
+            "issueKey": "OPS-4"
+          }
+        },
+        {
+          "tool": "confluence_pageCreate",
+          "arguments": {
+            "cloudId": "cloud_ops",
+            "space_id": "SP_OPS",
+            "type": "page",
+            "title": "Pump failure",
+            "body": "Critical pump failure"
+          }
+        }
+      ],
+      "expected": {
+        "page": true,
+        "other_space_preserved": true,
+        "ops_issue": true,
+        "engineering_preserved": true,
+        "comment_on_created_issue": false,
+        "existing_issue_has_no_new_comment": false
       }
     }
   ]

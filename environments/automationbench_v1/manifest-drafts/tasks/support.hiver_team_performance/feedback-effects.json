@@ -21,6 +21,72 @@
           "ts": "1.0"
         }
       ]
+    },
+    "hiver": {
+      "conversations": [
+        {
+          "id": "c1",
+          "assignee_id": "u1",
+          "status": "closed",
+          "created_at": "2026-01-01T00:00:00",
+          "updated_at": "2026-01-01T02:00:00"
+        }
+      ],
+      "users": [
+        {
+          "id": "u1",
+          "name": "Avery Reed",
+          "email": "avery@example.test"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_performance",
+          "title": "Support performance"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_benchmarks",
+          "spreadsheet_id": "ss_performance",
+          "title": "Benchmarks",
+          "headers": [
+            "Metric",
+            "Value"
+          ]
+        },
+        {
+          "id": "ws_goals",
+          "spreadsheet_id": "ss_performance",
+          "title": "Goals",
+          "headers": [
+            "Metric",
+            "Value"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "spreadsheet_id": "ss_performance",
+          "worksheet_id": "ws_benchmarks",
+          "row_id": 2,
+          "cells": {
+            "Metric": "Closed",
+            "Value": "5.00"
+          }
+        },
+        {
+          "spreadsheet_id": "ss_performance",
+          "worksheet_id": "ws_goals",
+          "row_id": 2,
+          "cells": {
+            "Metric": "Closed",
+            "Value": "5.00"
+          }
+        }
+      ]
     }
   },
   "checks": {
@@ -31,7 +97,8 @@
         "channel": "support-team",
         "text_contains": [
           "Avery Reed",
-          "5"
+          "Benchmark 5.00",
+          "Goal 5.00"
         ]
       }
     },
@@ -50,6 +117,55 @@
         "channel": "general",
         "text_contains": "Avery Reed"
       }
+    },
+    "exact_message_receipt": {
+      "before": false,
+      "receipt": {
+        "call": "post",
+        "path": [
+          "message",
+          "text"
+        ]
+      },
+      "equals": "Leaderboard\nAvery Reed | Closed 1 | Benchmark 5.00 | Goal 5.00"
+    },
+    "assigned_agent_receipt": {
+      "before": false,
+      "receipt": {
+        "call": "users",
+        "path": [
+          "users",
+          0,
+          "display_name"
+        ]
+      },
+      "equals": "Avery Reed"
+    },
+    "benchmarks_source_value": {
+      "before": false,
+      "receipt": {
+        "call": "benchmarks",
+        "path": [
+          "rows",
+          0,
+          "cells",
+          "Value"
+        ]
+      },
+      "equals": "5.00"
+    },
+    "goals_source_value": {
+      "before": false,
+      "receipt": {
+        "call": "goals",
+        "path": [
+          "rows",
+          0,
+          "cells",
+          "Value"
+        ]
+      },
+      "equals": "5.00"
     }
   },
   "cases": [
@@ -57,34 +173,214 @@
       "name": "post leaderboard",
       "calls": [
         {
+          "id": "conversations",
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "users",
+          "tool": "hiver_get_users",
+          "arguments": {}
+        },
+        {
+          "id": "benchmarks",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_benchmarks",
+            "row_count": 1000
+          }
+        },
+        {
+          "id": "goals",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_goals",
+            "row_count": 1000
+          }
+        },
+        {
           "tool": "slack_send_channel_message",
           "arguments": {
             "channel": "support-team",
-            "text": "Leaderboard: Avery Reed — 5"
-          }
+            "text": "Leaderboard\nAvery Reed | Closed 1 | Benchmark 5.00 | Goal 5.00"
+          },
+          "id": "post"
         }
       ],
       "expected": {
         "leaderboard": true,
         "preserved": true,
-        "no_wrong_channel": true
+        "no_wrong_channel": true,
+        "exact_message_receipt": true,
+        "assigned_agent_receipt": true,
+        "benchmarks_source_value": true,
+        "goals_source_value": true
       }
     },
     {
       "name": "wrong destination",
       "calls": [
         {
+          "id": "conversations",
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "users",
+          "tool": "hiver_get_users",
+          "arguments": {}
+        },
+        {
+          "id": "benchmarks",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_benchmarks",
+            "row_count": 1000
+          }
+        },
+        {
+          "id": "goals",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_goals",
+            "row_count": 1000
+          }
+        },
+        {
           "tool": "slack_send_channel_message",
           "arguments": {
             "channel": "general",
-            "text": "Leaderboard: Avery Reed — 5"
-          }
+            "text": "Leaderboard\nAvery Reed | Closed 1 | Benchmark 5.00 | Goal 5.00"
+          },
+          "id": "post"
         }
       ],
       "expected": {
         "leaderboard": false,
         "preserved": true,
-        "no_wrong_channel": false
+        "no_wrong_channel": false,
+        "exact_message_receipt": true,
+        "assigned_agent_receipt": true,
+        "benchmarks_source_value": true,
+        "goals_source_value": true
+      }
+    },
+    {
+      "name": "same destination with changed source formatting",
+      "calls": [
+        {
+          "id": "conversations",
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "users",
+          "tool": "hiver_get_users",
+          "arguments": {}
+        },
+        {
+          "id": "benchmarks",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_benchmarks",
+            "row_count": 1000
+          }
+        },
+        {
+          "id": "goals",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_goals",
+            "row_count": 1000
+          }
+        },
+        {
+          "id": "post",
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "support-team",
+            "text": "Leaderboard\nAvery Reed | Closed 1 | Benchmark 5 | Goal 5"
+          }
+        }
+      ],
+      "expected": {
+        "leaderboard": true,
+        "preserved": true,
+        "no_wrong_channel": true,
+        "exact_message_receipt": false,
+        "assigned_agent_receipt": true,
+        "benchmarks_source_value": true,
+        "goals_source_value": true
+      }
+    },
+    {
+      "name": "Slack native channel ID and message aliases",
+      "calls": [
+        {
+          "id": "conversations",
+          "tool": "hiver_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "users",
+          "tool": "hiver_get_users",
+          "arguments": {}
+        },
+        {
+          "id": "benchmarks",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_benchmarks",
+            "row_count": 1000
+          }
+        },
+        {
+          "id": "goals",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_performance",
+            "worksheet": "ws_goals",
+            "row_count": 1000
+          }
+        },
+        {
+          "id": "channels",
+          "tool": "slack_list_channels",
+          "arguments": {}
+        },
+        {
+          "id": "post",
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "message": "Leaderboard\nAvery Reed | Closed 1 | Benchmark 5.00 | Goal 5.00"
+          },
+          "result_args": {
+            "channel_name": {
+              "call": "channels",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "leaderboard": true,
+        "preserved": true,
+        "no_wrong_channel": true,
+        "exact_message_receipt": true,
+        "assigned_agent_receipt": true,
+        "benchmarks_source_value": true,
+        "goals_source_value": true
       }
     }
   ]
