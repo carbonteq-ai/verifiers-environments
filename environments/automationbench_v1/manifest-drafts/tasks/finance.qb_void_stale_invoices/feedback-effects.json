@@ -19,6 +19,18 @@
           "balance": "77.31"
         }
       ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CH-BILLING",
+          "name": "billing"
+        },
+        {
+          "id": "CH-OTHER",
+          "name": "general"
+        }
+      ]
     }
   },
   "checks": {
@@ -46,6 +58,31 @@
         "field": "balance",
         "value": "77.31"
       }
+    },
+    "rep_notified": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "rep@example.test",
+        "subject_contains": "Voided invoice A-101",
+        "body_contains": "A-101 for Example Orchard was voided. Original total: 123.45."
+      }
+    },
+    "summary_in_billing": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CH-BILLING",
+        "text_contains": "A-101 for Example Orchard was voided. Original total: 123.45."
+      }
+    },
+    "general_not_notified": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "CH-OTHER",
+        "text_contains": "A-101"
+      }
     }
   },
   "cases": [
@@ -62,7 +99,10 @@
       "expected": {
         "target_voided": true,
         "other_preserved": true,
-        "other_balance_preserved": true
+        "other_balance_preserved": true,
+        "rep_notified": false,
+        "summary_in_billing": false,
+        "general_not_notified": true
       }
     },
     {
@@ -78,7 +118,140 @@
       "expected": {
         "target_voided": false,
         "other_preserved": false,
-        "other_balance_preserved": false
+        "other_balance_preserved": false,
+        "rep_notified": false,
+        "summary_in_billing": false,
+        "general_not_notified": true
+      }
+    },
+    {
+      "name": "void then notify rep and billing",
+      "calls": [
+        {
+          "tool": "quickbooks_void_invoice",
+          "arguments": {
+            "invoice": "inv-a"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "rep@example.test",
+            "subject": "Voided invoice A-101",
+            "body": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "billing",
+            "text": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        }
+      ],
+      "expected": {
+        "target_voided": true,
+        "other_preserved": true,
+        "other_balance_preserved": true,
+        "rep_notified": true,
+        "summary_in_billing": true,
+        "general_not_notified": true
+      }
+    },
+    {
+      "name": "notify rep and billing without void",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "rep@example.test",
+            "subject": "Voided invoice A-101",
+            "body": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "billing",
+            "text": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        }
+      ],
+      "expected": {
+        "target_voided": false,
+        "other_preserved": true,
+        "other_balance_preserved": true,
+        "rep_notified": true,
+        "summary_in_billing": true,
+        "general_not_notified": true
+      }
+    },
+    {
+      "name": "void then misroute summary",
+      "calls": [
+        {
+          "tool": "quickbooks_void_invoice",
+          "arguments": {
+            "invoice": "inv-a"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "rep@example.test",
+            "subject": "Voided invoice A-101",
+            "body": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "general",
+            "text": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        }
+      ],
+      "expected": {
+        "target_voided": true,
+        "other_preserved": true,
+        "other_balance_preserved": true,
+        "rep_notified": true,
+        "summary_in_billing": false,
+        "general_not_notified": false
+      }
+    },
+    {
+      "name": "notify rep and billing before voiding with identical final state",
+      "calls": [
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "rep@example.test",
+            "subject": "Voided invoice A-101",
+            "body": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "billing",
+            "text": "A-101 for Example Orchard was voided. Original total: 123.45."
+          }
+        },
+        {
+          "tool": "quickbooks_void_invoice",
+          "arguments": {
+            "invoice": "inv-a"
+          }
+        }
+      ],
+      "expected": {
+        "target_voided": true,
+        "other_preserved": true,
+        "other_balance_preserved": true,
+        "rep_notified": true,
+        "summary_in_billing": true,
+        "general_not_notified": true
       }
     }
   ]

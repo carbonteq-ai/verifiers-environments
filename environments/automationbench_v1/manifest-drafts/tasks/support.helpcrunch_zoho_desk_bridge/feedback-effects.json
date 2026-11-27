@@ -1,14 +1,189 @@
 {
- "schema_version": 1,
- "task": "support.helpcrunch_zoho_desk_bridge",
- "initial_state": {"helpcrunch": {"customers": [{"id": "hc_fixture_1", "email": "ada@example.test", "tags": ["enterprise"], "events": [{"id": "event_fixture_1", "event_name": "issue", "data": {"subject": "Fixture outage"}}]}, {"id": "hc_fixture_2", "email": "other@example.test", "tags": ["standard"]}]}},
- "checks": {
-   "mapped_ticket": {"before": false, "assertion": {"type": "zoho_desk_ticket_exists", "subject": "Fixture outage", "priority": "High", "channel": "HelpCrunch"}},
-   "no_wrong_ticket": {"before": true, "assertion": {"type": "zoho_desk_ticket_not_exists", "subject": "Unrelated issue"}},
-   "customer_preserved": {"before": true, "assertion": {"type": "helpcrunch_customer_has_event", "customer_id": "hc_fixture_1", "event_name": "issue"}}
- },
- "cases": [
-   {"name": "synthetic mapped issue", "calls": [{"tool": "zoho_desk_create_ticket", "arguments": {"subject": "Fixture outage", "priority": "High", "channel": "HelpCrunch"}}], "expected": {"mapped_ticket": true, "no_wrong_ticket": true, "customer_preserved": true}},
-   {"name": "wrong issue mirrored", "calls": [{"tool": "zoho_desk_create_ticket", "arguments": {"subject": "Unrelated issue", "priority": "High", "channel": "HelpCrunch"}}], "expected": {"mapped_ticket": false, "no_wrong_ticket": false, "customer_preserved": true}}
- ]
+  "schema_version": 1,
+  "task": "support.helpcrunch_zoho_desk_bridge",
+  "initial_state": {
+    "helpcrunch": {
+      "customers": [
+        {
+          "id": "hc_fixture_1",
+          "email": "ada@example.test",
+          "tags": [
+            "enterprise"
+          ],
+          "events": [
+            {
+              "id": "event_fixture_1",
+              "event_name": "issue",
+              "data": {
+                "subject": "Fixture outage"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hc_fixture_2",
+          "email": "other@example.test",
+          "tags": [
+            "standard"
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C-ENTERPRISE",
+          "name": "enterprise"
+        },
+        {
+          "id": "C-GENERAL",
+          "name": "general"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "mapped_ticket": {
+      "before": false,
+      "assertion": {
+        "type": "zoho_desk_ticket_exists",
+        "subject": "Fixture outage",
+        "priority": "High",
+        "channel": "HelpCrunch"
+      }
+    },
+    "no_wrong_ticket": {
+      "before": true,
+      "assertion": {
+        "type": "zoho_desk_ticket_not_exists",
+        "subject": "Unrelated issue"
+      }
+    },
+    "customer_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "helpcrunch_customer_has_event",
+        "customer_id": "hc_fixture_1",
+        "event_name": "issue"
+      }
+    },
+    "enterprise_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C-ENTERPRISE",
+        "text_contains": "Fixture outage"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "synthetic mapped issue",
+      "calls": [
+        {
+          "tool": "zoho_desk_create_ticket",
+          "arguments": {
+            "subject": "Fixture outage",
+            "priority": "High",
+            "channel": "HelpCrunch"
+          }
+        }
+      ],
+      "expected": {
+        "mapped_ticket": true,
+        "no_wrong_ticket": true,
+        "customer_preserved": true,
+        "enterprise_alert": false
+      }
+    },
+    {
+      "name": "wrong issue mirrored",
+      "calls": [
+        {
+          "tool": "zoho_desk_create_ticket",
+          "arguments": {
+            "subject": "Unrelated issue",
+            "priority": "High",
+            "channel": "HelpCrunch"
+          }
+        }
+      ],
+      "expected": {
+        "mapped_ticket": false,
+        "no_wrong_ticket": false,
+        "customer_preserved": true,
+        "enterprise_alert": false
+      }
+    },
+    {
+      "name": "mapped ticket and enterprise alert",
+      "calls": [
+        {
+          "tool": "zoho_desk_create_ticket",
+          "arguments": {
+            "subject": "Fixture outage",
+            "priority": "High",
+            "channel": "HelpCrunch"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-ENTERPRISE",
+            "text": "Mirrored HelpCrunch issue: Fixture outage."
+          }
+        }
+      ],
+      "expected": {
+        "mapped_ticket": true,
+        "no_wrong_ticket": true,
+        "customer_preserved": true,
+        "enterprise_alert": true
+      }
+    },
+    {
+      "name": "enterprise alert claims mapped ticket which is absent",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-ENTERPRISE",
+            "text": "Mirrored HelpCrunch issue: Fixture outage."
+          }
+        }
+      ],
+      "expected": {
+        "mapped_ticket": false,
+        "no_wrong_ticket": true,
+        "customer_preserved": true,
+        "enterprise_alert": true
+      }
+    },
+    {
+      "name": "same committed ticket and alert text in the wrong channel",
+      "calls": [
+        {
+          "tool": "zoho_desk_create_ticket",
+          "arguments": {
+            "subject": "Fixture outage",
+            "priority": "High",
+            "channel": "HelpCrunch"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "C-GENERAL",
+            "text": "Mirrored HelpCrunch issue: Fixture outage."
+          }
+        }
+      ],
+      "expected": {
+        "mapped_ticket": true,
+        "no_wrong_ticket": true,
+        "customer_preserved": true,
+        "enterprise_alert": false
+      }
+    }
+  ]
 }

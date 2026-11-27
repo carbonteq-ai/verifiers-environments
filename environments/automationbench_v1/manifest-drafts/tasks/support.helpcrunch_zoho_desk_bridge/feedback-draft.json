@@ -82,6 +82,139 @@
         "tool": "helpcrunch_list_customers",
         "arguments": {}
       }
+    },
+    {
+      "id": "configuration_grid",
+      "label": "Complete bridge workbook row reads, including any other tabs",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "row_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "includeGridData"
+              ],
+              "value": true
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_bridge"
+            }
+          ],
+          "container_matches": [
+            {
+              "path": [
+                "has_more_rows"
+              ],
+              "value": false
+            }
+          ]
+        },
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "default_arguments": {
+            "lookup_key": null,
+            "lookup_value": null,
+            "lookup_key_support": null,
+            "lookup_value_support": null,
+            "col_name": null,
+            "filters": null
+          },
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet_id"
+              ],
+              "value": "ss_bridge"
+            },
+            {
+              "path": [
+                "has_more"
+              ],
+              "value": false
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_bridge",
+          "includeGridData": true
+        }
+      }
+    },
+    {
+      "id": "slack_channels",
+      "label": "Active Slack channel directory",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "population_count": [
+            "total"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      }
     }
   ],
   "writes": [
@@ -91,9 +224,22 @@
       ],
       "requires": [
         "bridge_spreadsheet",
-        "customers"
+        "customers",
+        "configuration_grid"
       ],
-      "instruction": "Read the relevant bridge configuration rows and customer events. Create tickets only for selected issues, using the configured mapping and the matching event details; resolve destination details before writing."
+      "instruction": "Find the worksheet that actually defines the HelpCrunch-to-Zoho Desk mapping in ss_bridge. Confirm its rows are complete and match the customer and event against the configured eligibility, event mapping, destination, and duplicate history. A complete auxiliary tab or filtered excerpt does not establish the mapping. Use the configured subject and priority for the selected event."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "bridge_spreadsheet",
+        "customers",
+        "configuration_grid",
+        "slack_channels"
+      ],
+      "instruction": "Resolve the enterprise Slack channel from the active channel directory and bridge configuration when it specifies a destination. Verify the channel before posting. Report the actual Zoho Desk results, distinguishing newly mirrored tickets, duplicates and failures. If no tickets were created, state that outcome instead of claiming success."
     }
   ]
 }
