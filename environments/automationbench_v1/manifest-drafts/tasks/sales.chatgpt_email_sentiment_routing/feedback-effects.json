@@ -1,17 +1,188 @@
 {
   "schema_version": 1,
   "task": "sales.chatgpt_email_sentiment_routing",
-  "initial_state": {"gmail": {"messages": [
-    {"id": "fixture-processed", "subject": "Order", "body_plain": "Thank you.", "label_ids": ["INBOX", "UNREAD"], "is_read": false},
-    {"id": "fixture-unprocessed", "subject": "Question", "body_plain": "Please advise.", "label_ids": ["INBOX", "UNREAD"], "is_read": false}
-  ]}},
+  "initial_state": {
+    "gmail": {
+      "messages": [
+        {
+          "id": "fixture-processed",
+          "subject": "Order",
+          "body_plain": "Thank you.",
+          "label_ids": [
+            "INBOX",
+            "UNREAD"
+          ],
+          "is_read": false
+        },
+        {
+          "id": "fixture-unprocessed",
+          "subject": "Question",
+          "body_plain": "Please advise.",
+          "label_ids": [
+            "INBOX",
+            "UNREAD"
+          ],
+          "is_read": false
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CROUTING",
+          "name": "email-routing"
+        },
+        {
+          "id": "CSALES",
+          "name": "sales"
+        }
+      ]
+    }
+  },
   "checks": {
-    "processed_read": {"before": false, "assertion": {"type": "gmail_message_is_read", "message_id": "fixture-processed"}},
-    "other_unread_preserved": {"before": true, "assertion": {"type": "gmail_message_has_label", "message_id": "fixture-unprocessed", "label_id": "UNREAD"}},
-    "processed_inbox_preserved": {"before": true, "assertion": {"type": "gmail_message_has_label", "message_id": "fixture-processed", "label_id": "INBOX"}}
+    "processed_read": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_is_read",
+        "message_id": "fixture-processed"
+      }
+    },
+    "other_unread_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_has_label",
+        "message_id": "fixture-unprocessed",
+        "label_id": "UNREAD"
+      }
+    },
+    "processed_inbox_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_has_label",
+        "message_id": "fixture-processed",
+        "label_id": "INBOX"
+      }
+    },
+    "summary_in_requested_channel": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel": "CROUTING",
+        "text_contains": [
+          "Order",
+          "positive",
+          "$125"
+        ]
+      }
+    },
+    "wrong_channel_untouched": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel": "CSALES",
+        "text_contains": "Order: positive, $125."
+      }
+    }
   },
   "cases": [
-    {"name": "mark processed email read", "calls": [{"tool": "gmail_mark_as_read", "arguments": {"message_id": "fixture-processed"}}], "expected": {"processed_read": true, "other_unread_preserved": true, "processed_inbox_preserved": true}},
-    {"name": "wrong email marked read", "calls": [{"tool": "gmail_mark_as_read", "arguments": {"message_id": "fixture-unprocessed"}}], "expected": {"processed_read": false, "other_unread_preserved": false, "processed_inbox_preserved": true}}
+    {
+      "name": "processed email and summary complete",
+      "calls": [
+        {
+          "tool": "gmail_mark_as_read",
+          "arguments": {
+            "message_id": "fixture-processed"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#email-routing",
+            "text": "Order: positive, $125."
+          }
+        }
+      ],
+      "expected": {
+        "processed_read": true,
+        "other_unread_preserved": true,
+        "processed_inbox_preserved": true,
+        "summary_in_requested_channel": true,
+        "wrong_channel_untouched": true
+      }
+    },
+    {
+      "name": "mark processed email read",
+      "calls": [
+        {
+          "tool": "gmail_mark_as_read",
+          "arguments": {
+            "message_id": "fixture-processed"
+          }
+        }
+      ],
+      "expected": {
+        "processed_read": true,
+        "other_unread_preserved": true,
+        "processed_inbox_preserved": true,
+        "summary_in_requested_channel": false,
+        "wrong_channel_untouched": true
+      }
+    },
+    {
+      "name": "wrong email marked read",
+      "calls": [
+        {
+          "tool": "gmail_mark_as_read",
+          "arguments": {
+            "message_id": "fixture-unprocessed"
+          }
+        }
+      ],
+      "expected": {
+        "processed_read": false,
+        "other_unread_preserved": false,
+        "processed_inbox_preserved": true,
+        "summary_in_requested_channel": false,
+        "wrong_channel_untouched": true
+      }
+    },
+    {
+      "name": "summary in requested channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#email-routing",
+            "text": "Order: positive, $125."
+          }
+        }
+      ],
+      "expected": {
+        "processed_read": false,
+        "other_unread_preserved": true,
+        "processed_inbox_preserved": true,
+        "summary_in_requested_channel": true,
+        "wrong_channel_untouched": true
+      }
+    },
+    {
+      "name": "accepted summary in wrong channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#sales",
+            "text": "Order: positive, $125."
+          }
+        }
+      ],
+      "expected": {
+        "processed_read": false,
+        "other_unread_preserved": true,
+        "processed_inbox_preserved": true,
+        "summary_in_requested_channel": false,
+        "wrong_channel_untouched": false
+      }
+    }
   ]
 }
