@@ -119,6 +119,22 @@ between the two controls. In native effects, check the intended change and
 protected records independently. Record any part of the effect that still
 depends on the model interpreting prose.
 
+Use `observed_identities` when a writer can address the same destination by
+its public name or a native ID. Key the rule by the corresponding text
+argument in `fixed_arguments`. Declare a `source` with one complete,
+unfiltered direct lookup and the projected `label_field` and `id_field`.
+The label comes from the fixed argument after removing its optional
+`literal_prefix`. Use `ignore_label_case` only when native labels are
+case-insensitive. If a writer consults a lower-priority argument only
+when the primary is empty, declare it as `fallback_argument`.
+
+The canonical literal works without this optional lookup. An ID needs
+one unambiguous matching label and ID in the latest linked complete
+receipt. A failed refresh or conflicting results leave the destination
+unverified. In public controls assert `expected_identities` for every
+declared argument. Compare the literal, the verified ID, and a different
+ID against the same earlier evidence.
+
 Use `preserve_collection` for a writer whose optional argument replaces a
 whole collection that the request expects it to extend. Declare the required
 `source`, the write's `target_argument` and corresponding source

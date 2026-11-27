@@ -459,6 +459,30 @@ class CollectionPreservation(StrictModel):
             raise ValueError("collection preservation needs a complete direct lookup")
 
 
+class ObservedIdentity(StrictModel):
+    source: Name
+    id_field: Text
+    label_field: Text
+    literal_prefix: Annotated[str, Field(max_length=8)] = ""
+    ignore_label_case: bool = False
+    fallback_argument: Name | None = None
+
+    def validate_source(self, sources):
+        if self.source not in sources:
+            raise ValueError("an observed identity needs a declared source")
+        source = sources[self.source]
+        if self.id_field == self.label_field or any(
+            source.fields.get(field) != "nonempty_text" for field in (self.id_field, self.label_field)
+        ):
+            raise ValueError("observed identity uses distinct nonempty ID and label fields")
+        if source.reference or len(source.observations) != 1 or any(
+            item.tool != source.lookup.tool or not item.population_count
+            or item.containers or item.container_matches or item.row_matches
+            for item in source.observations
+        ):
+            raise ValueError("observed identity needs a complete unfiltered direct lookup")
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -474,6 +498,7 @@ class Write(StrictModel):
     calculation: WriteCalculation | None = None
     completion: WriteCompletion | None = None
     preserve_collection: CollectionPreservation | None = None
+    observed_identities: Annotated[dict[Name, ObservedIdentity], Field(max_length=4)] = Field(default_factory=dict)
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -507,6 +532,8 @@ class Write(StrictModel):
             data.pop("completion", None)
         if self.preserve_collection is None:
             data.pop("preserve_collection", None)
+        if not self.observed_identities:
+            data.pop("observed_identities", None)
         return data
 
     @model_validator(mode="after")
@@ -531,6 +558,25 @@ class Write(StrictModel):
         dynamic_arguments = {handoff.argument for handoff in self.handoffs}
         if self.binding:
             dynamic_arguments.update(self.binding.arguments)
+        fallback = [rule.fallback_argument for rule in self.observed_identities.values() if rule.fallback_argument]
+        if any(
+            not isinstance(self.fixed_arguments.get(argument), str) or not self.fixed_arguments[argument].strip()
+            for argument in self.observed_identities
+        ):
+            raise ValueError("observed identity must qualify a fixed nonempty text argument")
+        if any(
+            not self.fixed_arguments[argument].startswith(rule.literal_prefix)
+            or not self.fixed_arguments[argument].removeprefix(rule.literal_prefix).strip()
+            for argument, rule in self.observed_identities.items()
+        ):
+            raise ValueError("observed identity label must come from the fixed literal")
+        constrained = dynamic_arguments | self.fixed_arguments.keys() | set(self.empty_json_list_arguments)
+        if self.calculation:
+            constrained.add(self.calculation.argument)
+        if self.preserve_collection:
+            constrained.add(self.preserve_collection.argument)
+        if len(set(fallback)) != len(fallback) or set(fallback) & constrained:
+            raise ValueError("an observed identity fallback cannot overlap another write argument constraint")
         if rule := self.preserve_collection:
             if rule.argument == rule.target_argument:
                 raise ValueError("collection preservation requires a separate target argument")
@@ -543,8 +589,10 @@ class Write(StrictModel):
         if self.completion:
             if not self.single_write:
                 raise ValueError("completion requires one writer with a declared native acknowledgment")
-            if self.handoffs or self.after_receipts or self.calculation or self.preserve_collection or any(
-                item.target_argument is not None for item in self.after_actions
+            if (
+                self.handoffs or self.after_receipts or self.calculation or self.preserve_collection
+                or self.observed_identities
+                or any(item.target_argument is not None for item in self.after_actions)
             ):
                 raise ValueError("completion requires a single write with aggregate prerequisites")
             if self.binding and self.completion.binding:
@@ -760,6 +808,8 @@ class FeedbackContract(StrictModel):
                 write.calculation.validate_sources(write.requires, prior)
             if write.preserve_collection:
                 write.preserve_collection.validate_source(write.requires, prior)
+            for identity in write.observed_identities.values():
+                identity.validate_source(prior)
             if binding := write.binding or (write.completion.binding if write.completion else None):
                 if binding.source not in write.requires:
                     raise ValueError("a write binding must name a required source")
@@ -903,6 +953,12 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                     raise ValueError(f"{tool} declares an unknown binding argument")
                 if not step.fixed_arguments.keys() <= parameters:
                     raise ValueError(f"{tool} declares an unknown fixed write argument")
+                for argument, identity in step.observed_identities.items():
+                    if identity.fallback_argument and (
+                        identity.fallback_argument not in parameters
+                        or signature[argument].default not in (None, "")
+                    ):
+                        raise ValueError(f"{tool} declares an unsupported observed identity fallback")
                 if step.calculation and step.calculation.argument not in parameters:
                     raise ValueError(f"{tool} declares an unknown calculated write argument")
                 if step.preserve_collection and {
