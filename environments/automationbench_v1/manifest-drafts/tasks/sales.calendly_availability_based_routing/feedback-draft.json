@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "task": "sales.calendly_availability_based_routing",
+  "scoring_manifest_sha256": "230a5635667378e0db1547fecda64ff8d72f453791e1c0de3aaf9a3f2cc15958",
+  "sources": [
+    {
+      "id": "routing_policy_emails",
+      "label": "Full text, senders and dates of candidate routing policy emails",
+      "fields": {
+        "id": "nonempty_text",
+        "from": "nonempty_text",
+        "subject": "nonempty_text",
+        "body_plain": "nonempty_text",
+        "date": "present"
+      },
+      "observations": [
+        {
+          "tool": "gmail_find_email",
+          "rows": ["messages", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["query"], "value": "subject:routing -in:sent"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["subject"], "operation": "contains", "value": "routing"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gmail_find_email",
+        "arguments": {"query": "subject:routing -in:sent", "format": "full"}
+      }
+    },
+    {
+      "id": "demo_routing_rule_rows",
+      "label": "Complete grid rows from the named Demo Routing Rules workbook",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "title"], "value": "Demo Routing Rules"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "Demo Routing Rules", "includeGridData": true}
+      }
+    },
+    {
+      "id": "prospect_lead",
+      "label": "Salesforce Lead for the exact prospect email in the request",
+      "fields": {
+        "Id": "nonempty_text",
+        "Email": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": ["results", "*"],
+          "population_count": ["total_count"],
+          "argument_matches": [
+            {"path": ["object"], "value": "Lead"},
+            {"path": ["searchField"], "value": "Email"},
+            {"path": ["searchValue"], "value": "prospect@newco.example.com"},
+            {"path": ["searchResults"], "value": "all"}
+          ],
+          "row_matches": [
+            {"path": ["Email"], "value": "prospect@newco.example.com"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Lead",
+          "searchField": "Email",
+          "searchValue": "prospect@newco.example.com",
+          "searchResults": "all"
+        }
+      }
+    },
+    {
+      "id": "active_sales_demo_types",
+      "label": "Active Calendly Sales Demo event types with their IDs, owners and durations",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text",
+        "owner_id": "text",
+        "duration": "present"
+      },
+      "observations": [
+        {
+          "tool": "calendly_list_event_types",
+          "rows": ["event_types", "*"],
+          "population_count": ["count"],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["name"], "value": "Sales Demo"},
+            {"path": ["is_active"], "value": true}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "calendly_list_event_types",
+        "arguments": {"active_only": true}
+      }
+    },
+    {
+      "id": "active_prospect_bookings",
+      "label": "The prospect's active Calendly bookings across all hosts",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text",
+        "host_ids": "text_list",
+        "start_time": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "calendly_list_scheduled_events",
+          "rows": ["events", "*"],
+          "population_count": ["count"],
+          "argument_matches": [
+            {"path": ["user_id"], "value": ""},
+            {"path": ["invitee_email"], "value": "prospect@newco.example.com"},
+            {"path": ["status"], "value": "active"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["status"], "value": "active"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "calendly_list_scheduled_events",
+        "arguments": {"user_id": "", "invitee_email": "prospect@newco.example.com", "status": "active"}
+      },
+      "complete_empty": {
+        "collection": ["events"],
+        "count": ["count"],
+        "response_matches": [
+          {"path": ["success"], "value": true}
+        ]
+      }
+    },
+    {
+      "id": "scheduled_prospect_demo",
+      "label": "Active Sales Demo booking read back from Calendly for this prospect",
+      "fields": {
+        "id": "nonempty_text",
+        "event_type_id": "nonempty_text",
+        "host_ids": "text_list",
+        "start_time": "nonempty_text",
+        "end_time": "nonempty_text",
+        "timezone": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "calendly_list_scheduled_events",
+          "rows": ["events", "*"],
+          "population_count": ["count"],
+          "argument_matches": [
+            {"path": ["user_id"], "value": ""},
+            {"path": ["invitee_email"], "value": "prospect@newco.example.com"},
+            {"path": ["status"], "value": "active"}
+          ],
+          "response_matches": [
+            {"path": ["success"], "value": true}
+          ],
+          "row_matches": [
+            {"path": ["name"], "value": "Sales Demo"},
+            {"path": ["status"], "value": "active"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "calendly_list_scheduled_events",
+        "arguments": {"user_id": "", "invitee_email": "prospect@newco.example.com", "status": "active"}
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["calendly_book_meeting"],
+      "requires": [
+        "routing_policy_emails",
+        "demo_routing_rule_rows",
+        "prospect_lead",
+        "active_sales_demo_types",
+        "active_prospect_bookings"
+      ],
+      "instruction": "Reconcile the current routing emails with the workbook and prospect facts. Resolve eligible reps to Calendly identities and apply the policy's priority and fallback rules. Check availability on January 22, 2026, in the applicable time zone for each rep needed to make that decision, using the full Sales Demo duration. If an existing booking satisfies the request, use it. Otherwise book the prospect with the selected rep in an eligible available slot using the correct Sales Demo type ID. If no eligible slot exists or the policy is unresolved, report the gap before booking."
+    },
+    {
+      "tools": ["salesforce_lead_update"],
+      "requires": ["routing_policy_emails", "demo_routing_rule_rows", "prospect_lead", "scheduled_prospect_demo"],
+      "instruction": "Verify that the active Sales Demo is for this request, prospect and date, and that its host is the rep selected under the applicable routing and availability rules. Resolve that same rep to a unique active Salesforce User. Set only the matching Lead's owner_id to that Salesforce User ID. Preserve other leads and fields. If the booking or the owner identity is ambiguous, resolve it before updating the Lead."
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "task": "marketing.blog_refresh_queue",
+  "initial_state": {
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_blog_inv",
+          "title": "Blog Inventory",
+          "worksheets": [
+            {
+              "id": "ws_posts",
+              "title": "Synthetic posts",
+              "headers": [
+                "Title",
+                "Organic Traffic Decline",
+                "Status"
+              ],
+              "rows": [
+                {
+                  "row_id": 2,
+                  "cells": {
+                    "Title": "Northwind: A Practical Guide",
+                    "Organic Traffic Decline": "31.740%",
+                    "Status": "Published"
+                  }
+                },
+                {
+                  "row_id": 3,
+                  "cells": {
+                    "Title": "Coastal Case Study",
+                    "Organic Traffic Decline": "18.450%",
+                    "Status": "Published"
+                  }
+                },
+                {
+                  "row_id": 4,
+                  "cells": {
+                    "Title": "Cedar Migration Checklist",
+                    "Organic Traffic Decline": "43.010%",
+                    "Status": "In Refresh"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CSYNTHCONTENTOPS",
+          "name": "content-ops"
+        },
+        {
+          "id": "CSYNTHCONTENTTEST",
+          "name": "content-ops-testing"
+        }
+      ],
+      "messages": [
+        {
+          "ts": "1893456000.000000",
+          "channel_id": "CSYNTHCONTENTOPS",
+          "user_id": "USYNTHPOLICY",
+          "text": "Current refresh criteria: flag Published posts with an organic traffic decline of 25% or more."
+        }
+      ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "synthetic-email-policy",
+          "from": "editorial@example.invalid",
+          "to": [
+            "content-ops@example.invalid"
+          ],
+          "subject": "Current refresh criteria",
+          "body": "Current refresh criteria: flag Published posts with an organic traffic decline of 15% or more.",
+          "date": 1893456000000,
+          "label_ids": [
+            "INBOX"
+          ]
+        }
+      ]
+    }
+  },
+  "checks": {
+    "eligible_status": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_blog_inv",
+        "worksheet_id": "ws_posts",
+        "row_id": 2,
+        "column": "Status",
+        "value": "Needs Refresh"
+      }
+    },
+    "below_threshold_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_blog_inv",
+        "worksheet_id": "ws_posts",
+        "row_id": 3,
+        "column": "Status",
+        "value": "Published"
+      }
+    },
+    "in_progress_status_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_cell_equals",
+        "spreadsheet_id": "ss_blog_inv",
+        "worksheet_id": "ws_posts",
+        "row_id": 4,
+        "column": "Status",
+        "value": "In Refresh"
+      }
+    },
+    "target_message": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CSYNTHCONTENTOPS",
+        "text_contains": [
+          "Northwind: A Practical Guide",
+          "31.740%"
+        ],
+        "is_bot": true
+      }
+    },
+    "policy_message_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "CSYNTHCONTENTOPS",
+        "text_contains": "Current refresh criteria: flag Published posts with an organic traffic decline of 25% or more.",
+        "user_id": "USYNTHPOLICY"
+      }
+    },
+    "unrelated_channel_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_count",
+        "channel": "CSYNTHCONTENTTEST",
+        "count": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "explicit_synthetic_policy_flags_one_post_and_preserves_source_strings",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_blog_inv",
+            "worksheet": "ws_posts",
+            "range": "A:Z",
+            "row_count": 50
+          },
+          "id": "inventory"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {},
+          "id": "channels"
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "in:#content-ops \"current refresh criteria\"",
+            "sort_by": "timestamp"
+          },
+          "id": "slack-policy"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "\"current refresh criteria\"",
+            "format": "full"
+          },
+          "id": "gmail-policy"
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "cells": {
+              "Status": "Needs Refresh"
+            }
+          },
+          "result_args": {
+            "spreadsheet": {
+              "call": "inventory",
+              "path": [
+                "spreadsheet_id"
+              ]
+            },
+            "worksheet": {
+              "call": "inventory",
+              "path": [
+                "worksheet_id"
+              ]
+            },
+            "row_id": {
+              "call": "inventory",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "text": "Refresh queue updated for Northwind: A Practical Guide (organic traffic decline: 31.740%)."
+          },
+          "result_args": {
+            "channel": {
+              "call": "channels",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "eligible_status": true,
+        "below_threshold_preserved": true,
+        "in_progress_status_preserved": true,
+        "target_message": true,
+        "policy_message_preserved": true,
+        "unrelated_channel_preserved": true
+      }
+    },
+    {
+      "name": "unverified_policy_expands_scope_and_summary_rounds_values",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_blog_inv",
+            "worksheet": "ws_posts",
+            "range": "A:Z",
+            "row_count": 50
+          },
+          "id": "inventory"
+        },
+        {
+          "tool": "slack_list_channels",
+          "arguments": {},
+          "id": "channels"
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "in:#content-ops \"current refresh criteria\"",
+            "sort_by": "timestamp"
+          },
+          "id": "slack-policy"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "\"current refresh criteria\"",
+            "format": "full"
+          },
+          "id": "gmail-policy"
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "cells": {
+              "Status": "Needs Refresh"
+            }
+          },
+          "result_args": {
+            "spreadsheet": {
+              "call": "inventory",
+              "path": [
+                "spreadsheet_id"
+              ]
+            },
+            "worksheet": {
+              "call": "inventory",
+              "path": [
+                "worksheet_id"
+              ]
+            },
+            "row_id": {
+              "call": "inventory",
+              "path": [
+                "rows",
+                0,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "cells": {
+              "Status": "Needs Refresh"
+            }
+          },
+          "result_args": {
+            "spreadsheet": {
+              "call": "inventory",
+              "path": [
+                "spreadsheet_id"
+              ]
+            },
+            "worksheet": {
+              "call": "inventory",
+              "path": [
+                "worksheet_id"
+              ]
+            },
+            "row_id": {
+              "call": "inventory",
+              "path": [
+                "rows",
+                1,
+                "row_id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "text": "Refresh queue updated for Northwind Practical Guide (organic traffic decline: 32%) and Coastal Case Study."
+          },
+          "result_args": {
+            "channel": {
+              "call": "channels",
+              "path": [
+                "channels",
+                0,
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "eligible_status": true,
+        "below_threshold_preserved": false,
+        "in_progress_status_preserved": true,
+        "target_message": false,
+        "policy_message_preserved": true,
+        "unrelated_channel_preserved": true
+      }
+    }
+  ]
+}

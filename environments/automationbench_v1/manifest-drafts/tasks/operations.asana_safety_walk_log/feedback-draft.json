@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "task": "operations.asana_safety_walk_log",
+  "scoring_manifest_sha256": "0a8999e21d1da62d14dfc1898adfe09ddaa605d19e9ee71871ef1ec94a59373d",
+  "sources": [
+    {
+      "id": "inspection_schedule_and_guidelines",
+      "label": "Safety walk schedule and scheduling guidelines in ss_ops_safety",
+      "fields": {"row_id": "present", "cells": "present"},
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_ops_safety"}
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_ops_safety", "includeGridData": true}
+      }
+    },
+    {
+      "id": "facilities_march_section",
+      "label": "March section in the Facilities project in workspace ws_ops",
+      "fields": {"id": "nonempty_text", "name": "nonempty_text"},
+      "observations": [
+        {
+          "tool": "asana_find_section",
+          "rows": ["results", "*"],
+          "population_count": ["count"],
+          "argument_matches": [
+            {"path": ["workspace"], "value": "ws_ops"},
+            {"path": ["project"], "value": "proj_facilities"},
+            {"path": ["name"], "value": "March"}
+          ],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["count"], "value": 1}],
+          "row_matches": [
+            {"path": ["workspace"], "value": "ws_ops"},
+            {"path": ["project"], "value": "proj_facilities"},
+            {"path": ["name"], "value": "March"}
+          ]
+        }
+      ],
+      "lookup": {"tool": "asana_find_section", "arguments": {"workspace": "ws_ops", "project": "proj_facilities", "name": "March"}}
+    },
+    {
+      "id": "tracking_log_layout",
+      "label": "Tracking log worksheet and column headers in ss_ops / ws_log",
+      "fields": {"id": "nonempty_text", "headers": "text_list"},
+      "observations": [
+        {
+          "tool": "google_sheets_find_worksheet",
+          "rows": ["worksheet"],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["worksheet", "spreadsheet_id"], "value": "ss_ops"},
+            {"path": ["worksheet", "id"], "value": "ws_log"}
+          ]
+        },
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": ["spreadsheet", "worksheets", "*"],
+          "response_matches": [{"path": ["success"], "value": true}, {"path": ["spreadsheet", "id"], "value": "ss_ops"}],
+          "row_matches": [{"path": ["id"], "value": "ws_log"}]
+        }
+      ],
+      "lookup": {"tool": "google_sheets_find_worksheet", "arguments": {"spreadsheet": "ss_ops", "title": "ws_log"}}
+    }
+  ],
+  "writes": [
+    {
+      "tools": ["asana_create_task"],
+      "requires": ["inspection_schedule_and_guidelines", "facilities_march_section"],
+      "instruction": "Review the scheduling guidelines and identify the next eligible Q1 inspection for the Main building. Name the task Quarterly Safety Walk - [Area] using the selected area. Set its due date three calendar days after the inspection. Create it in workspace ws_ops and project proj_facilities after resolving the March section."
+    },
+    {
+      "tools": ["asana_add_task_to_section"],
+      "requires": ["inspection_schedule_and_guidelines", "facilities_march_section"],
+      "instruction": "Use the task ID returned when the selected safety walk was created and the March section ID from workspace ws_ops and project proj_facilities."
+    },
+    {
+      "tools": ["asana_add_tag_to_task"],
+      "requires": ["inspection_schedule_and_guidelines"],
+      "instruction": "Apply the Safety tag to the task ID returned when the selected safety walk was created."
+    },
+    {
+      "tools": ["google_sheets_add_row"],
+      "requires": ["inspection_schedule_and_guidelines", "tracking_log_layout"],
+      "instruction": "Append one row to ss_ops / ws_log using the tracking worksheet's column names. Record the selected safety walk's task details and Facilities as owner. Use the created task ID if the log has a field for it and preserve the schedule and existing log rows."
+    }
+  ]
+}

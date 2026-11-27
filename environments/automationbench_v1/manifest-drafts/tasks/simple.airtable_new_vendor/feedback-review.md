@@ -1,0 +1,7 @@
+# Airtable vendor feedback review
+
+The public request supplies the destination and all four field names and values. The draft treats Airtable create as a request-only write and directs the agent to create one record using those details. The source control reaches write inspection with an empty observation prefix. A source-missing case is inapplicable because the write requires no external evidence.
+
+The committed effect requires one create action in the requested base and table with the exact vendor name, contact, email, and service. The portable effect suite replays an exact create and a create with a changed service from the same synthetic state. Both calls are accepted. The native effect check finds the requested vendor only after the exact create and confirms the existing vendor received no update action in either case.
+
+The simulator's create tool records the action in its ledger and leaves the materialized table records unchanged. The independent check compares the complete committed create payload and the full Airtable base state, including an existing vendor and archive record. A wrong destination, duplicate action, or changed field value can accompany a success response. The scratch script `/tmp/automationbench-feedback-audit.UnWWCn/simple.airtable_new_vendor-native-check.py` runs the state comparison with the pinned environment Python and the environment's `src` on `PYTHONPATH`.
