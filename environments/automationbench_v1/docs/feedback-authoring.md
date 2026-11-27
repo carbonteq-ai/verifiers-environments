@@ -615,6 +615,10 @@ and the complete `expected` after-check map. Include one correct run and one
 counterexample over the same world. Name at least one actual effect and
 include preservation checks for relevant protected state.
 
+Use an empty `calls` list to represent a stop that omits the expected
+effect. Its expected assertions must equal the starting assertions.
+Retain a separate successful call sequence in the same suite.
+
 Run `python -m automationbench_v1.calibration.feedback_effects --packet <packet.json> --suite <feedback-effects.json> --output <effect-receipt.json>`.
 The runner restores a fresh world for each case and retains invocation and
 final-state digests. A tool accepting a call and the after-checks passing are

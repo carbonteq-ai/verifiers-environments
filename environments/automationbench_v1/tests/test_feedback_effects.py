@@ -103,6 +103,20 @@ def test_effect_control_rejects_unavailable_tool_and_reports_wrong_outcome(effec
         check_effects(packet, canonical_json(fixture).encode())
 
 
+def test_no_call_effect_case_preserves_initial_state(effect_fixture):
+    packet, fixture = effect_fixture
+    before = {name: check["before"] for name, check in fixture["checks"].items()}
+    omitted = {"name": "normal stop omitted the write", "calls": [], "expected": before}
+    fixture["cases"].append(omitted)
+    receipt = check_effects(packet, canonical_json(fixture).encode())
+    assert receipt["status"] == "passed"
+    assert receipt["cases"][-1]["actual"] == before
+    assert receipt["cases"][-1]["calls"] == []
+    omitted["expected"] = dict.fromkeys(before, True)
+    with pytest.raises(ValueError, match="no-call case must expect the starting assertions"):
+        check_effects(packet, canonical_json(fixture).encode())
+
+
 def test_effect_control_reports_missing_native_assertion_field(effect_fixture):
     packet, fixture = effect_fixture
     fixture["checks"]["changed_current"]["assertion"] = {

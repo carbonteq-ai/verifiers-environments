@@ -81,7 +81,7 @@ class SimulatorCall(EffectModel):
 
 class EffectCase(EffectModel):
     name: Annotated[str, Field(min_length=1, max_length=160)]
-    calls: Annotated[list[SimulatorCall], Field(min_length=1, max_length=30)]
+    calls: Annotated[list[SimulatorCall], Field(max_length=30)]
     expected: dict[str, StrictBool]
 
     @model_validator(mode="after")
@@ -106,8 +106,11 @@ class EffectSuite(EffectModel):
 
     @model_validator(mode="after")
     def paired_outcomes(self):
+        before = {name: check.before for name, check in self.checks.items()}
+        if any(not case.calls and case.expected != before for case in self.cases):
+            raise ValueError("a no-call case must expect the starting assertions")
         validate_expectations(
-            {name: check.before for name, check in self.checks.items()},
+            before,
             [(case.name, case.expected) for case in self.cases],
         )
         return self
