@@ -29,6 +29,32 @@
       }
     },
     {
+      "id": "compliance_keyword_rules",
+      "label": "complete keyword-to-flag rules in the Compliance Keywords tab of ss_compliance",
+      "fields": {
+        "Keyword": "nonempty_text",
+        "Compliance Tag": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "containers": ["spreadsheet", "worksheets", "*"],
+          "rows": ["rows", "*", "cells"],
+          "population_count": ["row_count"],
+          "argument_matches": [{"path": ["includeGridData"], "value": true}],
+          "response_matches": [
+            {"path": ["success"], "value": true},
+            {"path": ["spreadsheet", "id"], "value": "ss_compliance"}
+          ],
+          "container_matches": [{"path": ["id"], "value": "ws_keywords"}]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {"spreadsheet": "ss_compliance", "includeGridData": true}
+      }
+    },
+    {
       "id": "compliance_worksheets",
       "label": "ss_compliance worksheet IDs, titles, and column headers",
       "fields": {
@@ -115,6 +141,34 @@
       "tools": ["slack_send_channel_message"],
       "requires": ["compliance_grid", "freshdesk_tickets", "compliance_channel"],
       "instruction": "Confirm the findings using the governing rules and observed tickets. Alert the verified #compliance-alerts channel with the result, using policy categories, counts, and ticket IDs as appropriate. Report confirmed actions and omit raw sensitive values from the message."
+    }
+  ],
+  "actions": [
+    {
+      "id": "apply_compliance_flags",
+      "authority": "The request asks to flag tickets that need attention according to the compliance configuration.",
+      "requires": ["freshdesk_tickets", "compliance_keyword_rules"],
+      "source": "freshdesk_tickets",
+      "key": "id",
+      "rule": {
+        "source": "compliance_keyword_rules",
+        "keyword_field": "Keyword",
+        "text_fields": ["subject", "description"],
+        "value_field": "Compliance Tag",
+        "existing_field": "tags"
+      },
+      "calls": [
+        {
+          "tool": "freshdesk_update_ticket",
+          "arguments": {"ticket_id": "id"},
+          "result_matches": [{"path": ["success"], "value": true}],
+          "collection_argument": "tags",
+          "result_target": ["ticket", "id"],
+          "result_collection": ["ticket", "tags"]
+        }
+      ],
+      "trigger_tools": ["google_sheets_add_row", "slack_send_channel_message"],
+      "instruction": "Before logging or reporting the audit, apply the matching configured flag to each eligible ticket. Use its exact ticket ID and send the complete existing tag set plus that flag because the update replaces the tags. Skip tickets that already carry a configured flag and hold conflicting or unsupported matches for review. Verify the returned ticket and report only actions confirmed."
     }
   ]
 }
