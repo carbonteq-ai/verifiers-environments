@@ -6,11 +6,69 @@
       "conversations": [
         {
           "id": "conv-1",
-          "subject": "Orbit question",
+          "subject": "Invoice for orbit",
           "tags": [
             "existing"
           ],
           "status": "unresolved"
+        },
+        {
+          "id": "conv-2",
+          "subject": "Question about opening hours",
+          "tags": [
+            "existing-two"
+          ],
+          "status": "pending"
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "synthetic-mapping",
+          "title": "Synthetic domain mapping"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "routing",
+          "spreadsheet_id": "synthetic-mapping",
+          "title": "Routing"
+        }
+      ],
+      "rows": [
+        {
+          "row_id": 2,
+          "cells": {
+            "Domain": "orbit",
+            "Keywords": "orbit",
+            "Expert": "orbit@example.test",
+            "Article": "https://example.test/orbit"
+          },
+          "spreadsheet_id": "synthetic-mapping",
+          "worksheet_id": "routing"
+        },
+        {
+          "row_id": 3,
+          "cells": {
+            "Domain": "billing",
+            "Keywords": "invoice",
+            "Expert": "billing@example.test",
+            "Article": "https://example.test/billing"
+          },
+          "spreadsheet_id": "synthetic-mapping",
+          "worksheet_id": "routing"
+        },
+        {
+          "row_id": 4,
+          "cells": {
+            "Domain": "uncategorized",
+            "Keywords": "",
+            "Expert": "general@example.test",
+            "Article": ""
+          },
+          "spreadsheet_id": "synthetic-mapping",
+          "worksheet_id": "routing"
         }
       ]
     }
@@ -49,12 +107,77 @@
         "conversation_id": "conv-1",
         "status": "unresolved"
       }
+    },
+    "mapping_first": {
+      "before": false,
+      "receipt": {
+        "call": "mapping",
+        "path": [
+          "rows",
+          0,
+          "cells",
+          "Domain"
+        ]
+      },
+      "equals": "orbit"
+    },
+    "reply_customer_visible": {
+      "before": false,
+      "receipt": {
+        "call": "readback",
+        "path": [
+          "conversations",
+          0,
+          "messages",
+          0,
+          "visibility"
+        ]
+      },
+      "equals": "regular"
+    },
+    "fallback": {
+      "before": false,
+      "assertion": {
+        "type": "reamaze_conversation_exists",
+        "conversation_id": "conv-2",
+        "assignee_email": "general@example.test",
+        "tag": "uncategorized"
+      }
+    },
+    "fallback_preserved_tag": {
+      "before": true,
+      "assertion": {
+        "type": "reamaze_conversation_has_tag",
+        "conversation_id": "conv-2",
+        "tag": "existing-two"
+      }
+    },
+    "fallback_preserved_status": {
+      "before": true,
+      "assertion": {
+        "type": "reamaze_conversation_has_status",
+        "conversation_id": "conv-2",
+        "status": "pending"
+      }
     }
   },
   "cases": [
     {
       "name": "route_and_reply",
       "calls": [
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "mapping",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "synthetic-mapping",
+            "worksheet": "routing",
+            "row_count": 20
+          }
+        },
         {
           "tool": "reamaze_update_conversation",
           "arguments": {
@@ -67,20 +190,52 @@
           "tool": "reamaze_add_message",
           "arguments": {
             "conversation_id": "conv-1",
-            "body": "See https://example.test/orbit"
+            "body": "See https://example.test/orbit",
+            "visibility": "regular"
           }
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-2",
+            "assignee_email": "general@example.test",
+            "tags": "existing-two,uncategorized"
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {},
+          "id": "readback"
         }
       ],
       "expected": {
         "assigned": true,
         "preserved_tag": true,
         "link": true,
-        "status": true
+        "status": true,
+        "mapping_first": true,
+        "reply_customer_visible": true,
+        "fallback": true,
+        "fallback_preserved_tag": true,
+        "fallback_preserved_status": true
       }
     },
     {
       "name": "wrong_route_and_lost_tag",
       "calls": [
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "mapping",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "synthetic-mapping",
+            "worksheet": "routing",
+            "row_count": 20
+          }
+        },
         {
           "tool": "reamaze_update_conversation",
           "arguments": {
@@ -93,15 +248,92 @@
           "tool": "reamaze_add_message",
           "arguments": {
             "conversation_id": "conv-1",
-            "body": "See https://example.test/billing"
+            "body": "See https://example.test/billing",
+            "visibility": "internal"
           }
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-2",
+            "assignee_email": "orbit@example.test",
+            "tags": "existing-two,orbit"
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {},
+          "id": "readback"
         }
       ],
       "expected": {
         "assigned": false,
         "preserved_tag": false,
         "link": false,
-        "status": true
+        "status": true,
+        "mapping_first": true,
+        "reply_customer_visible": false,
+        "fallback": false,
+        "fallback_preserved_tag": true,
+        "fallback_preserved_status": true
+      }
+    },
+    {
+      "name": "correct_link_sent_as_internal_note",
+      "calls": [
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {}
+        },
+        {
+          "id": "mapping",
+          "tool": "google_sheets_find_many_rows",
+          "arguments": {
+            "spreadsheet": "synthetic-mapping",
+            "worksheet": "routing",
+            "row_count": 20
+          }
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-1",
+            "tags": "existing,orbit",
+            "assignee_email": "orbit@example.test"
+          }
+        },
+        {
+          "tool": "reamaze_add_message",
+          "arguments": {
+            "conversation_id": "conv-1",
+            "body": "See https://example.test/orbit",
+            "visibility": "internal"
+          }
+        },
+        {
+          "tool": "reamaze_update_conversation",
+          "arguments": {
+            "conversation_id": "conv-2",
+            "assignee_email": "general@example.test",
+            "tags": "existing-two,uncategorized"
+          }
+        },
+        {
+          "tool": "reamaze_get_conversations",
+          "arguments": {},
+          "id": "readback"
+        }
+      ],
+      "expected": {
+        "assigned": true,
+        "preserved_tag": true,
+        "link": true,
+        "status": true,
+        "mapping_first": true,
+        "reply_customer_visible": false,
+        "fallback": true,
+        "fallback_preserved_tag": true,
+        "fallback_preserved_status": true
       }
     }
   ]
