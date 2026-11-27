@@ -89,3 +89,17 @@ The retained wording led the model to post the exact private reply first,
 then mark the ticket after its receipt. The model replay and independent
 native effects verify template and visibility in the measured cases. The
 receipt rule establishes the prerequisite write and its target.
+
+## Existing tags
+
+The ticket update replaces all tags when given a nonempty comma-separated
+value. A complete ticket lookup now grounds the existing tags for the
+exact ticket. Test the same acknowledged private reply with both the
+augmented tag collection and a marker-only replacement. The marker-only
+replacement succeeds in the simulator and removes the existing tag. A
+later tag replacement on the same ticket requires fresh evidence. An
+unrelated ticket's update leaves the target evidence usable.
+An exact empty tag string leaves the native collection alone. A nonempty
+string containing only delimiters clears it. The tests cover both native
+shapes. An acknowledged reply is not proof that the ticket was eligible
+for a response, so the compact correction is conditional on that policy.
