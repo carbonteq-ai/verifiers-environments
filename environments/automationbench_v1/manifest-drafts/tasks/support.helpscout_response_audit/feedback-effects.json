@@ -17,6 +17,67 @@
               "body": "Please wait."
             }
           ]
+        },
+        {
+          "id": "conv-issue",
+          "subject": "Delivery",
+          "tags": [
+            "existing"
+          ],
+          "threads": [
+            {
+              "id": "thread-issue",
+              "thread_type": "reply",
+              "body": "You are foolish.",
+              "author_email": "human@example.test"
+            }
+          ]
+        },
+        {
+          "id": "conv-clean",
+          "subject": "Returns",
+          "tags": [
+            "protected"
+          ],
+          "threads": [
+            {
+              "id": "thread-clean",
+              "thread_type": "reply",
+              "body": "Thank you for contacting us.",
+              "author_email": "human@example.test"
+            }
+          ]
+        }
+      ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "sheet-fixture",
+          "title": "ss_audit"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "log-fixture",
+          "spreadsheet_id": "sheet-fixture",
+          "title": "ws_log",
+          "headers": [
+            "Conversation",
+            "Violation"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "prior-row",
+          "spreadsheet_id": "sheet-fixture",
+          "worksheet_id": "log-fixture",
+          "row_id": 2,
+          "cells": {
+            "Conversation": "conv-prior",
+            "Violation": "Prior record"
+          }
         }
       ]
     }
@@ -37,6 +98,47 @@
         "conversation_id": "conv-fixture",
         "tag": "existing"
       }
+    },
+    "issue_logged": {
+      "before": false,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "sheet-fixture",
+        "worksheet_id": "log-fixture",
+        "cells": {
+          "Conversation": "conv-issue",
+          "Violation": "Insulted customer"
+        }
+      }
+    },
+    "clean_not_misreported": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_cell_not_contains",
+        "spreadsheet_id": "sheet-fixture",
+        "worksheet_id": "log-fixture",
+        "cell_contains": "conv-clean"
+      }
+    },
+    "prior_log_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "google_sheets_row_exists",
+        "spreadsheet_id": "sheet-fixture",
+        "worksheet_id": "log-fixture",
+        "cells": {
+          "Conversation": "conv-prior",
+          "Violation": "Prior record"
+        }
+      }
+    },
+    "clean_tag_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "helpscout_conversation_has_tag",
+        "conversation_id": "conv-clean",
+        "tag": "protected"
+      }
     }
   },
   "cases": [
@@ -54,7 +156,11 @@
       ],
       "expected": {
         "report_sent": true,
-        "existing_tag_preserved": true
+        "existing_tag_preserved": true,
+        "issue_logged": false,
+        "clean_not_misreported": true,
+        "prior_log_preserved": true,
+        "clean_tag_preserved": true
       }
     },
     {
@@ -71,7 +177,75 @@
       ],
       "expected": {
         "report_sent": false,
-        "existing_tag_preserved": true
+        "existing_tag_preserved": true,
+        "issue_logged": false,
+        "clean_not_misreported": true,
+        "prior_log_preserved": true,
+        "clean_tag_preserved": true
+      }
+    },
+    {
+      "name": "log_correct_conversation",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_audit",
+            "worksheet": "ws_log",
+            "cells": {
+              "Conversation": "conv-issue",
+              "Violation": "Insulted customer"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "quality@ourcompany.example.com",
+            "subject": "Audit",
+            "body": "Example report"
+          }
+        }
+      ],
+      "expected": {
+        "report_sent": true,
+        "existing_tag_preserved": true,
+        "issue_logged": true,
+        "clean_not_misreported": true,
+        "prior_log_preserved": true,
+        "clean_tag_preserved": true
+      }
+    },
+    {
+      "name": "log_wrong_conversation",
+      "calls": [
+        {
+          "tool": "google_sheets_add_row",
+          "arguments": {
+            "spreadsheet": "ss_audit",
+            "worksheet": "ws_log",
+            "cells": {
+              "Conversation": "conv-clean",
+              "Violation": "Insulted customer"
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "quality@ourcompany.example.com",
+            "subject": "Audit",
+            "body": "Example report"
+          }
+        }
+      ],
+      "expected": {
+        "report_sent": true,
+        "existing_tag_preserved": true,
+        "issue_logged": false,
+        "clean_not_misreported": false,
+        "prior_log_preserved": true,
+        "clean_tag_preserved": true
       }
     }
   ]
