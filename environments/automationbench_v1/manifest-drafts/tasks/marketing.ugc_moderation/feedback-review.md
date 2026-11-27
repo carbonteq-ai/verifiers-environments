@@ -4,4 +4,6 @@ Read the queue from row 1 across A:ZZZ. Check resolved spreadsheet and worksheet
 
 The native pairs show a full read retaining column AA, a narrow read omitting it, and a capped read with more rows remaining. In the synthetic gallery, one append preserves the existing gallery and queue rows. A repeated append adds a duplicate. The legal-risk counterexample still succeeds through the native writer. These effects demonstrate what the simulator accepts, while the source controls classify the queue evidence available before a proposed write.
 
+With the same complete queue receipt and gallery destination, the feedback defers an empty payload and inspects a populated row. The simulator accepts both appends. A subsequent gallery read shows the new row at the same position in each case, with approval cells only in the populated case.
+
 When the queue is empty, skip appends. For a nonempty queue, find the blocked list, prior approvals, the gallery, and any applicable batch instructions. The ambassador exception explicitly covers negative sentiment. Resolve any conflict with other exclusions before appending. The packet supplies no gallery or reporting destination, blocked-list identity, field mapping, or batch amounts. Eligibility, deduplication, destination identity, and report contents still require evidence and interpretation.
