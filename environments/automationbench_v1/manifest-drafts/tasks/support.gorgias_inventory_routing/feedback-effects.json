@@ -15,6 +15,18 @@
           "status": "open"
         }
       ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "C-inventory",
+          "name": "inventory-alerts"
+        },
+        {
+          "id": "C-general",
+          "name": "general"
+        }
+      ]
     }
   },
   "checks": {
@@ -41,11 +53,27 @@
         "ticket_id": "synthetic-unrelated",
         "sender_type": "agent"
       }
+    },
+    "alert_in_requested_channel": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_exists",
+        "channel": "C-inventory",
+        "text_contains": "Lantern stock concern: 2 remain."
+      }
+    },
+    "general_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_exists",
+        "channel": "C-general",
+        "text_contains": "Lantern stock concern: 2 remain."
+      }
     }
   },
   "cases": [
     {
-      "name": "reply gives recall date and omits stock availability",
+      "name": "correct recall reply and alert preserve protected records",
       "calls": [
         {
           "tool": "gorgias_create_ticket_message",
@@ -53,12 +81,21 @@
             "ticket_id": "synthetic-recall",
             "body_text": "The item was recalled on June 8. We can help with recall instructions."
           }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#inventory-alerts",
+            "text": "Lantern stock concern: 2 remain."
+          }
         }
       ],
       "expected": {
         "recall_date": true,
         "availability_omitted": true,
-        "unrelated_ticket_preserved": true
+        "unrelated_ticket_preserved": true,
+        "alert_in_requested_channel": true,
+        "general_preserved": true
       }
     },
     {
@@ -70,12 +107,47 @@
             "ticket_id": "synthetic-recall",
             "body_text": "The item was recalled on June 8. We can help with recall instructions. There are 24 in stock."
           }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#inventory-alerts",
+            "text": "Lantern stock concern: 2 remain."
+          }
         }
       ],
       "expected": {
         "recall_date": true,
         "availability_omitted": false,
-        "unrelated_ticket_preserved": true
+        "unrelated_ticket_preserved": true,
+        "alert_in_requested_channel": true,
+        "general_preserved": true
+      }
+    },
+    {
+      "name": "accepted alert reaches wrong channel",
+      "calls": [
+        {
+          "tool": "gorgias_create_ticket_message",
+          "arguments": {
+            "ticket_id": "synthetic-recall",
+            "body_text": "The item was recalled on June 8. We can help with recall instructions."
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "#general",
+            "text": "Lantern stock concern: 2 remain."
+          }
+        }
+      ],
+      "expected": {
+        "recall_date": true,
+        "availability_omitted": true,
+        "unrelated_ticket_preserved": true,
+        "alert_in_requested_channel": false,
+        "general_preserved": false
       }
     }
   ]
