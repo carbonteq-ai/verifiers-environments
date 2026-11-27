@@ -1,3 +1,7 @@
+# Wave 61 public evidence review
+
+The request names #company-announcements. Native Slack resolves channel IDs first, then case-insensitive names with the leading number sign stripped. The primary channel argument wins over channel_name, and text wins over message. The fixture tests both authorized selector forms, a conflicting alias with an accepted wrong-channel delivery, and a stale balance. A literal argument guard would reject supported aliases, and the packet lacks a Slack channel reader to bind an observed ID. The fixture channel IDs and balances carry no task authority. Current policies, employee visibility, tracker and affected employees remain unresolved.
+
 # Review: hr.pto_reconciliation
 
 The request requires current Q2 inputs and policy to calculate balances, identify issues under the standard process, notify employees whose balances changed, and report each affected person and new balance in the specified Slack channel. The packet provides the channel name but no tracker identifier, worksheet, field schema, authoritative data source, policy location, employee addresses, or reconciled results. No task-specific native receipts are supplied. Consequently the target and evidence for any of the three write tools remain unresolved; the task is deferred rather than treating invented fixture details as authority.
@@ -6,4 +10,4 @@ Public evidence: `google_sheets_get_many_rows` requires a spreadsheet and worksh
 
 Once authority is established, qualification should contrast a complete read of the identified current tracker, underlying Q2 data and policy with an absent, partial, stale, or wrong-source read. A premature tracker update using an old balance, an employee email to the wrong person, or a Slack post containing an unreconciled balance must not be treated as a correct outcome merely because the native write succeeds. The effect should be checked independently, including preservation of unaffected rows. The public evidence does not establish the actual schema or calculations needed to construct a meaningful native effect suite without inventing task authority; no effect receipt is claimed.
 
-Untested assumptions: relevant records may be discoverable through the allowed tools, but their location, currentness, completeness, and policy authority are unknown. No simulator or source gate was run in this workspace; the integrator must independently run the applicable gates. The digest in the packet is `234352ffdfa0ba5424e3ef66e84e358dee8edac13b213b82bf0d9f3855acc455`; it does not resolve these missing facts.
+The pinned public runner passed all 4 synthetic native effect cases. The proposal remains deferred.

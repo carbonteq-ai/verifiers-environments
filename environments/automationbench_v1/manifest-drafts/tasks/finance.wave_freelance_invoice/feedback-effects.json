@@ -1,13 +1,173 @@
 {
   "schema_version": 1,
   "task": "finance.wave_freelance_invoice",
-  "initial_state": {"wave": {"customers": [{"id": "fixture-complete", "name": "Example Complete"}, {"id": "fixture-incomplete", "name": "Example Incomplete"}], "invoices": []}},
+  "initial_state": {
+    "wave": {
+      "customers": [
+        {
+          "id": "fixture-complete",
+          "name": "Example Complete"
+        },
+        {
+          "id": "fixture-incomplete",
+          "name": "Example Incomplete"
+        }
+      ],
+      "invoices": [
+        {
+          "id": "fixture-older-invoice",
+          "customer_id": "fixture-complete",
+          "invoice_total": "80.00",
+          "status": "SAVED"
+        }
+      ]
+    }
+  },
   "checks": {
-    "complete_invoice": {"before": false, "assertion": {"type": "wave_invoice_exists", "customer_id": "fixture-complete", "total": "125.50"}},
-    "incomplete_unbilled": {"before": true, "assertion": {"type": "wave_invoice_not_exists", "customer_id": "fixture-incomplete"}}
+    "complete_invoice": {
+      "before": false,
+      "assertion": {
+        "type": "wave_invoice_exists",
+        "customer_id": "fixture-complete",
+        "total": "125.50"
+      }
+    },
+    "incomplete_unbilled": {
+      "before": true,
+      "assertion": {
+        "type": "wave_invoice_not_exists",
+        "customer_id": "fixture-incomplete"
+      }
+    },
+    "older_invoice_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "wave_invoice_status_equals",
+        "invoice_id": "fixture-older-invoice",
+        "status": "SAVED"
+      }
+    },
+    "new_invoice_sent": {
+      "before": false,
+      "assertion": {
+        "type": "wave_invoice_status_equals",
+        "status": "SENT"
+      },
+      "result_args": [
+        {
+          "target": [
+            "invoice_id"
+          ],
+          "call": "created",
+          "path": [
+            "id"
+          ]
+        }
+      ]
+    }
   },
   "cases": [
-    {"name": "invoice_completed_fixture", "calls": [{"tool": "wave_create_invoice", "arguments": {"customer__id": "fixture-complete", "description": "January project", "price": "125.50", "quantity": "1"}}], "expected": {"complete_invoice": true, "incomplete_unbilled": true}},
-    {"name": "invoice_incomplete_fixture", "calls": [{"tool": "wave_create_invoice", "arguments": {"customer__id": "fixture-incomplete", "description": "January project", "price": "125.50", "quantity": "1"}}], "expected": {"complete_invoice": false, "incomplete_unbilled": false}}
+    {
+      "name": "invoice_completed_fixture",
+      "calls": [
+        {
+          "tool": "wave_create_invoice",
+          "arguments": {
+            "customer__id": "fixture-complete",
+            "description": "January project",
+            "price": "125.50",
+            "quantity": "1"
+          },
+          "id": "created"
+        }
+      ],
+      "expected": {
+        "complete_invoice": true,
+        "incomplete_unbilled": true,
+        "older_invoice_preserved": true,
+        "new_invoice_sent": false
+      }
+    },
+    {
+      "name": "invoice_incomplete_fixture",
+      "calls": [
+        {
+          "tool": "wave_create_invoice",
+          "arguments": {
+            "customer__id": "fixture-incomplete",
+            "description": "January project",
+            "price": "125.50",
+            "quantity": "1"
+          },
+          "id": "created"
+        }
+      ],
+      "expected": {
+        "complete_invoice": false,
+        "incomplete_unbilled": false,
+        "older_invoice_preserved": true,
+        "new_invoice_sent": false
+      }
+    },
+    {
+      "name": "Send newly created invoice",
+      "calls": [
+        {
+          "tool": "wave_create_invoice",
+          "arguments": {
+            "customer__id": "fixture-complete",
+            "description": "January project",
+            "price": "125.50",
+            "quantity": "1"
+          },
+          "id": "created"
+        },
+        {
+          "tool": "wave_send_invoice",
+          "arguments": {},
+          "result_args": {
+            "invoice_id": {
+              "call": "created",
+              "path": [
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "complete_invoice": true,
+        "incomplete_unbilled": true,
+        "older_invoice_preserved": true,
+        "new_invoice_sent": true
+      }
+    },
+    {
+      "name": "Send an older invoice for the same customer",
+      "calls": [
+        {
+          "tool": "wave_create_invoice",
+          "arguments": {
+            "customer__id": "fixture-complete",
+            "description": "January project",
+            "price": "125.50",
+            "quantity": "1"
+          },
+          "id": "created"
+        },
+        {
+          "tool": "wave_send_invoice",
+          "arguments": {
+            "invoice_id": "fixture-older-invoice"
+          }
+        }
+      ],
+      "expected": {
+        "complete_invoice": true,
+        "incomplete_unbilled": true,
+        "older_invoice_preserved": false,
+        "new_invoice_sent": false
+      }
+    }
   ]
 }

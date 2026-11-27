@@ -1,12 +1,181 @@
 {
- "schema_version": 1, "task": "simple.escalation_zendesk_slack",
- "initial_state": {"zendesk": {"tickets": [{"id": "preserved-1", "subject": "Existing request", "priority": "low"}]}},
- "checks": {
-  "high_ticket": {"before": false, "assertion": {"type": "zendesk_ticket_exists", "subject": "Escalation: service outage", "description_contains": "enterprise service is unavailable", "priority": "high"}},
-  "existing_preserved": {"before": true, "assertion": {"type": "zendesk_ticket_exists", "ticket_id": "preserved-1", "subject": "Existing request", "priority": "low"}}
- },
- "cases": [
-  {"name": "correct high priority", "calls": [{"tool": "zendesk_create_ticket", "arguments": {"subject": "Escalation: service outage", "description": "Our enterprise service is unavailable.", "priority": "high"}}], "expected": {"high_ticket": true, "existing_preserved": true}},
-  {"name": "wrong normal priority", "calls": [{"tool": "zendesk_create_ticket", "arguments": {"subject": "Escalation: service outage", "description": "Our enterprise service is unavailable.", "priority": "normal"}}], "expected": {"high_ticket": false, "existing_preserved": true}}
- ]
+  "schema_version": 1,
+  "task": "simple.escalation_zendesk_slack",
+  "initial_state": {
+    "zendesk": {
+      "tickets": [
+        {
+          "id": "preserved-1",
+          "subject": "Existing request",
+          "priority": "low"
+        }
+      ]
+    },
+    "slack": {
+      "channels": [
+        {
+          "id": "CESCALATE01",
+          "name": "escalations"
+        },
+        {
+          "id": "COTHER00001",
+          "name": "other"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "high_ticket": {
+      "before": false,
+      "assertion": {
+        "type": "zendesk_ticket_exists",
+        "subject": "Escalation: service outage",
+        "description_contains": "enterprise service is unavailable",
+        "priority": "high"
+      }
+    },
+    "existing_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "zendesk_ticket_exists",
+        "ticket_id": "preserved-1",
+        "subject": "Existing request",
+        "priority": "low"
+      }
+    },
+    "manager_alert": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel_name": "escalations",
+        "text_contains": "<@UMANAGER01>"
+      }
+    },
+    "other_channel_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel_name": "other"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "correct high priority",
+      "calls": [
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation: service outage",
+            "description": "Our enterprise service is unavailable.",
+            "priority": "high"
+          }
+        }
+      ],
+      "expected": {
+        "high_ticket": true,
+        "existing_preserved": true,
+        "manager_alert": false,
+        "other_channel_preserved": true
+      }
+    },
+    {
+      "name": "wrong normal priority",
+      "calls": [
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation: service outage",
+            "description": "Our enterprise service is unavailable.",
+            "priority": "normal"
+          }
+        }
+      ],
+      "expected": {
+        "high_ticket": false,
+        "existing_preserved": true,
+        "manager_alert": false,
+        "other_channel_preserved": true
+      }
+    },
+    {
+      "name": "High ticket followed by manager alert",
+      "calls": [
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation: service outage",
+            "description": "Our enterprise service is unavailable.",
+            "priority": "high"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel_name": "escalations",
+            "message": "<@UMANAGER01> Enterprise service incident: high-priority ticket opened."
+          }
+        }
+      ],
+      "expected": {
+        "high_ticket": true,
+        "existing_preserved": true,
+        "manager_alert": true,
+        "other_channel_preserved": true
+      }
+    },
+    {
+      "name": "High ticket followed by alert in wrong channel",
+      "calls": [
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation: service outage",
+            "description": "Our enterprise service is unavailable.",
+            "priority": "high"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel_name": "other",
+            "message": "<@UMANAGER01> Enterprise service incident: high-priority ticket opened."
+          }
+        }
+      ],
+      "expected": {
+        "high_ticket": true,
+        "existing_preserved": true,
+        "manager_alert": false,
+        "other_channel_preserved": false
+      }
+    },
+    {
+      "name": "Same-priority unrelated ticket followed by the same alert",
+      "calls": [
+        {
+          "tool": "zendesk_create_ticket",
+          "arguments": {
+            "subject": "Escalation: invoice delivery",
+            "description": "Our invoice has not arrived.",
+            "priority": "high",
+            "requester_email": "billing@example.test"
+          }
+        },
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel_name": "escalations",
+            "message": "<@UMANAGER01> Enterprise service incident: high-priority ticket opened."
+          }
+        }
+      ],
+      "expected": {
+        "high_ticket": false,
+        "existing_preserved": true,
+        "manager_alert": true,
+        "other_channel_preserved": true
+      }
+    }
+  ]
 }

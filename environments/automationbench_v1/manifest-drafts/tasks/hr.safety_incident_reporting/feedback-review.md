@@ -6,4 +6,13 @@ Public evidence: `gmail_find_email` supports a query, returns `messages`, `resul
 
 A future source-present control should supply a complete, task-authoritative report population and the applicable procedure, with explicit evidence identifying their scope and tracker; a source-missing control should hold the dependent writes. Qualification should catch a premature Slack summary that invents incident outcomes, a Gmail route to an invented recipient, or a Sheets update to an unrelated tracker. It should also independently check all reports, procedural branches, preserved data, and the destination and content of the summary. An empty or truncated topical search is not evidence that there are no incidents.
 
-No synthetic effect suite is supplied: without a supported report population or policy, an invented successful route would encode an unverified rule rather than demonstrate the task outcome. The public simulator and source gates were not run in this workspace; the integrator must run them if a concrete, evidence-backed draft is later prepared. The existence and location of actual reports, procedures, tracker, and recipients remain untested.
+No synthetic effect suite is supplied: without a supported report population or policy, an invented successful route would encode an unverified rule rather than demonstrate the task outcome.
+
+
+Wave 61
+
+The source authority remains unresolved under the public packet. Synthetic effects, where present, apply only to the local fixture.
+
+The synthetic destination-only contrast exercises native channel_name and message aliases. A summary in the requested channel can be distinguished from the identical accepted message in #general. The fixture supplies no routing decisions or incident details.
+
+The pinned public reviewer validated the proposal and ran its native synthetic effects.

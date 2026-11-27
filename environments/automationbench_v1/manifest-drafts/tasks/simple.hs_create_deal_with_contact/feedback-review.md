@@ -1,3 +1,7 @@
+# Wave 61 public evidence review
+
+The public create deal handler stores additional_properties_json in properties. It never alters associated_contact_ids. The native create receipt shows an empty associated_contact_ids list after both the supported creation and an accepted fake association encoded in custom properties. The draft limits the create stage to the requested deal fields. Association to hs_005 remains unavailable through the packet’s only writer. A successful create is a partial outcome.
+
 # Public evidence review
 
 The request supplies the deal name, $50,000 amount, and stage directly. The draft maps that creation stage as request-only, fixes those three native arguments, and holds a repeated creation after an acknowledged result. The positive control proposes those values; the contrast proposes $5,000, and a third control exercises an acknowledged prior create. There is no source-missing control because no read is needed for these supplied values and no read tool is allowed. The effect suite contrasts the requested deal fields with the wrong amount and checks an existing synthetic deal remains present and the deal count increases by one.
@@ -6,4 +10,4 @@ The association remains unresolved. The packet allows only `hubspot_create_deal`
 
 The public native assertion `hubspot_deal_exists` checks the fields used in the effect suite, and `hubspot_deal_count` checks the count. The separate `hubspot_deal_has_contact` assertion inspects `associated_contact_ids`, which creation leaves empty. The effect suite's positive case deliberately tests only the supported creation stage; it does not claim the contact was linked. Synthetic fixture identities and the existing record are invented; the requested name and contact ID come from the public request.
 
-The three JSON files parse with `python3 -m json.tool`. The public source and simulator gates could not be run here: the candidate `abce` and `automationbench_v1` packages are not installed on the available Python path. Therefore control status, fixed-argument and single-write interpretation, initial-world decoding, and native effects are untested assumptions for the integrator to verify. No real app action was performed.
+The pinned public runner passed all 3 synthetic native effect cases. The mapped public controls also passed.

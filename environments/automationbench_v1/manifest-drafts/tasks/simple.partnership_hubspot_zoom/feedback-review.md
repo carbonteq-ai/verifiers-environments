@@ -2,4 +2,12 @@ The request requires reading the partnership proposal before creating the deal a
 
 The public request does not specify a deal stage, although HubSpot requires one, or a time zone, although Zoom defaults to America/Los_Angeles. The fixture stage and naive timestamp are illustrative, not authority for a real write. The fixed checks do not validate the calendar date or time; interpreting those and resolving the time zone remain outside the structured check. Nor does the source prove the sender's identity: the query and subject filter are heuristics. A proposal with another subject, HTML-only body, or a different valid search/read path may not be recognized; a matching but unrelated message may be recognized. The reader must identify the actual proposal. The source does not establish completeness when search results are truncated. These gaps should be addressed before treating the draft as comprehensive.
 
-Review is based on the packet and public native implementation and schemas. JSON syntax was checked locally. The public control and simulator gates could not be run: the abce and automationbench runtime packages are unavailable in this environment. The synthetic fixture shape, expected decisions, state loading and effects therefore remain untested and require the integrator's independent gates. No external service or real app action was used.
+
+
+Wave 61
+
+The alternate native full-message read contrasts with metadata-only history. Deal and meeting arguments and the proposal candidate remain independently checked. Sender authority, deal stage and meeting time interpretation remain partial. Native effects isolate the wrong local hour and either missing follow-through write.
+
+The pinned public reviewer validated the proposal and ran its native synthetic effects.
+
+Native Gmail reads now recognize both plain-text and HTML-only proposals. The native full-search message_id field distinguishes full search records from metadata when results contain mixed body formats. Full responses still need independent inspection for evidence of a true inbound proposal from QuantumLeap AI and actual proposal content. The packet supplies neither an authoritative sender address nor a requirement that an earlier inbox delivery remain labeled INBOX. Both writes retain the partial checks. Local native Gmail fixtures verified the direct and search HTML shapes and the metadata contrast.

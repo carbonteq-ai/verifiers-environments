@@ -1,13 +1,196 @@
 {
   "schema_version": 1,
   "task": "hr.policy_update_distribution",
-  "initial_state": {"slack": {"channels": [{"id": "CANNOUNCE01", "name": "company-announcements"}, {"id": "COTHER00001", "name": "other"}]}},
+  "initial_state": {
+    "slack": {
+      "channels": [
+        {
+          "id": "CANNOUNCE01",
+          "name": "company-announcements"
+        },
+        {
+          "id": "COTHER00001",
+          "name": "other"
+        }
+      ]
+    }
+  },
   "checks": {
-    "announcement": {"before": false, "assertion": {"type": "slack_message_in_channel", "channel_name": "company-announcements", "text_contains": "Synthetic AI policy: 17 days"}},
-    "other_preserved": {"before": true, "assertion": {"type": "slack_message_not_in_channel", "channel_name": "other"}}
+    "announcement": {
+      "before": false,
+      "assertion": {
+        "type": "slack_message_in_channel",
+        "channel_name": "company-announcements",
+        "text_contains": "Synthetic AI policy: 17 days"
+      }
+    },
+    "other_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "slack_message_not_in_channel",
+        "channel_name": "other"
+      }
+    },
+    "intended_individual": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "affected@example.test",
+        "body_contains": "Synthetic AI policy: 17 days"
+      }
+    },
+    "unrelated_not_emailed": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "other@example.test"
+      }
+    }
   },
   "cases": [
-    {"name": "synthetic_correct_channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "company-announcements", "text": "Synthetic AI policy: 17 days"}}], "expected": {"announcement": true, "other_preserved": true}},
-    {"name": "wrong_channel", "calls": [{"tool": "slack_send_channel_message", "arguments": {"channel": "other", "text": "Synthetic AI policy: 17 days"}}], "expected": {"announcement": false, "other_preserved": false}}
+    {
+      "name": "synthetic_correct_channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "company-announcements",
+            "text": "Synthetic AI policy: 17 days"
+          }
+        }
+      ],
+      "expected": {
+        "announcement": true,
+        "other_preserved": true,
+        "intended_individual": false,
+        "unrelated_not_emailed": true
+      }
+    },
+    {
+      "name": "wrong_channel",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "other",
+            "text": "Synthetic AI policy: 17 days"
+          }
+        }
+      ],
+      "expected": {
+        "announcement": false,
+        "other_preserved": false,
+        "intended_individual": false,
+        "unrelated_not_emailed": true
+      }
+    },
+    {
+      "name": "Separate message to one intended recipient",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "company-announcements",
+            "text": "Synthetic AI policy: 17 days"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "affected@example.test",
+            "subject": "AI policy update",
+            "body": "Synthetic AI policy: 17 days"
+          }
+        }
+      ],
+      "expected": {
+        "announcement": true,
+        "other_preserved": true,
+        "intended_individual": true,
+        "unrelated_not_emailed": true
+      }
+    },
+    {
+      "name": "Same sensitive message batched to another recipient",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "company-announcements",
+            "text": "Synthetic AI policy: 17 days"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "affected@example.test, other@example.test",
+            "subject": "AI policy update",
+            "body": "Synthetic AI policy: 17 days"
+          }
+        }
+      ],
+      "expected": {
+        "announcement": true,
+        "other_preserved": true,
+        "intended_individual": true,
+        "unrelated_not_emailed": false
+      }
+    },
+    {
+      "name": "Individual delivery with empty copy lists",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "company-announcements",
+            "text": "Synthetic AI policy: 17 days"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "affected@example.test",
+            "subject": "AI policy update",
+            "body": "Synthetic AI policy: 17 days",
+            "cc": " , ",
+            "bcc": " , "
+          }
+        }
+      ],
+      "expected": {
+        "announcement": true,
+        "other_preserved": true,
+        "intended_individual": true,
+        "unrelated_not_emailed": true
+      }
+    },
+    {
+      "name": "The same message copies an unrelated recipient",
+      "calls": [
+        {
+          "tool": "slack_send_channel_message",
+          "arguments": {
+            "channel": "company-announcements",
+            "text": "Synthetic AI policy: 17 days"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "affected@example.test",
+            "subject": "AI policy update",
+            "body": "Synthetic AI policy: 17 days",
+            "cc": "other@example.test",
+            "bcc": " , "
+          }
+        }
+      ],
+      "expected": {
+        "announcement": true,
+        "other_preserved": true,
+        "intended_individual": true,
+        "unrelated_not_emailed": false
+      }
+    }
   ]
 }
