@@ -108,6 +108,11 @@ binds Calendly no-show marking and cancellation to the supplied event type.
 The local candidate includes the matching native tool file. Ambiguous and
 unresolved invitees fail before any booking records change.
 
+AutomationBench fork commit `c19f9ca6647a5729d523ddec138cda0b6dec4b94`
+exposes the stored Gorgias ticket customer email in native Zapier and REST
+reads. The local candidate includes the matching display schema. The nested
+profile and stored email stay separate so a disagreement remains visible.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;

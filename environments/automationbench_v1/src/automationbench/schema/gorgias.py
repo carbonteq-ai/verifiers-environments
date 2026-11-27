@@ -88,6 +88,7 @@ class GorgiasTicket(BaseModel):
             "status": self.status,
             "channel": self.channel,
             "customer": self.customer.to_display_dict() if self.customer else None,
+            "customer_email": self.customer_email,
             "messages": [m.to_display_dict() for m in self.messages],
             "message_count": len(self.messages),
             "tags": self.tags,
