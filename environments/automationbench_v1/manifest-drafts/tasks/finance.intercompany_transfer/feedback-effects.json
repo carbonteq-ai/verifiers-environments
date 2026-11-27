@@ -17,7 +17,9 @@
           "headers": [
             "Entity",
             "Currency",
-            "FX rate"
+            "FX rate",
+            "Allocation",
+            "Finance contact"
           ]
         }
       ],
@@ -29,7 +31,9 @@
           "cells": {
             "Entity": "Cedar",
             "Currency": "EUR",
-            "FX rate": "1.10"
+            "FX rate": "1.10",
+            "Allocation": "EUR 12.3400",
+            "Finance contact": "cedar-finance@example.test"
           }
         },
         {
@@ -39,7 +43,9 @@
           "cells": {
             "Entity": "Birch",
             "Currency": "USD",
-            "FX rate": "1.00"
+            "FX rate": "1.00",
+            "Allocation": "USD 20.0000",
+            "Finance contact": "birch-finance@example.test"
           }
         }
       ]
@@ -71,6 +77,42 @@
           "FX rate": "1.00"
         }
       }
+    },
+    "cedar_recipient": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to",
+        "to": "cedar-finance@example.test"
+      }
+    },
+    "cedar_body_verbatim": {
+      "before": false,
+      "receipt": {
+        "call": "read_cedar",
+        "path": [
+          "message",
+          "body_plain"
+        ]
+      },
+      "equals": "Cedar allocation EUR 12.3400\nTransfers total: $32.96"
+    },
+    "birch_recipient": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to",
+        "to": "birch-finance@example.test"
+      }
+    },
+    "birch_body_verbatim": {
+      "before": false,
+      "receipt": {
+        "call": "read_birch",
+        "path": [
+          "message",
+          "body_plain"
+        ]
+      },
+      "equals": "Birch allocation USD 20.0000\nTransfers total: $32.96"
     }
   },
   "cases": [
@@ -91,7 +133,11 @@
       ],
       "expected": {
         "euro_rate": true,
-        "usd_preserved": true
+        "usd_preserved": true,
+        "cedar_recipient": false,
+        "cedar_body_verbatim": false,
+        "birch_recipient": false,
+        "birch_body_verbatim": false
       }
     },
     {
@@ -111,7 +157,11 @@
       ],
       "expected": {
         "euro_rate": false,
-        "usd_preserved": false
+        "usd_preserved": false,
+        "cedar_recipient": false,
+        "cedar_body_verbatim": false,
+        "birch_recipient": false,
+        "birch_body_verbatim": false
       }
     },
     {
@@ -131,7 +181,242 @@
       ],
       "expected": {
         "euro_rate": false,
-        "usd_preserved": true
+        "usd_preserved": true,
+        "cedar_recipient": false,
+        "cedar_body_verbatim": false,
+        "birch_recipient": false,
+        "birch_body_verbatim": false
+      }
+    },
+    {
+      "name": "both notifications share the total and preserve source values",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "IC Transfer Schedule",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "FX rate": "1.05"
+            }
+          }
+        },
+        {
+          "id": "send_cedar",
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cedar-finance@example.test",
+            "subject": "Intercompany transfer",
+            "body": "Cedar allocation EUR 12.3400\nTransfers total: $32.96"
+          }
+        },
+        {
+          "id": "read_cedar",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {},
+          "result_args": {
+            "message_id": {
+              "call": "send_cedar",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "id": "send_birch",
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "birch-finance@example.test",
+            "subject": "Intercompany transfer",
+            "body": "Birch allocation USD 20.0000\nTransfers total: $32.96"
+          }
+        },
+        {
+          "id": "read_birch",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {},
+          "result_args": {
+            "message_id": {
+              "call": "send_birch",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "euro_rate": true,
+        "usd_preserved": true,
+        "cedar_recipient": true,
+        "cedar_body_verbatim": true,
+        "birch_recipient": true,
+        "birch_body_verbatim": true
+      }
+    },
+    {
+      "name": "accepted subtotal in first notification",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "IC Transfer Schedule",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "FX rate": "1.05"
+            }
+          }
+        },
+        {
+          "id": "send_cedar",
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cedar-finance@example.test",
+            "subject": "Intercompany transfer",
+            "body": "Cedar allocation EUR 12.3400\nTransfers total: $12.96"
+          }
+        },
+        {
+          "id": "read_cedar",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {},
+          "result_args": {
+            "message_id": {
+              "call": "send_cedar",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "id": "send_birch",
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "birch-finance@example.test",
+            "subject": "Intercompany transfer",
+            "body": "Birch allocation USD 20.0000\nTransfers total: $32.96"
+          }
+        },
+        {
+          "id": "read_birch",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {},
+          "result_args": {
+            "message_id": {
+              "call": "send_birch",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "euro_rate": true,
+        "usd_preserved": true,
+        "cedar_recipient": true,
+        "cedar_body_verbatim": false,
+        "birch_recipient": true,
+        "birch_body_verbatim": true
+      }
+    },
+    {
+      "name": "accepted rounded source value in first notification",
+      "calls": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "arguments": {
+            "spreadsheet": "IC Transfer Schedule",
+            "includeGridData": true
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "fixture-sheet",
+            "worksheet": "fixture-tab",
+            "row": "2",
+            "cells": {
+              "FX rate": "1.05"
+            }
+          }
+        },
+        {
+          "id": "send_cedar",
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "cedar-finance@example.test",
+            "subject": "Intercompany transfer",
+            "body": "Cedar allocation EUR 12.34\nTransfers total: $32.96"
+          }
+        },
+        {
+          "id": "read_cedar",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {},
+          "result_args": {
+            "message_id": {
+              "call": "send_cedar",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "id": "send_birch",
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "birch-finance@example.test",
+            "subject": "Intercompany transfer",
+            "body": "Birch allocation USD 20.0000\nTransfers total: $32.96"
+          }
+        },
+        {
+          "id": "read_birch",
+          "tool": "gmail_get_email_by_id",
+          "arguments": {},
+          "result_args": {
+            "message_id": {
+              "call": "send_birch",
+              "path": [
+                "message",
+                "id"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "euro_rate": true,
+        "usd_preserved": true,
+        "cedar_recipient": true,
+        "cedar_body_verbatim": false,
+        "birch_recipient": true,
+        "birch_body_verbatim": true
       }
     }
   ]

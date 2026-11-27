@@ -6,14 +6,244 @@
     {
       "id": "deal_ops_messages",
       "label": "Messages in the deal-ops channel",
-      "fields": {"text": "nonempty_text"},
-      "observations": [{"tool": "slack_find_message", "rows": ["messages", "*"], "population_count": ["total_count"], "argument_matches": [{"path": ["query"], "value": "in:#deal-ops"}], "response_matches": [{"path": ["success"], "value": true}]}],
-      "lookup": {"tool": "slack_find_message", "arguments": {"query": "in:#deal-ops"}}
+      "fields": {
+        "text": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "slack_find_message",
+          "rows": [
+            "messages",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "query"
+              ],
+              "value": "in:#deal-ops"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        },
+        {
+          "tool": "slack_get_channel_messages",
+          "rows": [
+            "messages",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "channel"
+              ],
+              "value": "deal-ops"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        },
+        {
+          "tool": "slack_list_channel_messages",
+          "rows": [
+            "messages",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "channel"
+              ],
+              "value": "deal-ops"
+            }
+          ],
+          "default_arguments": {
+            "include_deleted": false
+          },
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "slack_find_message",
+        "arguments": {
+          "query": "in:#deal-ops"
+        }
+      }
+    },
+    {
+      "id": "account_contacts",
+      "label": "Salesforce Contact rows with account ID, name and email",
+      "fields": {
+        "Id": "nonempty_text",
+        "Name": "nonempty_text",
+        "AccountId": "nonempty_text",
+        "Email": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_query",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "object_type"
+              ],
+              "value": "Contact"
+            }
+          ]
+        },
+        {
+          "tool": "salesforce_find_records",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "object"
+              ],
+              "value": "Contact"
+            },
+            {
+              "path": [
+                "searchField"
+              ],
+              "value": "AccountId"
+            },
+            {
+              "path": [
+                "searchResults"
+              ],
+              "value": "all"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_query",
+        "arguments": {
+          "object_type": "Contact",
+          "fields": "Id,Name,AccountId,Email"
+        }
+      }
     }
   ],
   "writes": [
-    {"tools": ["docusign_create_workspace"], "requires": ["deal_ops_messages"], "instruction": "Read the deal-ops request to identify the account and requested deal room before creating its workspace. Use the request and relevant source data to determine its details."},
-    {"tools": ["docusign_add_user_to_workspace"], "requires": ["deal_ops_messages"], "handoffs": [{"from_tool": "docusign_create_workspace", "result_path": ["workspace", "workspaceId"], "argument": "workspace_id", "require_unique_result": true}], "instruction": "Add the account's contacts to the workspace created for the deal, using verified contact details from the source data."},
-    {"tools": ["slack_send_channel_message"], "requires": ["deal_ops_messages"], "instruction": "Confirm completion in deal-ops after the workspace and contacts are ready, including relevant amounts from the source data."}
+    {
+      "tools": [
+        "docusign_create_workspace"
+      ],
+      "requires": [
+        "deal_ops_messages"
+      ],
+      "instruction": "Read #deal-ops using slack_list_channel_messages(channel='deal-ops') and identify the operative request. Resolve the exact Salesforce Account name to its Id; use that Id for scoped contact and deal reads. Once the request and account are clear, call docusign_create_workspace with the requested name and description. Keep the returned workspace.workspaceId and reconcile prior creation before retrying."
+    },
+    {
+      "tools": [
+        "docusign_add_user_to_workspace"
+      ],
+      "requires": [
+        "deal_ops_messages",
+        "account_contacts"
+      ],
+      "handoffs": [
+        {
+          "from_tool": "docusign_create_workspace",
+          "result_path": [
+            "workspace",
+            "workspaceId"
+          ],
+          "argument": "workspace_id",
+          "require_unique_result": true,
+          "origin_response": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "instruction": "Query Contact for the verified AccountId and include Id, Name, AccountId and Email. If using salesforce_find_records, search AccountId with searchResults='all' and check exact AccountId on each row. Call docusign_add_user_to_workspace with the returned workspace_id, verified user_name and user_email, and role='member' for each eligible contact. Check each result; resolve missing, duplicate or conflicting contact details before claiming completion."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "deal_ops_messages",
+        "account_contacts"
+      ],
+      "instruction": "After verifying every eligible account contact was added to the created workspace, reconcile the exact amounts and labels requested in #deal-ops against their source records. Confirm the room and contacts in slack_send_channel_message with channel='deal-ops' and text that includes those amounts and their units or currency when known. If scope, sources or any membership result are unresolved, report the blocker without claiming completion.",
+      "after_receipts": [
+        {
+          "scope": "fixed",
+          "id": "member_added",
+          "from_tool": "docusign_add_user_to_workspace",
+          "result_path": [
+            "addedMember",
+            "email"
+          ],
+          "result_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "addedMember",
+                "role"
+              ],
+              "value": "member"
+            }
+          ]
+        }
+      ],
+      "fixed_arguments": {
+        "channel": "deal-ops"
+      }
+    }
   ]
 }

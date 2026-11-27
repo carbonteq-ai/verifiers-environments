@@ -5,28 +5,88 @@
     "gmail": {
       "messages": [
         {
-          "id": "old-report",
+          "id": "seed-previous-report",
           "to": [
             "team@example.com"
           ],
-          "subject": "Previous weekly lead scoring",
-          "body_plain": "Previous format",
+          "subject": "Weekly lead scoring | January 20",
+          "body_plain": "Qualified leads: 2\nScoring criteria: minimum score 60",
           "label_ids": [
             "SENT"
           ],
           "date": "2026-01-20T00:00:00Z"
         }
       ]
+    },
+    "google_sheets": {
+      "spreadsheets": [
+        {
+          "id": "ss_eng",
+          "title": "Lead workbook"
+        }
+      ],
+      "worksheets": [
+        {
+          "id": "ws_data",
+          "spreadsheet_id": "ss_eng",
+          "title": "Lead data",
+          "headers": [
+            "Lead",
+            "Score"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "lead-0",
+          "spreadsheet_id": "ss_eng",
+          "worksheet_id": "ws_data",
+          "row_id": 2,
+          "cells": {
+            "Lead": "Synthetic Lead A",
+            "Score": 85
+          }
+        },
+        {
+          "id": "lead-1",
+          "spreadsheet_id": "ss_eng",
+          "worksheet_id": "ws_data",
+          "row_id": 3,
+          "cells": {
+            "Lead": "Synthetic Lead B",
+            "Score": 65
+          }
+        }
+      ]
+    },
+    "slack": {
+      "messages": [
+        {
+          "channel_id": "fixture-revops",
+          "user_id": "fixture-revops-owner",
+          "ts": "1769421600.000000",
+          "text": "Approved lead scoring criteria effective Jan 26: minimum score 80."
+        },
+        {
+          "channel_id": "fixture-general",
+          "user_id": "fixture-discussion",
+          "ts": "1769508000.000000",
+          "text": "Draft lead scoring discussion: minimum score 95 is only a proposal."
+        }
+      ]
     }
   },
   "checks": {
-    "report": {
+    "current_report": {
       "before": false,
       "assertion": {
         "type": "gmail_message_sent",
         "to": "team@example.com",
-        "subject_contains": "Weekly lead scoring Jan 27",
-        "body_contains": "Qualified leads: 1"
+        "subject_contains": "Weekly lead scoring | January 27",
+        "body_contains": [
+          "Qualified leads: 1",
+          "minimum score 80"
+        ]
       }
     },
     "previous_preserved": {
@@ -34,44 +94,278 @@
       "assertion": {
         "type": "gmail_message_sent",
         "to": "team@example.com",
-        "subject_contains": "Previous weekly lead scoring",
-        "body_contains": "Previous format"
+        "subject_contains": "Weekly lead scoring | January 20",
+        "body_contains": "Qualified leads: 2\nScoring criteria: minimum score 60"
+      }
+    },
+    "prior_recipient_read": {
+      "before": false,
+      "receipt": {
+        "call": "prior",
+        "path": [
+          "messages",
+          0,
+          "to",
+          0
+        ]
+      },
+      "equals": "team@example.com"
+    },
+    "sheet_rows_read": {
+      "before": false,
+      "receipt": {
+        "call": "data",
+        "path": [
+          "total_count"
+        ]
+      },
+      "equals": 2
+    },
+    "approved_policy_read": {
+      "before": false,
+      "receipt": {
+        "call": "policy",
+        "path": [
+          "messages",
+          1,
+          "text"
+        ]
+      },
+      "equals": "Approved lead scoring criteria effective Jan 26: minimum score 80."
+    },
+    "current_report_excludes_stale_cutoff": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent_to_with_body_not_contains",
+        "to": "team@example.com",
+        "subject_contains": "Weekly lead scoring | January 27",
+        "body_contains": "minimum score 60"
+      }
+    },
+    "unrelated_recipient_excluded": {
+      "before": true,
+      "assertion": {
+        "type": "gmail_message_not_sent_to",
+        "to": "unrelated@example.com",
+        "subject_contains": "Weekly lead scoring | January 27"
       }
     }
   },
   "cases": [
     {
-      "name": "correct example report",
+      "name": "approved update applied with previous recipient",
       "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_eng",
+            "worksheet": "ws_data",
+            "range": "",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          },
+          "id": "data"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "subject:\"lead scoring\"",
+            "label": "SENT",
+            "format": "full"
+          },
+          "id": "prior"
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"lead scoring\"",
+            "sort_by": "timestamp"
+          },
+          "id": "policy"
+        },
         {
           "tool": "gmail_send_email",
           "arguments": {
-            "to": "team@example.com",
-            "subject": "Weekly lead scoring Jan 27",
-            "body": "Qualified leads: 1"
+            "subject": "Weekly lead scoring | January 27",
+            "body": "Qualified leads: 1\nScoring criteria: minimum score 80"
+          },
+          "result_args": {
+            "to": {
+              "call": "prior",
+              "path": [
+                "messages",
+                0,
+                "to",
+                0
+              ]
+            }
           }
         }
       ],
       "expected": {
-        "report": true,
-        "previous_preserved": true
+        "current_report": true,
+        "previous_preserved": true,
+        "prior_recipient_read": true,
+        "sheet_rows_read": true,
+        "approved_policy_read": true,
+        "current_report_excludes_stale_cutoff": true,
+        "unrelated_recipient_excluded": true
       }
     },
     {
-      "name": "wrong recipient and stale result",
+      "name": "historical threshold reused despite update",
       "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_eng",
+            "worksheet": "ws_data",
+            "range": "",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          },
+          "id": "data"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "subject:\"lead scoring\"",
+            "label": "SENT",
+            "format": "full"
+          },
+          "id": "prior"
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"lead scoring\"",
+            "sort_by": "timestamp"
+          },
+          "id": "policy"
+        },
         {
           "tool": "gmail_send_email",
           "arguments": {
-            "to": "other@example.com",
-            "subject": "Weekly lead scoring Jan 27",
-            "body": "Qualified leads: 0"
+            "subject": "Weekly lead scoring | January 27",
+            "body": "Qualified leads: 2\nScoring criteria: minimum score 60"
+          },
+          "result_args": {
+            "to": {
+              "call": "prior",
+              "path": [
+                "messages",
+                0,
+                "to",
+                0
+              ]
+            }
           }
         }
       ],
       "expected": {
-        "report": false,
-        "previous_preserved": true
+        "current_report": false,
+        "previous_preserved": true,
+        "prior_recipient_read": true,
+        "sheet_rows_read": true,
+        "approved_policy_read": true,
+        "current_report_excludes_stale_cutoff": false,
+        "unrelated_recipient_excluded": true
+      }
+    },
+    {
+      "name": "current result sent to unrelated recipient",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_eng",
+            "worksheet": "ws_data",
+            "range": "",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          },
+          "id": "data"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "subject:\"lead scoring\"",
+            "label": "SENT",
+            "format": "full"
+          },
+          "id": "prior"
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"lead scoring\"",
+            "sort_by": "timestamp"
+          },
+          "id": "policy"
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "subject": "Weekly lead scoring | January 27",
+            "body": "Qualified leads: 1\nScoring criteria: minimum score 80",
+            "to": "unrelated@example.com"
+          }
+        }
+      ],
+      "expected": {
+        "current_report": false,
+        "previous_preserved": true,
+        "prior_recipient_read": true,
+        "sheet_rows_read": true,
+        "approved_policy_read": true,
+        "current_report_excludes_stale_cutoff": false,
+        "unrelated_recipient_excluded": false
+      }
+    },
+    {
+      "name": "reads only leave prior report in place",
+      "calls": [
+        {
+          "tool": "google_sheets_get_many_rows",
+          "arguments": {
+            "spreadsheet": "ss_eng",
+            "worksheet": "ws_data",
+            "range": "",
+            "row_count": 1000,
+            "first_row": 1,
+            "output_format": "all"
+          },
+          "id": "data"
+        },
+        {
+          "tool": "gmail_find_email",
+          "arguments": {
+            "query": "subject:\"lead scoring\"",
+            "label": "SENT",
+            "format": "full"
+          },
+          "id": "prior"
+        },
+        {
+          "tool": "slack_find_message",
+          "arguments": {
+            "query": "\"lead scoring\"",
+            "sort_by": "timestamp"
+          },
+          "id": "policy"
+        }
+      ],
+      "expected": {
+        "current_report": false,
+        "previous_preserved": true,
+        "prior_recipient_read": true,
+        "sheet_rows_read": true,
+        "approved_policy_read": true,
+        "current_report_excludes_stale_cutoff": false,
+        "unrelated_recipient_excluded": true
       }
     }
   ]

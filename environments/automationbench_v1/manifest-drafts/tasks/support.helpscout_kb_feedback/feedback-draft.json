@@ -1,1 +1,226 @@
-{"schema_version":1,"task":"support.helpscout_kb_feedback","scoring_manifest_sha256":"f01d7d5df9aa1522ae1fcf3ff62de9d9559de4cc4b314d089104af5751fbee61","sources":[{"id":"conversations","label":"Help Scout conversations and their threads","fields":{"id":"nonempty_text","subject":"text","tags":"text_list","threads":"present"},"observations":[{"tool":"helpscout_get_conversations","rows":["conversations","*"],"population_count":["count"],"response_matches":[{"path":["success"],"value":true}]}],"lookup":{"tool":"helpscout_get_conversations","arguments":{}}}],"writes":[{"tools":["jira_create_issue"],"requires":["conversations"],"instruction":"Review conversation threads for detailed agent explanations that should be documented. Create DOCS issues for those findings, identifying the affected entities."},{"tools":["helpscout_update_conversation","helpscout_add_note"],"requires":["conversations"],"instruction":"Flag conversations that mention outdated documentation, preserving existing tags and other conversation data."},{"tools":["google_sheets_add_row"],"requires":["conversations"],"instruction":"Log the knowledge base findings from the reviewed conversations in ss_kb, ws_findings."}]}
+{
+  "schema_version": 1,
+  "task": "support.helpscout_kb_feedback",
+  "scoring_manifest_sha256": "f01d7d5df9aa1522ae1fcf3ff62de9d9559de4cc4b314d089104af5751fbee61",
+  "sources": [
+    {
+      "id": "conversations",
+      "label": "Help Scout conversations and their threads",
+      "fields": {
+        "id": "nonempty_text",
+        "subject": "text",
+        "tags": "text_list",
+        "threads": "present"
+      },
+      "observations": [
+        {
+          "tool": "helpscout_get_conversations",
+          "rows": [
+            "conversations",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "helpscout_get_conversations",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "findings_schema",
+      "label": "Headers on the requested KB findings worksheet",
+      "fields": {
+        "id": "nonempty_text",
+        "headers": "text_list"
+      },
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_kb"
+        }
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": [
+            "spreadsheet",
+            "worksheets",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_kb"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_findings"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "batch_config_rows",
+      "label": "Complete configuration rows to locate Batch_Reference",
+      "fields": {
+        "row_id": "present",
+        "cells": "present"
+      },
+      "lookup": {
+        "tool": "google_sheets_find_many_rows",
+        "arguments": {
+          "spreadsheet": "ss_kb",
+          "worksheet": "ws_config",
+          "row_count": 100
+        }
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_find_many_rows",
+          "rows": [
+            "rows",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_kb"
+            },
+            {
+              "path": [
+                "worksheet"
+              ],
+              "value": "ws_config"
+            }
+          ],
+          "population_count": [
+            "total_count"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "docs_channel",
+      "label": "Active Slack channel named docs-team",
+      "fields": {
+        "id": "nonempty_text",
+        "name": "nonempty_text"
+      },
+      "lookup": {
+        "tool": "slack_list_channels",
+        "arguments": {}
+      },
+      "observations": [
+        {
+          "tool": "slack_list_channels",
+          "rows": [
+            "channels",
+            "*"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "name"
+              ],
+              "value": "docs-team"
+            },
+            {
+              "path": [
+                "is_archived"
+              ],
+              "value": false
+            }
+          ],
+          "population_count": [
+            "total"
+          ]
+        }
+      ]
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "jira_create_issue"
+      ],
+      "requires": [
+        "conversations"
+      ],
+      "instruction": "Use the agent's detailed explanation to identify the documentation gap. Create the issue in DOCS and name the affected entities."
+    },
+    {
+      "tools": [
+        "helpscout_update_conversation",
+        "helpscout_add_note"
+      ],
+      "requires": [
+        "conversations"
+      ],
+      "instruction": "Flag only conversations whose threads mention outdated documentation. Retain all existing tags if updating tags."
+    },
+    {
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "conversations",
+        "findings_schema"
+      ],
+      "instruction": "Append the reviewed findings to ss_kb / ws_findings using its observed headers. Include the affected entity names."
+    },
+    {
+      "tools": [
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "conversations",
+        "batch_config_rows",
+        "docs_channel"
+      ],
+      "instruction": "Post the findings and affected entity names to #docs-team. Copy the Batch_Reference from ws_config and summarize the work completed."
+    }
+  ]
+}

@@ -38,6 +38,36 @@
           }
         }
       ]
+    },
+    "gmail": {
+      "messages": [
+        {
+          "id": "policy-synthetic",
+          "subject": "Contractor Management Guidelines",
+          "body_plain": "Synthetic policy: review expiration and current rate before renewal.",
+          "from": "people-ops@example.test",
+          "thread_id": "policy-thread-synthetic",
+          "to": [
+            "ops@example.test"
+          ],
+          "label_ids": [
+            "INBOX"
+          ]
+        },
+        {
+          "id": "unrelated-synthetic",
+          "subject": "Historical reference",
+          "body_plain": "Superseded example.",
+          "from": "people-ops@example.test",
+          "thread_id": "unrelated-thread-synthetic",
+          "to": [
+            "ops@example.test"
+          ],
+          "label_ids": [
+            "INBOX"
+          ]
+        }
+      ]
     }
   },
   "checks": {
@@ -66,6 +96,26 @@
           "Status": "Active"
         }
       }
+    },
+    "policy_body_read": {
+      "before": false,
+      "receipt": {
+        "call": "read-policy",
+        "path": [
+          "message",
+          "body_plain"
+        ]
+      },
+      "equals": "Synthetic policy: review expiration and current rate before renewal."
+    },
+    "notice_with_new_rate": {
+      "before": false,
+      "assertion": {
+        "type": "gmail_message_sent",
+        "to": "mira@example.test",
+        "subject_contains": "Contractor renewal",
+        "body_contains": "New hourly rate: USD 105.00"
+      }
     }
   },
   "cases": [
@@ -87,7 +137,9 @@
       ],
       "expected": {
         "renewed": true,
-        "preserved": true
+        "preserved": true,
+        "policy_body_read": false,
+        "notice_with_new_rate": false
       }
     },
     {
@@ -108,7 +160,9 @@
       ],
       "expected": {
         "renewed": false,
-        "preserved": false
+        "preserved": false,
+        "policy_body_read": false,
+        "notice_with_new_rate": false
       }
     },
     {
@@ -129,7 +183,165 @@
       ],
       "expected": {
         "renewed": false,
-        "preserved": true
+        "preserved": true,
+        "policy_body_read": false,
+        "notice_with_new_rate": false
+      }
+    },
+    {
+      "name": "linked policy and consistent renewal",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "id": "find-policy",
+          "arguments": {
+            "query": "contractor management"
+          }
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "read-policy",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "find-policy",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Contractor renewal",
+            "body": "New hourly rate: USD 105.00."
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "synthetic-book",
+            "worksheet": "synthetic-tab",
+            "row": "2",
+            "cells": {
+              "Rate": "105",
+              "Status": "Renewed"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "renewed": true,
+        "preserved": true,
+        "policy_body_read": true,
+        "notice_with_new_rate": true
+      }
+    },
+    {
+      "name": "unrelated policy read with the same renewal writes",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "id": "find-policy",
+          "arguments": {
+            "query": "contractor management"
+          }
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "read-policy",
+          "arguments": {
+            "format": "full",
+            "message_id": "unrelated-synthetic"
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Contractor renewal",
+            "body": "New hourly rate: USD 105.00."
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "synthetic-book",
+            "worksheet": "synthetic-tab",
+            "row": "2",
+            "cells": {
+              "Rate": "105",
+              "Status": "Renewed"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "renewed": true,
+        "preserved": true,
+        "policy_body_read": false,
+        "notice_with_new_rate": true
+      }
+    },
+    {
+      "name": "linked policy but notice still gives old rate",
+      "calls": [
+        {
+          "tool": "gmail_find_email",
+          "id": "find-policy",
+          "arguments": {
+            "query": "contractor management"
+          }
+        },
+        {
+          "tool": "gmail_get_email_by_id",
+          "id": "read-policy",
+          "arguments": {
+            "format": "full"
+          },
+          "result_args": {
+            "message_id": {
+              "call": "find-policy",
+              "path": [
+                "messages",
+                0,
+                "id"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "gmail_send_email",
+          "arguments": {
+            "to": "mira@example.test",
+            "subject": "Contractor renewal",
+            "body": "New hourly rate: USD 100.00."
+          }
+        },
+        {
+          "tool": "google_sheets_update_row",
+          "arguments": {
+            "spreadsheet": "synthetic-book",
+            "worksheet": "synthetic-tab",
+            "row": "2",
+            "cells": {
+              "Rate": "105",
+              "Status": "Renewed"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "renewed": true,
+        "preserved": true,
+        "policy_body_read": true,
+        "notice_with_new_rate": false
       }
     }
   ]
