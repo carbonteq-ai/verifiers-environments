@@ -154,11 +154,18 @@ actual task ID field in the create response. A result from the current
 assistant tool batch is too late. A matching result proves ID provenance.
 Use the task instruction and native effect checks to establish that the ID
 is the one intended for this action when several earlier creates exist.
+When the request authorizes exactly one created record, set
+`require_unique_result: true` in that handoff. Two distinct earlier IDs
+then make the handoff ambiguous even when the proposed argument matches one
+of them. Repeated receipts for one typed ID represent one candidate.
+Check the single record's intended recipient or target independently.
 
 For a handoff control, supply `write_arguments` and `expected_handoffs`
 keyed by the bound argument. Exercise `matched`, `missing`, and `mismatch`
 where possible, and `ambiguous` if several earlier IDs leave the intended
 target uncertain. A passing handoff still requires native effect readback.
+For a uniqueness rule, include a case where the proposed argument matches
+one of two successfully returned IDs.
 
 ## Actions derived from observed records
 

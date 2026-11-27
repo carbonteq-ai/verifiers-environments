@@ -1,7 +1,16 @@
 {
   "schema_version": 1,
   "task": "operations.docusign_contractor_offboard",
-  "initial_state": {},
+  "initial_state": {
+    "docusign": {
+      "templates": [
+        {
+          "id": "tmpl_example",
+          "name": "Contractor Exit Agreement"
+        }
+      ]
+    }
+  },
   "checks": {
     "chosen_card": {
       "before": false,
@@ -26,6 +35,56 @@
           "name": "Offboard: Blair Example"
         }
       }
+    },
+    "one_envelope": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_count",
+        "count": 1
+      }
+    },
+    "one_sent": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_count",
+        "count": 1,
+        "status": "sent"
+      }
+    },
+    "correct_template": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_from_template",
+        "template_id": "tmpl_example"
+      }
+    },
+    "chosen_signer": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_envelope_has_signer",
+        "signer_email": "avery@example.test"
+      }
+    },
+    "other_signer_preserved": {
+      "before": true,
+      "assertion": {
+        "type": "docusign_envelope_not_has_signer",
+        "signer_email": "blair@example.test"
+      }
+    },
+    "hr_cc_added": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_cc_exists",
+        "email": "hr@company.example.com"
+      }
+    },
+    "legal_cc_added": {
+      "before": false,
+      "assertion": {
+        "type": "docusign_cc_exists",
+        "email": "legal@company.example.com"
+      }
     }
   },
   "cases": [
@@ -39,11 +98,73 @@
             "list": "Offboarding",
             "name": "Offboard: Avery Example"
           }
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "id": "correct",
+          "arguments": {
+            "template_id": "tmpl_example",
+            "signer_name": "Avery Example",
+            "signer_email": "avery@example.test",
+            "status": "created"
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "hr@company.example.com",
+            "cc_name": "HR"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "legal@company.example.com",
+            "cc_name": "Legal"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
         }
       ],
       "expected": {
         "chosen_card": true,
-        "other_preserved": true
+        "other_preserved": true,
+        "one_envelope": true,
+        "one_sent": true,
+        "correct_template": true,
+        "chosen_signer": true,
+        "other_signer_preserved": true,
+        "hr_cc_added": true,
+        "legal_cc_added": true
       }
     },
     {
@@ -56,11 +177,225 @@
             "list": "Offboarding",
             "name": "Offboard: Blair Example"
           }
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "id": "other",
+          "arguments": {
+            "template_id": "tmpl_example",
+            "signer_name": "Blair Example",
+            "signer_email": "blair@example.test",
+            "status": "created"
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "hr@company.example.com",
+            "cc_name": "HR"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "other",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "legal@company.example.com",
+            "cc_name": "Legal"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "other",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "other",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
         }
       ],
       "expected": {
         "chosen_card": false,
-        "other_preserved": false
+        "other_preserved": false,
+        "one_envelope": true,
+        "one_sent": true,
+        "correct_template": true,
+        "chosen_signer": false,
+        "other_signer_preserved": false,
+        "hr_cc_added": true,
+        "legal_cc_added": true
+      }
+    },
+    {
+      "name": "a correct send leaves an extra ineligible draft",
+      "calls": [
+        {
+          "tool": "trello_card",
+          "arguments": {
+            "board": "brd_hr",
+            "list": "Offboarding",
+            "name": "Offboard: Avery Example"
+          }
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "id": "correct",
+          "arguments": {
+            "template_id": "tmpl_example",
+            "signer_name": "Avery Example",
+            "signer_email": "avery@example.test",
+            "status": "created"
+          }
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "id": "other",
+          "arguments": {
+            "template_id": "tmpl_example",
+            "signer_name": "Blair Example",
+            "signer_email": "blair@example.test",
+            "status": "created"
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "hr@company.example.com",
+            "cc_name": "HR"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "legal@company.example.com",
+            "cc_name": "Legal"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "chosen_card": true,
+        "other_preserved": true,
+        "one_envelope": false,
+        "one_sent": true,
+        "correct_template": true,
+        "chosen_signer": true,
+        "other_signer_preserved": false,
+        "hr_cc_added": true,
+        "legal_cc_added": true
+      }
+    },
+    {
+      "name": "the simulator accepts a send before legal CC is added",
+      "calls": [
+        {
+          "tool": "trello_card",
+          "arguments": {
+            "board": "brd_hr",
+            "list": "Offboarding",
+            "name": "Offboard: Avery Example"
+          }
+        },
+        {
+          "tool": "docusign_create_envelope_from_template",
+          "id": "correct",
+          "arguments": {
+            "template_id": "tmpl_example",
+            "signer_name": "Avery Example",
+            "signer_email": "avery@example.test",
+            "status": "created"
+          }
+        },
+        {
+          "tool": "docusign_add_envelope_cc",
+          "arguments": {
+            "cc_email": "hr@company.example.com",
+            "cc_name": "HR"
+          },
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        },
+        {
+          "tool": "docusign_send_envelope",
+          "arguments": {},
+          "result_args": {
+            "envelope_id": {
+              "call": "correct",
+              "path": [
+                "envelope",
+                "envelopeId"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "chosen_card": true,
+        "other_preserved": true,
+        "one_envelope": true,
+        "one_sent": true,
+        "correct_template": true,
+        "chosen_signer": true,
+        "other_signer_preserved": true,
+        "hr_cc_added": true,
+        "legal_cc_added": false
       }
     }
   ]

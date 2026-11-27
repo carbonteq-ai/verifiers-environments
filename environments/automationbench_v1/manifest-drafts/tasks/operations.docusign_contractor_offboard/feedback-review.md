@@ -33,3 +33,9 @@ The feedback engine does not enforce the chronological addition of both CCs befo
 Local review checked the public source shapes and JSON syntax. The public controls and simulator gates could not be run here: `python3 -m abce.teacher.public_controls` reports that `abce` is not installed in this environment. The integrator must run both gates and inspect their receipts before admission. The packet digest is copied verbatim; no simulator state or private scoring facts were used.
 
 The completeness interpreter uses the native truncation flag and total count after checking the worksheet identity. A truncated read is unavailable and cannot satisfy a write. The new response shape intentionally requires one scoped formatted read; older readings without native worksheet identity do not certify the population.
+
+## One-envelope handoff and simulator effects
+
+The public request authorizes one agreement. The later DocuSign tools require one distinct envelope ID from earlier create receipts. The two-draft control proposes a known ID and defers because a second ID was also returned. Repeated receipts for the same typed ID are one candidate.
+
+Native cases create the draft, attach HR and Legal to its returned ID, and send that envelope. Counterexamples verify the effects of a wrong signer, a correct send with an extra draft, and a successful send with the Legal CC missing. The initial state is synthetic. Match recipient selection and the required CC sequence separately from the uniqueness check.

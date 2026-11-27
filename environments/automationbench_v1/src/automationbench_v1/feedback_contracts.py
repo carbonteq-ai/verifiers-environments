@@ -167,6 +167,21 @@ class WriteHandoff(StrictModel):
     from_tool: Name
     result_path: ResultPath
     argument: Name
+    require_unique_result: Literal[True] | None = None
+
+    @field_validator("require_unique_result", mode="before")
+    @classmethod
+    def explicit_uniqueness(cls, value):
+        if value is not True and value is not None:
+            raise ValueError("require_unique_result must be true when present")
+        return value
+
+    @model_serializer(mode="wrap")
+    def omit_unset_uniqueness(self, handler):
+        data = handler(self)
+        if self.require_unique_result is None:
+            data.pop("require_unique_result", None)
+        return data
 
 
 class CoverageField(StrictModel):
