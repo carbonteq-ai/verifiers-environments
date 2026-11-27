@@ -221,6 +221,22 @@ encoding produces a request to omit that field. Cover the allowed empty
 forms and include `expected_clear_arguments` for rejected proposals.
 The native parameter must have an empty default.
 
+Use `single_write` when the public task authorizes exactly one operation
+with one writer and one native acknowledgment shape. Declare the returned
+identity in `result_path` and the acknowledgment in `result_matches`.
+An earlier acknowledged operation holds a repeat. A prior attempt without
+confirmed success or a known rejection requires verification. List an
+exact message in `rejected_errors` only after verifying that the native
+error occurs before any mutation. A set of duplicate proposals yields
+one replacement only when the checked corrections converge on the same
+arguments and the required sources are observed. Preserved arguments
+outside the declared checks still require review before submission.
+
+In source controls, specify `expected_occurrence` for that writer.
+Use `additional_write_arguments` for other calls to the same tool in one
+assistant turn. Assert `expected_replacement_arguments` only when a
+single replacement is supported by the prefix.
+
 Build synthetic initial states from the native world schema. A tool
 argument or display field can differ from its stored field name. For example,
 stored Salesforce accounts need `account_name`; search results display `Name`.

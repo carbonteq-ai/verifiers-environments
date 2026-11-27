@@ -309,6 +309,12 @@ class ReceiptPrerequisite(StrictModel):
         return self
 
 
+class SingleWrite(StrictModel):
+    result_path: ResultPath
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1, max_length=8)]
+    rejected_errors: Annotated[tuple[Text, ...], Field(max_length=8)] = ()
+
+
 class Write(StrictModel):
     tools: Annotated[tuple[Name, ...], Field(min_length=1, max_length=12)]
     requires: Annotated[tuple[Name, ...], Field(max_length=12)]
@@ -320,6 +326,7 @@ class Write(StrictModel):
     after_receipts: Annotated[tuple[ReceiptPrerequisite, ...], Field(max_length=8)] = ()
     fixed_arguments: Annotated[dict[Name, Value], Field(max_length=8)] = Field(default_factory=dict)
     empty_json_list_arguments: Annotated[tuple[Name, ...], Field(max_length=8)] = ()
+    single_write: SingleWrite | None = None
 
     @field_validator("request_only", mode="before")
     @classmethod
@@ -345,6 +352,8 @@ class Write(StrictModel):
             data.pop("fixed_arguments", None)
         if not self.empty_json_list_arguments:
             data.pop("empty_json_list_arguments", None)
+        if self.single_write is None:
+            data.pop("single_write", None)
         return data
 
     @model_validator(mode="after")
@@ -358,6 +367,8 @@ class Write(StrictModel):
             )
         if len({handoff.argument for handoff in self.handoffs}) != len(self.handoffs):
             raise ValueError("a write argument can require only one handoff")
+        if self.single_write and len(self.tools) != 1:
+            raise ValueError("a single-write rule requires one writer with one receipt shape")
         if len({receipt.id for receipt in self.after_receipts}) != len(self.after_receipts):
             raise ValueError("write receipt prerequisite IDs must be distinct")
         if self.binding and self.binding.arguments.keys() & {

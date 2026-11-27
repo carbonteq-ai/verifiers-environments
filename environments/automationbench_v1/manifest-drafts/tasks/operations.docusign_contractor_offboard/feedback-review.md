@@ -70,3 +70,20 @@ unexecuted wrong-signer proposal. Both wrote the intended sole-signer draft.
 The note with the exact correction used 95 tokens, down from 115. The
 additional signer tool and the other apps' writes still have separate
 qualification.
+
+## One create per episode
+
+The create stage now checks all proposed calls together and looks for
+prior linked acknowledgments. The archived three-way proposal would send
+three envelopes. Applying each isolated correction would still create
+three drafts. The convergent proposal produces one draft with the selected
+sole signer. Competing subjects stay unresolved. A verified native JSON
+rejection leaves state intact and permits one corrected retry. Timeouts
+and incomplete or successful earlier creates hold a repeat.
+
+In the matched Qwen replay the per-call note exhausted generation, and a
+shorter exact replacement produced a single draft for the wrong signer.
+The replacement with date and clearance evidence produced one correct
+draft. The notes used 155, 75, and 116 tokens respectively. The tested
+replacement asks the model to verify the retained template ID. Later
+signer edits and separate downstream writes have their own qualification.
