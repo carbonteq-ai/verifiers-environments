@@ -23,6 +23,9 @@ invoice balances in the eligible case. The simulator accepts a payment
 for a voided or draft invoice, records an orphan payment for an absent
 number, and pays the first of two invoices with the same number.
 Separate checks capture the payment record and which balance changed.
+The positive native effect now verifies that the payment stores EUR
+from the linked invoice. The previous simulator recorded the same
+amount in its default USD currency.
 
 The existing worksheet discovery and email controls remain. Discovery
 does not establish that payment and rate rows were read completely.

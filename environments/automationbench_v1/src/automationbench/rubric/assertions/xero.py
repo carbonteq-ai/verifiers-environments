@@ -233,11 +233,12 @@ def xero_bill_count(world: WorldState, assertion: dict) -> bool:
 
 @AssertionRegistry.register("xero_payment_exists")
 def xero_payment_exists(world: WorldState, assertion: dict) -> bool:
-    """Check if a Xero payment exists."""
+    """Check if a Xero payment exists, optionally matching its stored currency."""
     payment_id = assertion.get("id") or assertion.get("payment_id")
     invoice_number = assertion.get("invoice_number")
     amount = assertion.get("amount")
     status = assertion.get("status")
+    currency_code = assertion.get("currency_code")
 
     for pmt in world.xero.payments:
         if payment_id and pmt.payment_id != payment_id:
@@ -247,6 +248,8 @@ def xero_payment_exists(world: WorldState, assertion: dict) -> bool:
         if amount is not None and not _decimal_match(pmt.amount, amount):
             continue
         if status and pmt.status.lower() != status.lower():
+            continue
+        if currency_code is not None and pmt.currency_code != currency_code:
             continue
         return True
     return False

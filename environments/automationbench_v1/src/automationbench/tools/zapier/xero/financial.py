@@ -58,6 +58,7 @@ def xero_create_payment(
         payment.date = _sim.now().strftime("%Y-%m-%d")
 
     if inv:
+        payment.currency_code = inv.currency_code
         inv.amount_paid += amt
         inv.amount_due -= amt
 
