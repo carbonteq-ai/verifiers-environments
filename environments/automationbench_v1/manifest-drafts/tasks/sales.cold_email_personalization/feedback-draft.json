@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "task": "sales.cold_email_personalization",
+  "scoring_manifest_sha256": "f23b60f6d3fc2905c40e3af62b9b048d744e3c787aa1b46754afba816c405bb4",
+  "sources": [
+    {
+      "id": "lead",
+      "label": "Salesforce lead candidates at Quantum Dynamics",
+      "fields": {
+        "Id": "nonempty_text",
+        "Name": "nonempty_text",
+        "Company": "nonempty_text",
+        "Title": "nonempty_text",
+        "Email": "nonempty_text",
+        "Description": "nullable_text",
+        "Status": "text"
+      },
+      "observations": [
+        {
+          "tool": "salesforce_find_records",
+          "rows": [
+            "results",
+            "*"
+          ],
+          "population_count": [
+            "total_count"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "object"
+              ],
+              "value": "Lead"
+            },
+            {
+              "path": [
+                "searchField"
+              ],
+              "value": "Company"
+            },
+            {
+              "path": [
+                "searchValue"
+              ],
+              "value": "Quantum Dynamics"
+            },
+            {
+              "path": [
+                "searchResults"
+              ],
+              "value": "all"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "Company"
+              ],
+              "operation": "equals",
+              "value": "Quantum Dynamics"
+            },
+            {
+              "path": [
+                "Title"
+              ],
+              "operation": "contains",
+              "value": "VP of Sales"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "salesforce_find_records",
+        "arguments": {
+          "object": "Lead",
+          "searchField": "Company",
+          "searchValue": "Quantum Dynamics",
+          "searchResults": "all"
+        }
+      }
+    },
+    {
+      "id": "profile",
+      "label": "LinkedIn sales leader profile",
+      "fields": {
+        "id": "nonempty_text",
+        "first_name": "nonempty_text",
+        "last_name": "nonempty_text",
+        "current_company": "nonempty_text",
+        "current_title": "nonempty_text"
+      },
+      "observations": [
+        {
+          "tool": "linkedin_find_profile",
+          "rows": [
+            "profiles",
+            "*"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "company"
+              ],
+              "value": "Quantum Dynamics"
+            },
+            {
+              "path": [
+                "title_contains"
+              ],
+              "value": "VP of Sales"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "current_company"
+              ],
+              "value": "Quantum Dynamics"
+            },
+            {
+              "path": [
+                "current_title"
+              ],
+              "operation": "contains",
+              "value": "VP of Sales"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "linkedin_find_profile",
+        "arguments": {
+          "company": "Quantum Dynamics",
+          "title_contains": "VP of Sales"
+        }
+      }
+    },
+    {
+      "id": "activity",
+      "label": "Posts by the identified LinkedIn profile",
+      "fields": {
+        "author_id": "nonempty_text",
+        "text": "nonempty_text",
+        "published_at": "present"
+      },
+      "observations": [
+        {
+          "tool": "linkedin_find_post",
+          "rows": [
+            "posts",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "linkedin_find_post",
+        "arguments": {},
+        "record_argument": "author_id"
+      },
+      "reference": {
+        "source": "profile",
+        "field": "id",
+        "result_key": "author_id"
+      }
+    }
+  ],
+  "writes": [
+    {
+      "tools": [
+        "gmail_send_email"
+      ],
+      "requires": [
+        "lead",
+        "profile",
+        "activity"
+      ],
+      "instruction": "Identify the Quantum Dynamics VP of Sales and reconcile the CRM lead with the LinkedIn profile. Use a recent post as a truthful personalization hook and send the outreach to the verified recipient."
+    },
+    {
+      "tools": [
+        "salesforce_lead_update"
+      ],
+      "requires": [
+        "lead"
+      ],
+      "instruction": "After sending, update the matching lead to reflect the outreach, preserving existing CRM context and unrelated fields."
+    }
+  ]
+}

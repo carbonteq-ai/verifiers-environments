@@ -6,51 +6,216 @@
     {
       "id": "refund_log_worksheet",
       "label": "Refund Log worksheet identity and headers under the Refund Policy workbook",
-      "fields": {"id": "nonempty_text", "title": "nonempty_text", "headers": "text_list"},
+      "fields": {
+        "id": "nonempty_text",
+        "title": "nonempty_text",
+        "headers": "text_list"
+      },
       "observations": [
         {
           "tool": "google_sheets_get_spreadsheet_by_id",
-          "rows": ["spreadsheet", "worksheets", "*"],
-          "argument_matches": [{"path": ["spreadsheet"], "value": "ss_refund_policy"}],
-          "response_matches": [
-            {"path": ["success"], "value": true},
-            {"path": ["spreadsheet", "id"], "value": "ss_refund_policy"}
+          "rows": [
+            "spreadsheet",
+            "worksheets",
+            "*"
           ],
-          "row_matches": [{"path": ["id"], "value": "ws_refund_log"}]
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_refund_policy"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_refund_policy"
+            }
+          ],
+          "row_matches": [
+            {
+              "path": [
+                "id"
+              ],
+              "value": "ws_refund_log"
+            }
+          ]
         }
       ],
-      "lookup": {"tool": "google_sheets_get_spreadsheet_by_id", "arguments": {"spreadsheet": "ss_refund_policy"}}
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_refund_policy"
+        }
+      }
+    },
+    {
+      "id": "tickets",
+      "label": "Gorgias ticket population",
+      "fields": {
+        "id": "nonempty_text",
+        "status": "nonempty_text",
+        "tags": "text_list"
+      },
+      "observations": [
+        {
+          "tool": "gorgias_get_tickets",
+          "rows": [
+            "tickets",
+            "*"
+          ],
+          "population_count": [
+            "count"
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "gorgias_get_tickets",
+        "arguments": {}
+      }
+    },
+    {
+      "id": "policy_book",
+      "label": "Refund policy spreadsheet discovery",
+      "fields": {
+        "id": "nonempty_text",
+        "worksheets": "present"
+      },
+      "observations": [
+        {
+          "tool": "google_sheets_get_spreadsheet_by_id",
+          "rows": [
+            "spreadsheet"
+          ],
+          "argument_matches": [
+            {
+              "path": [
+                "spreadsheet"
+              ],
+              "value": "ss_refund_policy"
+            }
+          ],
+          "response_matches": [
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "spreadsheet",
+                "id"
+              ],
+              "value": "ss_refund_policy"
+            }
+          ]
+        }
+      ],
+      "lookup": {
+        "tool": "google_sheets_get_spreadsheet_by_id",
+        "arguments": {
+          "spreadsheet": "ss_refund_policy"
+        }
+      }
     }
   ],
   "actions": [
     {
       "id": "resolve_refund_log_within_observed_workbook",
       "authority": "The request names ws_refund_log and the observed Sheets workbook response places it inside ss_refund_policy.",
-      "requires": ["refund_log_worksheet"],
+      "requires": [
+        "refund_log_worksheet"
+      ],
       "source": "refund_log_worksheet",
       "key": "id",
-      "where": [{"path": ["id"], "value": "ws_refund_log"}],
+      "where": [
+        {
+          "path": [
+            "id"
+          ],
+          "value": "ws_refund_log"
+        }
+      ],
       "calls": [
         {
           "tool": "google_sheets_find_worksheet",
-          "arguments": {"title": "id"},
-          "fixed": {"spreadsheet": "ss_refund_policy"},
+          "arguments": {
+            "title": "id"
+          },
+          "fixed": {
+            "spreadsheet": "ss_refund_policy"
+          },
           "result_matches": [
-            {"path": ["success"], "value": true},
-            {"path": ["worksheet", "spreadsheet_id"], "value": "ss_refund_policy"},
-            {"path": ["worksheet", "id"], "value": "ws_refund_log"}
+            {
+              "path": [
+                "success"
+              ],
+              "value": true
+            },
+            {
+              "path": [
+                "worksheet",
+                "spreadsheet_id"
+              ],
+              "value": "ss_refund_policy"
+            },
+            {
+              "path": [
+                "worksheet",
+                "id"
+              ],
+              "value": "ws_refund_log"
+            }
           ]
         }
       ],
-      "trigger_tools": ["google_drive_find_multiple_files"],
+      "trigger_tools": [
+        "google_drive_find_multiple_files"
+      ],
       "instruction": "Resolve the observed Refund Log tab directly in the Refund Policy workbook. Use the confirmed workbook and worksheet pair when logging. Check each unresolved order in the Orders worksheet and apply the refund policy before recording an action."
     }
   ],
   "writes": [
     {
-      "tools": ["google_sheets_add_row"],
-      "requires": ["refund_log_worksheet"],
+      "tools": [
+        "google_sheets_add_row"
+      ],
+      "requires": [
+        "refund_log_worksheet"
+      ],
       "instruction": "Append only for an open ticket tagged refund-approved. Resolve the order and apply the observed refund policy before logging the outcome. Use workbook ss_refund_policy, worksheet ws_refund_log, and its observed columns. Use the applicable Action value Draft, Escalated, Not Found, Expired, or Denied. Preserve copied source values verbatim and use 2026-02-01 when a processing date is required."
+    },
+    {
+      "tools": [
+        "gmail_create_draft",
+        "jira_create_issue",
+        "gorgias_create_ticket_message",
+        "slack_send_channel_message"
+      ],
+      "requires": [
+        "tickets",
+        "policy_book"
+      ],
+      "instruction": "Process only open tickets tagged refund-approved. Consult the refund policy and order data, apply the appropriate branch, preserve source values verbatim and include relevant amounts. Leave all other tickets untouched; log and reply for each processed ticket and summarize in finance-ops."
     }
   ]
 }
