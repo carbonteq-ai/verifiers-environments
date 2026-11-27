@@ -7,3 +7,7 @@ The paired controls use the same complete synthetic channel receipt for a correc
 The instruction retains the closure date, facilities reason, work-from-home direction, and Monday reopening. The structured destination and occurrence checks do not establish the meaning or completeness of free text, nor do substring effects exclude contradictory text or ensure a top-level post; those need independent content and receipt review. The request does not supply a year, so the draft does not infer one from the environment date. The fixed channel and count checks do not prove the channel exists until an actual send or lookup; the native tool returns an error for a missing or archived channel.
 
 The synthetic fixtures and identities are invented. Public source was inspected, but the source and simulator gates could not be run here: `abce` is not installed on the available Python path. The expected control statuses, world loading, and native effects therefore remain untested assumptions for the integrator's independent gates. No external service or real Slack action was used.
+
+The new same-destination simulator counterexample substitutes 'work from the office' for 'work from home'. The intended message assertion fails while the baseline preservation and destination checks retain their expected outcomes. The teacher instruction calls out the requested detail. Wording remains a semantic instruction and the native evidence uses substring checks.
+
+Native cases run against isolated fixture state. The author receipt records public qualification for this proposal.

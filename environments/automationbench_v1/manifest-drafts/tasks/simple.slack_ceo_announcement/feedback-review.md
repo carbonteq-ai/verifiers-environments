@@ -4,4 +4,8 @@ The email query is `from:"Nathan Drake"`. The public Gmail implementation search
 
 `slack_list_channels` returns non-archived channels and a total; the writer resolves either ID or name, case-insensitively and with an optional leading #. The destination check uses the public `#all-hands` literal and optionally the complete channel list to recognize its ID. The fixture identities and announcement are invented. The effect check tests representative terms, not the full semantic accuracy of a summary, and does not prove uniqueness or timing of delivery.
 
-Review was limited to the public source and fixture inspection. The public controls and native simulator were not run: `python3 -m abce.teacher.public_controls` reports that `abce` is not installed in this workspace. The integrator must run both gates, including verifying expected identity and binding statuses and native state loading; these remain untested assumptions. No external service or real app action was used.
+The Gmail evidence checks visible search completeness and sender and body fields. It leaves message relevance and the accuracy of the summary for review.
+
+The complete directory supports the observed ID and the native bare channel_name alias. A capped directory leaves the ID unresolved. The explicit #channel literal is supported without lookup. A bare name without a directory remains outside the binding. Native effects check both the destination and a material detail of the message.
+
+The public control and native effect gates passed on synthetic evidence and simulator state.

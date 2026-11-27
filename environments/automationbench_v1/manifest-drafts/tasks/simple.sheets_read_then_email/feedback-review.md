@@ -4,4 +4,8 @@ The native get-many-rows implementation returns resolved spreadsheet and workshe
 
 The synthetic native effects compare sending to Bea, the first Pending row, with sending to Cal, the later Pending row. They independently check the intended email, absence of email to Cal, and preservation of both rows. The wrong-recipient send is accepted by the native writer and should be caught after the read; the current contract cannot bind the first Pending row or verify the personalized body, so those decisions remain dependent on model interpretation and independent effect review. The subject is checked structurally; message meaning, exact recipient exclusivity, and first-row ordering are not. The Gmail assertion's recipient matching includes CC and subject matching is substring-based, so effects alone do not prove exact recipient exclusivity or exact subject.
 
-The files use invented contacts and public IDs only. JSON syntax was checked locally. The public control and simulator gates could not be run here: the abce package is not installed in this environment. Schema acceptance, source status behavior, and native world/effect execution are therefore untested assumptions for the integrator.
+The controls distinguish a complete read using native range and first-row defaults from a capped page and a starting-row restriction. The formatted_rows alias provides named cells; raw rows provide positional values and lack the evidence required by this projection. Completeness applies to the scoped response. Other read sizes and selector aliases may fall outside the declared lookup.
+
+The To guard catches multiple recipients. The runtime selection cannot establish the first Pending row by worksheet position, and a single later Pending recipient can pass the guard. The rule does not cover CC or BCC.
+
+The public control and native effect gates passed on synthetic evidence and simulator state.

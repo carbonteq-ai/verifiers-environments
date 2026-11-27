@@ -2,4 +2,6 @@ The next decision is whether to send the requested reminder to Sarah Jones. The 
 
 The effect cases independently check the intended reminder, an existing message, and the absence of the reminder in another user's DM. The wording check covers the client, relative day, time, and both items, but the feedback instruction still relies on interpretation for the meeting relationship and natural wording. The native name lookup returns one match and no total, so it cannot prove that the name is unique. The fixed literal is accepted by the sender, but conservatively rejects an otherwise correct returned ID; no supported complete lookup exists for safely equating alternatives. A failed lookup cannot establish an exact miss with this response shape. No live service or actual app action was used.
 
-The public source and simulator gates are left to the integrator. Local execution is unverified if the environment package is unavailable.
+The new same-destination simulator counterexample substitutes 'Q3 metrics report' for 'Q4 metrics report'. The intended message assertion fails while the baseline preservation and destination checks retain their expected outcomes. The teacher instruction calls out the requested detail. Wording remains a semantic instruction and the native evidence uses substring checks.
+
+Native cases run against isolated fixture state. The author receipt records public qualification for this proposal.

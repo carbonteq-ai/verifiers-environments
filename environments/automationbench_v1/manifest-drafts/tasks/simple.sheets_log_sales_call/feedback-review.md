@@ -4,4 +4,6 @@ The positive control proposes the requested destination; the negative control us
 
 The synthetic worksheet headers and existing records are invented. The real worksheet's headers and existence cannot be established from the packet or an allowed read; the example column mapping and date formatting are assumptions. The structured destination and occurrence checks do not validate the call details in `cells`; the instruction and effect assertion cover those details only for the synthetic example. A successful receipt establishes an append to the target, not that its contents are correct. Any prior uncertain attempt needs inspection before retrying.
 
-Review limitation: local execution of `python3 -m abce.teacher.public_controls` failed because the `abce` package is unavailable in this workspace. Neither the source controls nor the simulator effects were executed here; the integrator must run both gates and verify the synthetic world and expected statuses. No external service or real app action was used.
+The populated-row check catches a blank append and accepts the native JSON values alias. The simulator distinguishes that blank append from a populated row with incorrect content and a correct append. The fixed destination comparison still uses the canonical argument keys. Destination aliases and titles may resolve natively without satisfying that comparison.
+
+The public control and native effect gates passed on synthetic evidence and simulator state.

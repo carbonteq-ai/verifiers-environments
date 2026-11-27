@@ -4,4 +4,8 @@ The paired decision controls use the same email receipt and compare the requeste
 
 The structured check covers destination only. The row values, Medium priority, conversion of the millisecond date, and selection of the actual support request remain dependent on interpreting the instruction and examining the receipt. The source requires a sender display name; a relevant email with only an address or a differently formatted name needs further investigation. A search with multiple matching messages does not establish which request is intended; the instruction calls for resolving ambiguity. The native writer accepts argument aliases and dynamic cells; the fixed arguments deliberately require explicit canonical `spreadsheet` and `worksheet` fields. The packet provides no worksheet headers, so the fixture's column labels are assumptions, not observed production schema.
 
-The public source and effect runners could not be run in this workspace: `abce` and `automationbench_v1` are not installed on the available Python path. JSON parsing was checked locally; source-control behavior, simulator acceptance, and all effect expectations remain untested pending the integrator gates.
+The populated-row check catches a blank append and accepts the native JSON values alias. The simulator distinguishes that blank append from a populated row with incorrect content and a correct append. The fixed destination comparison still uses the canonical argument keys. Destination aliases and titles may resolve natively without satisfying that comparison.
+
+The capped Gmail page leaves source evidence unresolved. The row guard does not validate sender, subject, date conversion, or priority against the source.
+
+The public control and native effect gates passed on synthetic evidence and simulator state.

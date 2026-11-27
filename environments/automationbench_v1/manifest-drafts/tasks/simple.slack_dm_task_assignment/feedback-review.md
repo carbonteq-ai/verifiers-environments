@@ -7,3 +7,7 @@ The synthetic effects compare sending the full assignment to Mike with sending t
 The current named-lookup rule verifies the exact full name in the linked native result and expects the returned ID. That result establishes the native lookup's selected record. The tool may choose one of several exact names and supplies no directory-wide uniqueness proof. An ID avoids the sender's username and email precedence over display name. The assignment, deadline and folder details remain prose-guided. No Drive lookup is offered, so folder existence and URL are unverified. The request's relative Friday remains verbatim.
 
 The integrator passed six public controls and three native effect cases. The same saved model trace delivered successfully by native ID. The earlier companion flagged that call and the amended companion accepts it. This is an offline interpretation of the past model's call.
+
+The new same-destination simulator counterexample substitutes 'API Docs v2' for 'API Docs v3'. The intended message assertion fails while the baseline preservation and destination checks retain their expected outcomes. The teacher instruction calls out the requested detail. Wording remains a semantic instruction and the native evidence uses substring checks.
+
+Native cases run against isolated fixture state. The author receipt records public qualification for this proposal.
