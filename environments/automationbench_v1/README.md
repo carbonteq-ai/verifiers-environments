@@ -93,6 +93,10 @@ AutomationBench fork commit `8ac246deb03ea113acd6f0932e57a82e77d5d1e8`
 handles naive and timezone-aware Buffer timestamps in the same creation-time
 window. The local candidate includes the matching native tool file.
 
+AutomationBench fork commit `74bc7e6a61d106a2a4e8d6f37f633ce5fa6119bf`
+rejects attempts to set the Gmail `SENT` label during draft creation. The
+local candidate includes the matching native tool file.
+
 The adapter owns only the v1 boundary:
 
 - typed task data and per-rollout world state;

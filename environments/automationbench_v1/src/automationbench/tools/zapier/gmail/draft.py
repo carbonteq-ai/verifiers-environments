@@ -11,6 +11,19 @@ from automationbench.schema.gmail.label import Label
 from automationbench.schema.world import WorldState
 from automationbench.tools.zapier.types import register_metadata
 
+_INVALID_DRAFT_LABEL = {"success": False, "error": "The SENT label requires an email send action."}
+
+
+def _draft_labels(label_ids: str | None, *, deduplicate: bool = False) -> list[str] | None:
+    labels = [Label.DRAFT]
+    for label_id in (label_ids or "").split(","):
+        label_id = label_id.strip()
+        if label_id.upper() == Label.SENT:
+            return None
+        if label_id:
+            labels.append(label_id)
+    return list(dict.fromkeys(labels)) if deduplicate else labels
+
 
 def gmail_create_draft(
     world: WorldState,
@@ -37,12 +50,16 @@ def gmail_create_draft(
         reply_to: Reply-to email address.
         from_name: Sender display name.
         body_type: Body format - "plain" or "html" (default: "plain").
-        label_ids: Labels to apply, comma-separated.
+        label_ids: Labels to apply, comma-separated. SENT requires a send action.
         attachment: File to attach.
 
     Returns:
         JSON string with created draft details.
     """
+    labels = _draft_labels(label_ids)
+    if labels is None:
+        return json.dumps(_INVALID_DRAFT_LABEL)
+
     # Parse comma-separated addresses
     to_list = [addr.strip() for addr in to.split(",") if addr.strip()]
     cc_list = [addr.strip() for addr in (cc or "").split(",") if addr.strip()]
@@ -55,11 +72,6 @@ def gmail_create_draft(
     else:
         body_plain = body
         body_html = f"<html><body>{body}</body></html>" if body else None
-
-    # Parse labels
-    labels = [Label.DRAFT]
-    if label_ids:
-        labels.extend([lbl.strip() for lbl in label_ids.split(",") if lbl.strip()])
 
     # Create the underlying message
     message = Message(
@@ -136,12 +148,16 @@ def gmail_create_draft_v2(
         from_name: Sender display name.
         body_type: Body format - "plain" or "html".
         signature: Signature to append.
-        label_ids: Labels to apply, comma-separated.
+        label_ids: Labels to apply, comma-separated. SENT requires a send action.
         file: Attachment file URL or path.
 
     Returns:
         JSON string with created draft details.
     """
+    labels = _draft_labels(label_ids, deduplicate=True)
+    if labels is None:
+        return json.dumps(_INVALID_DRAFT_LABEL)
+
     # Parse comma-separated addresses
     to_list = [addr.strip() for addr in (to or "").split(",") if addr.strip()]
     cc_list = [addr.strip() for addr in (cc or "").split(",") if addr.strip()]
@@ -159,14 +175,6 @@ def gmail_create_draft_v2(
     else:
         body_plain = body_content
         body_html = f"<html><body>{body_content}</body></html>"
-
-    # Parse labels
-    labels = [Label.DRAFT]
-    if label_ids:
-        for label_id in label_ids.split(","):
-            label_id = label_id.strip()
-            if label_id and label_id not in labels:
-                labels.append(label_id)
 
     # Create the underlying message
     message = Message(
@@ -242,12 +250,16 @@ def gmail_create_draft_reply(
         from_name: Sender display name.
         body_type: Body format - "plain" or "html".
         signature: Signature to append.
-        label_ids: Labels to apply, comma-separated.
+        label_ids: Labels to apply, comma-separated. SENT requires a send action.
         file: Attachment file URL or path.
 
     Returns:
         JSON string with created draft details.
     """
+    labels = _draft_labels(label_ids, deduplicate=True)
+    if labels is None:
+        return json.dumps(_INVALID_DRAFT_LABEL)
+
     # Find the original thread to get context
     # First try matching by thread_id, then by message id (for single-message "threads")
     original_messages = [m for m in world.gmail.messages if m.thread_id == thread_id]
@@ -284,14 +296,6 @@ def gmail_create_draft_reply(
     else:
         body_plain = body_content
         body_html = f"<html><body>{body_content}</body></html>"
-
-    # Parse labels
-    labels = [Label.DRAFT]
-    if label_ids:
-        for label_id in label_ids.split(","):
-            label_id = label_id.strip()
-            if label_id and label_id not in labels:
-                labels.append(label_id)
 
     # Create the reply message
     message = Message(
