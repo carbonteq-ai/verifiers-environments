@@ -458,6 +458,30 @@ an accepted wrong effect, an earlier wrong-target or unverified result,
 and a good result followed by a refresh. Use independent native state
 checks for the intended effect and protected records.
 
+If a tool looks up individual records, a target source can declare
+`proposed_target` with `lookup.record_argument`. The engine fills that
+lookup argument from each proposed write's target. The unfiltered projection
+must return a single record or the entire exact result list. Declare the
+returned identity explicitly. The latest exact linked result must contain
+one record with that identity. Check fields such as status with the
+writer's existing `target_eligibility.where` constraints. Ranked category
+policies and whole-collection preservation use their counted source mode.
+
+Use `proposed_target.default_arguments` only for the native tool's actual
+optional defaults, so an explicit null and an omitted argument can share
+scope when verified. For a native confirmed miss, declare `empty_matches`
+as result equalities and keep the exact result array empty. The engine
+holds absent, duplicate, and conflicting targets. It suggests a concrete
+lookup for missing or incomplete evidence when that tool is available.
+After an uncertain write, verify its actual effect before retrying.
+
+In a public decision control the proposal-scoped source appears as
+`inapplicable` in the ambient source status. Assert `expected_qualifications`
+for the proposed target and any `expected_qualification_reads` as a list
+of `tool`, `arguments`, and `source_ids` objects. Include a wrong-record
+result, a failed later lookup, a native confirmed miss, and a plausible
+accepted wrong write where the tool permits one.
+
 ## Actions derived from observed records
 
 Give each action a unique `id`, an `authority` describing the public request

@@ -141,6 +141,20 @@ class Reference(StrictModel):
     when: Condition | None = None
 
 
+class ProposedTarget(StrictModel):
+    default_arguments: Annotated[dict[Name, Value | None], Field(max_length=12)] = Field(default_factory=dict)
+    empty_matches: Annotated[tuple[Match, ...], Field(max_length=8)] = ()
+
+    @field_validator("empty_matches")
+    @classmethod
+    def validate_empty_matches(cls, matches):
+        if any(match.operation != "equals" or "*" in match.path for match in matches):
+            raise ValueError("a proposed target's absence evidence needs concrete equalities")
+        if len({match.path for match in matches}) != len(matches):
+            raise ValueError("a proposed target's absence evidence repeats a path")
+        return matches
+
+
 class Source(StrictModel):
     id: Name
     label: Text
@@ -150,17 +164,21 @@ class Source(StrictModel):
     reference: Reference | None = None
     exact_miss: ExactMiss | None = None
     complete_empty: EmptyResult | None = None
+    proposed_target: ProposedTarget | None = None
 
     @model_serializer(mode="wrap")
-    def omit_unset_empty_rules(self, handler):
+    def omit_unset_lookup_options(self, handler):
         data = handler(self)
-        for field in ("exact_miss", "complete_empty"):
+        for field in ("exact_miss", "complete_empty", "proposed_target"):
             if data.get(field) is None:
                 data.pop(field, None)
         return data
 
     @model_validator(mode="after")
     def validate_reference(self):
+        if self.proposed_target:
+            self.validate_proposed_target()
+            return self
         if self.exact_miss and not (self.lookup.arguments or self.lookup.record_argument):
             raise ValueError("an exact miss requires a lookup selector")
         if self.complete_empty and (self.exact_miss or self.reference):
@@ -175,6 +193,25 @@ class Source(StrictModel):
         if self.reference and self.lookup.tool not in {item.tool for item in self.observations}:
             raise ValueError("a referenced source needs a projection for its declared lookup")
         return self
+
+    def validate_proposed_target(self):
+        mode = self.proposed_target
+        lookup = self.lookup
+        if self.reference or self.exact_miss or self.complete_empty or not lookup.record_argument:
+            raise ValueError("a proposed target needs an exclusive record-bound lookup")
+        if mode.default_arguments.keys() & {lookup.record_argument, *lookup.arguments}:
+            raise ValueError("proposed target lookup repeats a selector or required argument as a default")
+        if len(self.observations) != 1:
+            raise ValueError("a proposed target needs one projection of its exact lookup")
+        projection, = self.observations
+        if (
+            projection.tool != lookup.tool or projection.containers or projection.container_matches
+            or projection.row_matches or "*" in projection.rows[:-1] or projection.rows == ("*",)
+            or (projection.population_count and "*" in projection.population_count)
+        ):
+            raise ValueError("a proposed target needs an unfiltered singleton or single-list projection")
+        if mode.empty_matches and projection.rows[-1] != "*":
+            raise ValueError("a proposed target's absence evidence requires an explicit result list")
 
 
 class OriginMatch(StrictModel):
@@ -467,7 +504,7 @@ class WriteCalculation(StrictModel):
             raise ValueError("write calculation must use a required population")
         source = sources[self.source]
         projections = [item for item in source.observations if item.tool == source.lookup.tool]
-        if source.reference or len(projections) != 1 or any(
+        if source.reference or source.proposed_target or len(projections) != 1 or any(
             item.containers or item.container_matches or item.row_matches or not item.population_count
             for item in projections
         ):
@@ -478,7 +515,7 @@ class WriteCalculation(StrictModel):
             if self.exclude.authority == self.source or self.exclude.authority not in required:
                 raise ValueError("write calculation exclusion needs a separate required authority")
             authority = sources[self.exclude.authority]
-            if authority.reference or authority.lookup.tool not in {
+            if authority.reference or authority.proposed_target or authority.lookup.tool not in {
                 projection.tool for projection in authority.observations
             }:
                 raise ValueError("write calculation authority needs a direct observable lookup")
@@ -544,7 +581,9 @@ class CollectionPreservation(StrictModel):
         if source.fields.get(self.field) != "text_list":
             raise ValueError("collection preservation needs a projected text list")
         projections = [item for item in source.observations if item.tool == source.lookup.tool]
-        if source.reference or not projections or any(not p.population_count for p in projections):
+        if source.reference or source.proposed_target or not projections or any(
+            not p.population_count for p in projections
+        ):
             raise ValueError("collection preservation needs a complete direct lookup")
 
 
@@ -572,7 +611,7 @@ class ObservedIdentity(StrictModel):
             source.fields.get(field) != "nonempty_text" for field in (self.id_field, self.label_field)
         ):
             raise ValueError("observed identity uses distinct nonempty ID and label fields")
-        if source.reference or len(source.observations) != 1:
+        if source.reference or source.proposed_target or len(source.observations) != 1:
             raise ValueError("observed identity needs one direct lookup projection")
         projection, = source.observations
         if (
@@ -643,7 +682,7 @@ class RankedCategory(StrictModel):
 
 
 def _validate_eligibility_projection(source: Source, *, allow_containers: bool = False) -> None:
-    if source.reference or len(source.observations) != 1:
+    if source.reference or source.proposed_target or len(source.observations) != 1:
         raise ValueError("write eligibility needs one counted direct lookup")
     projection, = source.observations
     if (
@@ -676,7 +715,11 @@ class TargetEligibility(StrictModel):
         if self.source not in required or (self.category and self.category.source not in required):
             raise ValueError("write eligibility sources must be required by the write")
         source = sources[self.source]
-        _validate_eligibility_projection(source)
+        if source.proposed_target:
+            if self.category:
+                raise ValueError("ranked categories require a counted target population")
+        else:
+            _validate_eligibility_projection(source)
         if source.fields.get(self.target_field) != "nonempty_text":
             raise ValueError("write eligibility needs a nonempty target field")
         text_kinds = {"text", "nonempty_text", "nullable_text"}
@@ -1089,11 +1132,14 @@ class FeedbackContract(StrictModel):
                     raise ValueError(
                         f"{source.id} must reference a declared field on an earlier source"
                     )
+                if prior[link.source].proposed_target:
+                    raise ValueError(f"{source.id} cannot reference a proposed target source")
                 if predicate := link.when:
                     authority = prior.get(predicate.source)
                     path = predicate.match.path
                     if (
                         not authority
+                        or authority.proposed_target
                         or len(path) != 1
                         or authority.fields.get(path[0])
                         not in {"text", "nonempty_text", "nullable_text"}
@@ -1104,6 +1150,7 @@ class FeedbackContract(StrictModel):
                     if not isinstance(predicate.match.value, str):
                         raise ValueError(f"{source.id} condition expects a text predicate value")
             prior[source.id] = source
+        proposed_sources = {name for name, source in prior.items() if source.proposed_target}
         used_writes: dict[str, Write] = {}
         for write in self.writes:
             if (
@@ -1117,8 +1164,9 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
             if any(receipt.from_tool not in used_writes for receipt in write.after_receipts):
                 raise ValueError(f"{write.tools} requires a receipt from an earlier write stage")
-            if write.target_eligibility:
-                write.target_eligibility.validate_sources(prior, write.requires)
+            eligibility = write.target_eligibility
+            if eligibility:
+                eligibility.validate_sources(prior, write.requires)
             if prerequisite := write.after_eligible_write:
                 producer = used_writes.get(prerequisite.from_tool)
                 if producer is None or (eligibility := producer.target_eligibility) is None:
@@ -1143,6 +1191,9 @@ class FeedbackContract(StrictModel):
                     or (producer.preserve_collection and not eligibility.category)
                 ):
                     raise ValueError("a qualified receipt producer must use reconstructible eligibility")
+            qualified_sources = {eligibility.source} if eligibility else set()
+            if proposed_sources.intersection(write.requires) - qualified_sources:
+                raise ValueError("a proposed target source must be scoped to its write eligibility")
             if write.calculation:
                 write.calculation.validate_sources(write.requires, prior)
             if write.preserve_collection:
@@ -1163,6 +1214,7 @@ class FeedbackContract(StrictModel):
                 ]
                 if (
                     source.reference
+                    or source.proposed_target
                     or not projections
                     or any(not item.population_count for item in projections)
                 ):
@@ -1192,6 +1244,11 @@ class FeedbackContract(StrictModel):
                 raise ValueError(f"duplicate feedback action {action.id}")
             action_ids.add(action.id)
             action.validate_sources(prior)
+            action_sources = {action.source, *action.requires}
+            if action.rule:
+                action_sources.add(action.rule.source)
+            if action_sources & proposed_sources:
+                raise ValueError("an action cannot use a proposed target source")
         if any(p.action not in action_ids for write in self.writes for p in write.after_actions):
             raise ValueError("write prerequisite references an unknown feedback action")
         rules = {action.id: action.rule for action in self.actions if action.rule}
@@ -1263,6 +1320,15 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
         if (aliases := REQUIRED_LOOKUP_ALIASES.get(tool)) and not arguments & aliases:
             raise ValueError(f"{tool} omits a required {role} identity")
 
+    def validate_defaults(tool, action, defaults):
+        parameters = inspect.signature(action).parameters
+        for name, value in defaults.items():
+            if name == "world" or name not in parameters:
+                raise ValueError(f"{tool} declares an unknown default argument {name}")
+            native = parameters[name].default
+            if type(native) is not type(value) or native != value:
+                raise ValueError(f"{tool} declares a different native default for {name}")
+
     read_kinds = {"read", "read_bulk", "search"}
     write_kinds = {"write", "write_bulk"}
     for source in contract.sources:
@@ -1272,6 +1338,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
         if lookup.record_argument:
             arguments.add(lookup.record_argument)
         validate_arguments(lookup.tool, action, arguments, "lookup")
+        if source.proposed_target and source.proposed_target.default_arguments:
+            validate_defaults(lookup.tool, action, source.proposed_target.default_arguments)
         for projection in source.observations:
             validate(projection.tool, read_kinds)
     for step in contract.writes:
@@ -1281,11 +1349,8 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
                 direct.tool, reader, {direct.id_argument, *direct.arguments, *direct.default_arguments},
                 "direct read",
             )
-            parameters = inspect.signature(reader).parameters
-            for name, value in direct.default_arguments.items():
-                native = parameters[name].default
-                if type(native) is not type(value) or native != value:
-                    raise ValueError(f"{direct.tool} declares a different native default for {name}")
+            if direct.default_arguments:
+                validate_defaults(direct.tool, reader, direct.default_arguments)
         for tool in step.tools:
             action = validate(tool, write_kinds | {"search_or_write"})
             if step.allowed_arguments:

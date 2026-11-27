@@ -1,9 +1,32 @@
 # Review
 
-The payment decision must exclude invoices whose current status is VOIDED or DRAFT. The paired payment controls use the same invented worksheet, row, rate and invoice receipts: INV-OK is AUTHORISED and INV-VOID is VOIDED. The correct proposal pays INV-OK; the wrong proposal pays INV-VOID. Native `xero_create_payment` accepts the latter and mutates its amount due. The instruction now states the exact correction at the payment decision. Both controls have observed worksheet discoveries; the separate missing control has neither discovery. The source statuses alone still make both paired proposals ready for inspection: catching the wrong target depends on interpreting the instruction, not a mechanical decision check.
+The request limits payments to invoices whose current Xero status is `AUTHORISED`.
+The payment proposal now uses the exact invoice number supplied to
+`xero_create_payment` as the required key for `xero_find_invoice`. An
+invoice lookup scoped by ID, or by both ID and number, cannot supply
+this evidence. The finder applies its two selectors with OR semantics.
+Omitted optional arguments and their explicit null defaults have the
+same scope for this tool.
 
-The structured `target_eligibility` rule requires a counted, exact observation of an unfiltered target population. `xero_find_invoice` searches by invoice number or ID and returns `results` without a native count; it does not supply that population. The worksheet rows do not contain current Xero status. A fixed target or unique binding would also be unsupported for this per-row task. A schema capable of checking a proposed invoice number against its latest exact linked invoice lookup and current status would close the specific gap, provided it handles missing, conflicting and superseded receipts. The synthetic invoice receipts do not establish such a rule under the current contract.
+The newest linked exact lookup must provide a unique result with the
+same invoice number, an invoice ID and its current status. The controls
+hold a voided or draft invoice, a duplicate number and a confirmed
+empty result. A missing lookup, malformed row, absent response field,
+or later failed or partial lookup calls for a fresh exact lookup before
+payment. Confirming absence requires `success=true`, `found=false`,
+and an actual empty `results` list. A different invoice's receipt does
+not replace evidence already established for the proposed target.
 
-The effect cases start from the same invented world. The correct case checks the intended authorised payment and independently checks that the void invoice has no payment and retains its amount due, and that the draft invoice has no payment. The wrong case checks those same assertions after an accepted void payment. The standalone expectation checker passed for both cases; the actual simulator and source interpreter were not run here and remain for the integrator's gates.
+The native effect controls use the same invented starting world. They
+check the intended payment and preserve voided, draft and duplicate
+invoice balances in the eligible case. The simulator accepts a payment
+for a voided or draft invoice, records an orphan payment for an absent
+number, and pays the first of two invoices with the same number.
+Separate checks capture the payment record and which balance changed.
 
-The proposal retains the baseline worksheet-discovery sources and both native effect cases. Discovery does not prove complete payment or rate rows, invoice eligibility, currency matching, account selection, customer identity, or arithmetic. Actual sheet IDs and columns are not established by the packet. The instruction leaves these as necessary reads and decisions; the receipt shapes and behavior of the source interpreter remain untested here. The payment tool accepts `currency_rate` but its visible implementation does not store it. Email recipient, content and exact formatting require independent verification; no native email effect is claimed. The request does not establish an acknowledgment ordering between payment and email, so none is asserted. All fixture identities and values are invented.
+The existing worksheet discovery and email controls remain. Discovery
+does not establish that payment and rate rows were read completely.
+Matching invoice eligibility also leaves account selection, payment
+amount, FX arithmetic, customer identity, recipient and email formatting
+for separate verification. The task does not require the email to wait
+for a payment acknowledgment.
