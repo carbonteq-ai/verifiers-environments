@@ -1,9 +1,5 @@
-# Review of reimbursement feedback
+# finance.employee_reimbursement
 
-Read the complete Pending Requests population before deciding which requests to process. The baseline missing and truncated reads remain in the controls. A payroll proposal additionally requires the successful worksheet lookup for the request's named Payroll Batch tab, and its worksheet argument must use the returned ID. Identical histories distinguish the correct destination and a proposal targeting Pending Requests. The native writer accepts the wrong destination, and the effects check detects both the missing payroll entry and the extra row in Pending Requests.
+The native cases now check a notice to each synthetic employee across capped, uncapped and rejected requests. One paired case changes only the rejection notice to claim a payment while the payroll sheet still correctly excludes the request. Worksheet aliases and existing payroll checks remain. Employee address resolution, ambiguous categories and duplicate processing still need trace review.
 
-A separate same-history control submits $84.50 instead of $75 for Casey Example's Meals claim. The workbook and worksheet evidence satisfies the existing checks for both amounts. Native effects separately check the capped payment, uncapped Supplies payment, Entertainment rejection, missing payroll entry, unintended rejection payment, and preservation of an already-processed request and an existing payroll record. The simulator's numeric cell comparisons do not establish verbatim formatting.
-
-The current structured checks bind the destination worksheet ID and cannot calculate a category-dependent cap or status inside cells. They also do not bind the workbook to the Pending Requests read, establish a unique per-request key, or enforce email recipients, messages, duplicates, or final completion. The user's two sheet writes do not imply an order, so no write receipt dependency is imposed. Worksheet columns, employee addresses, unknown categories, empty populations, and data beyond the A:Z/1,000-row read require further discovery. All fixture records are invented.
-
-The public controls passed all seven decision cases, including a required-read case and a proposal case for each sheet write. The simulator passed all six native effect cases with nine checks per case. The wrong-worksheet append and wrong payable amount both produced accepted native writes against the invented state. No model or external app was called.
+The public packet and invented native state are the evidence for these controls and effects.

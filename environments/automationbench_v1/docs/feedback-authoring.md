@@ -656,7 +656,8 @@ whereas `monday_action_exists` expects the action fields inside `params`.
 
 For a value exposed by a native readback, use a receipt check with
 `before: false`, a `receipt` containing the named call and its concrete
-`path`, and a non-null JSON `equals` value. Bind the read's record ID
+`path`, and one matcher. Use a non-null JSON `equals` value for exact comparisons or
+`starts_with` for a case-sensitive text prefix. Bind the read's record ID
 from the earlier successful write using `result_args`. For Gmail,
 a full message read can check the exact `to`, `cc`, and `bcc` lists
 separately. Missing fields or receipts fail the check, including when

@@ -172,6 +172,19 @@ def test_effect_control_reports_missing_native_assertion_field(effect_fixture):
         check_effects(packet, canonical_json(fixture).encode())
 
 
+def test_receipt_prefix_preserves_native_suffix_variants():
+    from automationbench_v1.calibration.feedback_effects import ReceiptCheck
+
+    base = {"before": False, "receipt": {"call": "alert", "path": ["message", "text"]}}
+    check = ReceiptCheck.model_validate({**base, "starts_with": "LAUNCH BLOCKED"})
+    assert check.matches("LAUNCH BLOCKED. Missing sign-off.")
+    assert check.matches("LAUNCH BLOCKED: Link QA is incomplete.")
+    assert not check.matches("Update: LAUNCH BLOCKED. Missing sign-off.")
+    assert not check.matches(None)
+    with pytest.raises(ValueError, match="exactly one"):
+        ReceiptCheck.model_validate({**base, "starts_with": "LAUNCH BLOCKED", "equals": "LAUNCH BLOCKED"})
+
+
 def test_bound_assertion_uses_its_own_origin_and_requires_a_receipt(effect_fixture):
     packet, fixture = effect_fixture
     packet = packet.model_copy(update={"tools": (*packet.tools, "google_sheets_add_row")})

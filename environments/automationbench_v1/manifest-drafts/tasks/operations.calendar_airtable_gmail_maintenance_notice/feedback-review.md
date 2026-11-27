@@ -1,11 +1,5 @@
-# Maintenance scheduling feedback review
+# operations.calendar_airtable_gmail_maintenance_notice
 
-The request names `it-ops@company.example.com` as the notification recipient. The revised Gmail stage checks that exact `to` argument, so a proposal addressed to `synthetic-recipient@example.invalid` should be corrected even after the complete plan is observed. The public Gmail implementation accepts a string recipient and stores the parsed address; it does not itself enforce the requested address. The paired decision controls use identical complete-plan observations and differ only in the recipient. The partial-read control retains the missing-source check.
+The Airtable writer checks the requested base, table and record after plan evidence. The native pair keeps the event, email and log text identical and changes only the log record. The approved record check and unrelated-record absence check separate these outcomes. Approval interpretation, plan completeness for oversized tabs, verbatim details and event → log → notice ordering still need trace review.
 
-The native suite preserves the baseline cases and adds a matching pair: both read the same synthetic plan and create the correct event and log, but one sends to the requested address and the other to the invented wrong address. Independent checks cover the intended notification, absence of a message to the wrong recipient, event and log outcomes, and protected calendar and Airtable records. Each case starts from the same initial state. The existing combined wrong-write and unscheduled-log cases remain available.
-
-The workbook source checks its resolved ID, full-grid request, and worksheet row counts. Metadata-only, wrong-workbook, partial-read, and truncated-grid controls remain. The grid endpoint's 20-row per worksheet limit can leave a larger plan unresolved; the draft cannot require complete follow-up reads for every dynamically discovered tab. Synthetic plan details do not establish the actual schedule.
-
-The event and log ordering and exact source text remain guidance rather than structured receipt or content checks. The request's named calendar and Airtable destination are also guidance in this revision. A recipient check does not verify the message body or extra CC/BCC recipients. The portable effect cases assess their specified bodies, but general prose fidelity requires separate review. The public source does not establish the actual plan or a qualifying earlier event/log receipt.
-
-JSON syntax was checked locally. The public-control engine and simulator packages are unavailable in this workspace (`abce` cannot be imported), so the source decisions, native acceptance and expected effects are untested assumptions for the integrator's independent gates. The original review's claims of execution have therefore not been carried forward as verified results.
+The public packet and invented native state are the evidence for these controls and effects.

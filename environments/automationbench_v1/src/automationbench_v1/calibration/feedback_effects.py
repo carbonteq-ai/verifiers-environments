@@ -66,13 +66,19 @@ class NativeCheck(EffectModel):
 class ReceiptCheck(EffectModel):
     before: StrictBool
     receipt: ResultArgument
-    equals: JsonValue
+    equals: JsonValue = None
+    starts_with: Annotated[str, Field(min_length=1, max_length=1000)] | None = None
 
     @model_validator(mode="after")
     def valid_expectation(self):
-        if self.before or self.equals is None:
-            raise ValueError("a receipt check needs a non-null value and before=false")
+        if self.before or (self.equals is None) == (self.starts_with is None):
+            raise ValueError("a receipt check needs exactly one non-null matcher and before=false")
         return self
+
+    def matches(self, value: object) -> bool:
+        if self.starts_with is not None:
+            return isinstance(value, str) and value.startswith(self.starts_with)
+        return value is not None and canonical_json(value) == canonical_json(self.equals)
 
 
 class SimulatorCall(EffectModel):
@@ -155,7 +161,7 @@ def observations(state: dict, checks: dict[str, NativeCheck | ReceiptCheck], res
             lookup = check.receipt
             source = results.get(lookup.call)
             value = result_value(source[0], lookup.path) if source is not None else None
-            findings[name] = value is not None and canonical_json(value) == canonical_json(check.equals)
+            findings[name] = check.matches(value)
             bound[name] = [{
                 "call": lookup.call,
                 "path": list(lookup.path),
