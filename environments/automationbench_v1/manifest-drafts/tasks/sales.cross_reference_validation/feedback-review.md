@@ -26,4 +26,6 @@ The older combined continuation found the policy email in turn 1, discovered the
 
 ## Catalog controls
 
-The replay-tested contract stays byte-for-byte identical. Public synthetic controls cover the governing mail and workbook, exact document and account links, and a same-title workbook with the wrong ID. The native fixture tests note and opportunity scope with an unrelated account contrast. It does not independently reproduce policy ranking or full note content.
+Batch twenty-three added these controls to the replay-tested contract. Public synthetic controls cover the governing mail and workbook, exact document and account links, and a same-title workbook with the wrong ID. The native fixture tests note and opportunity scope with an unrelated account contrast. Policy ranking and full note content require separate verification.
+
+The third 50-update audit shortened the source labels and stage instructions. The 214-word note for a proposed checklist with its sources missing now uses 154 words. The five source decisions and two native effect outcomes agreed across both phrasings. The exact lookup arguments, write scope and rejection instructions remain in the draft.
