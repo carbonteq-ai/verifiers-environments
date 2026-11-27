@@ -15,6 +15,8 @@ established from the packet and public tool behavior, record it as deferred.
 
 Create `manifest-drafts/tasks/<task>/feedback-draft.json` with
 `schema_version`, `task`, `scoring_manifest_sha256`, `sources`, and `writes`.
+Add `actions` when the task authorizes an action for each target in observed
+data. An action-only companion declares `"writes": []`.
 The models in `src/automationbench_v1/feedback_contracts.py` define the schema.
 Use the task's exact digest from the packet. The integrator validates the
 digest again and publishes qualified companions under
@@ -115,15 +117,78 @@ keyed by the bound argument. Exercise `matched`, `missing`, and `mismatch`
 where possible, and `ambiguous` if several earlier IDs leave the intended
 target uncertain. A passing handoff still requires native effect readback.
 
-Place synthetic prefixes in `feedback-controls.json`. Each case names a
-mapped writer, earlier tool calls and responses, and the full expected set of
-scoped source statuses. Include paired source-missing and source-present
-cases for at least one writer, or a positive case for a request-only writer.
+## Actions derived from observed records
+
+Give each action a unique `id`, an `authority` describing the public request
+or observed policy that authorizes it, and an `instruction`. Name the target
+`source` and its `key`, a declared `nonempty_text` field identifying one
+target. Use `where` for optional matches on single declared target fields.
+`requires` lists additional sources and may be empty. The engine also needs
+the target source, any rule source, and their linked prerequisites.
+`trigger_tools` lists the allowed tools that should prompt an action check.
+The engine also checks for pending targets when the agent stops.
+
+Each entry in `calls` identifies an allowed native read or write tool.
+`arguments` maps native argument names to declared target text fields and
+must bind the target key. `fixed` supplies optional literal arguments from
+public inputs. `result_matches` names the native response signals that
+acknowledge the action. Keep those matches specific to the successful effect.
+Use a tool once per action so its result has one interpretation.
+
+A rule that supplies a collection write must declare `result_target` and
+`result_collection` paths. The native response needs to contain the same
+business target and full requested collection. Declare the native parameter
+format with `collection_format` when it takes a list. It defaults to `csv`.
+Newer contradictory source rows and conflicting complete snapshots from one
+turn leave the action unresolved. A missing or inconsistent acknowledgment
+requires inspection before any retry.
+
+For a rule-based tag update, `rule.source` identifies the separate policy
+source. `keyword_field` and `value_field` name its nonempty text keyword and
+tag fields. `text_fields` names the target text to match, with nullable text
+skipped. `existing_field` names the target's existing tag list. Each call
+uses a write tool and supplies `collection_argument`, which must be separate
+from `arguments` and `fixed`. The proposed replacement collection keeps
+existing tags and adds the single applicable policy tag. A conflicting rule
+match or conflicting target data leaves that target unresolved.
+
+Prior calls bound to the same target appear as attempted until a matching
+response acknowledges them. The engine does not propose a duplicate for an
+attempted or acknowledged target. Use independent effect checks to verify
+the resulting state and preservation.
+
+## Public control receipts
+
+For declared writes, place synthetic prefixes in `feedback-controls.json`.
+Each case names a mapped writer, earlier tool calls and responses, and the
+full expected set of scoped source statuses. Include paired source-missing
+and source-present cases for at least one writer, or a positive case for a
+request-only writer.
+
+If the draft declares actions, add `feedback-action-controls.json` with
+`schema_version`, `task`, and `cases`. Each case supplies a unique `name`,
+`observations` of earlier calls with their `tool`, `arguments`, and
+`response`, and `next_calls` with their `tool` and `arguments`. Use an
+empty `next_calls` array for a stopped episode. In `expected`, map each
+reported action ID to its `status` and its `pending`, `attempted`, and
+`acknowledged` target ID lists. Set `expected_next_kind` to the expected
+decision kind. Include a passing case that recommends an action and a
+distinct contrast case, such as a missing prerequisite, an acknowledged
+target, conflicting rule rows, or an action still pending at stop.
+Use `expected_calls` to check the ordered tool, arguments, and target of each
+proposed call in the positive controls.
+
 With the candidate context engine and environment on `PYTHONPATH`, run
 `python -m abce.teacher.public_controls --packet <packet.json> --draft-dir <task-dir> --output <receipt.json>`.
 The receipt includes the engine's suggested read with its exact arguments,
-the decision to defer, or the write ready for effect inspection. Record the
-receipt using `record --worker <worker> --claim <token> --evidence <receipt.json>`.
+the decision to defer, the write ready for effect inspection, or the action
+recommendation. For a draft with actions, the same command includes the
+passing `action_controls` receipt bound to the task, packet, draft, and
+review. Record this composite receipt using
+`record --worker <worker> --claim <token> --evidence <receipt.json>`. The
+standalone `abce.teacher.public_actions` command can be used to inspect
+action results during authoring.
+
 For a deferred task, record its task ID, `status` set to `deferred`, and the
 specific reason. Use a simulator state readback and preservation checks for
 write verification, and an authorized saved-trace model replay to measure

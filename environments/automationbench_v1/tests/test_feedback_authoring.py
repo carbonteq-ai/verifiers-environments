@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from automationbench_v1.calibration.feedback_authoring import build_feedback_authoring_batches
@@ -185,3 +187,239 @@ def test_complete_empty_is_an_explicit_collection_policy():
         Source.model_validate(
             {**raw, "reference": {"source": "record", "field": "id", "result_key": "id"}}
         )
+
+
+@pytest.fixture
+def action_payload():
+    return {
+        "schema_version": 1,
+        "task": "support.example",
+        "scoring_manifest_sha256": "a" * 64,
+        "sources": [
+            {
+                "id": "tickets",
+                "label": "Tickets",
+                "fields": {
+                    "id": "nonempty_text",
+                    "subject": "text",
+                    "description": "nullable_text",
+                    "status": "text",
+                    "tags": "text_list",
+                },
+                "observations": [{"tool": "zendesk_get_tickets", "rows": ["tickets", "*"]}],
+                "lookup": {"tool": "zendesk_get_tickets"},
+            },
+            {
+                "id": "policy",
+                "label": "Tagging policy",
+                "fields": {"keyword": "nonempty_text", "tag": "nonempty_text", "note": "text"},
+                "observations": [
+                    {"tool": "google_sheets_get_many_rows", "rows": ["rows", "*", "cells"]}
+                ],
+                "lookup": {
+                    "tool": "google_sheets_get_many_rows",
+                    "arguments": {"spreadsheet": "public_policy", "worksheet": "rules"},
+                },
+            },
+        ],
+        "writes": [],
+        "actions": [
+            {
+                "id": "tag_matches",
+                "authority": "The request directs tagging according to the published policy.",
+                "requires": [],
+                "source": "tickets",
+                "key": "id",
+                "where": [{"path": ["status"], "value": "open"}],
+                "rule": {
+                    "source": "policy",
+                    "keyword_field": "keyword",
+                    "text_fields": ["subject", "description"],
+                    "value_field": "tag",
+                    "existing_field": "tags",
+                },
+                "calls": [
+                    {
+                        "tool": "zendesk_update_ticket",
+                        "arguments": {"ticket_id": "id"},
+                        "fixed": {"comment_public": False},
+                        "result_matches": [{"path": ["success"], "value": True}],
+                        "collection_argument": "tags",
+                        "result_target": ["ticket", "id"],
+                        "result_collection": ["ticket", "tags"],
+                    }
+                ],
+                "trigger_tools": ["zendesk_get_tickets"],
+                "instruction": "Tag the applicable open tickets and retain existing tags.",
+            }
+        ],
+    }
+
+
+def test_actions_validate_and_round_trip_with_native_tools(action_payload):
+    contract = FeedbackContract.model_validate(action_payload)
+    assert contract.writes == ()
+    assert contract.actions[0].calls[0].arguments == {"ticket_id": "id"}
+    rule = contract.actions[0].rule
+    assert rule is not None and rule.text_fields == ("subject", "description")
+    assert FeedbackContract.model_validate_json(contract.model_dump_json()) == contract
+    validate_feedback_tools(
+        contract, {"zendesk_get_tickets", "zendesk_update_ticket", "google_sheets_get_many_rows"}
+    )
+
+    action = action_payload["actions"][0]
+    action.pop("rule")
+    action["calls"] = [
+        {
+            "tool": "zendesk_get_ticket",
+            "arguments": {"ticket_id": "id"},
+            "result_matches": [{"path": ["success"], "value": True}],
+        }
+    ]
+    action["trigger_tools"] = ["zendesk_update_ticket"]
+    validate_feedback_tools(
+        FeedbackContract.model_validate(action_payload),
+        {
+            "zendesk_get_tickets",
+            "zendesk_get_ticket",
+            "zendesk_update_ticket",
+            "google_sheets_get_many_rows",
+        },
+    )
+
+
+def test_empty_actions_preserve_legacy_serialization():
+    legacy = {
+        "schema_version": 1,
+        "task": "simple.example",
+        "scoring_manifest_sha256": "a" * 64,
+        "sources": [],
+        "writes": [
+            {
+                "tools": ["airtable_create_record"],
+                "requires": [],
+                "instruction": "Use the contact fields given in the request.",
+                "request_only": True,
+            }
+        ],
+    }
+    previous_json = json.dumps(legacy, separators=(",", ":"))
+    assert FeedbackContract.model_validate(legacy).model_dump_json() == previous_json
+    assert (
+        FeedbackContract.model_validate({**legacy, "actions": []}).model_dump_json()
+        == previous_json
+    )
+    with pytest.raises(ValueError, match="at least one write or action"):
+        FeedbackContract.model_validate({**legacy, "writes": []})
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"source": "unknown"}, "unknown action sources"),
+        ({"requires": ["unknown"]}, "unknown action sources"),
+        ({"requires": ["policy", "policy"]}, "duplicate required sources"),
+        ({"key": "subject"}, "must bind the target key"),
+        ({"where": [{"path": ["status", "name"], "value": "open"}]}, "declared target field"),
+        ({"where": [{"path": ["unknown"], "value": "open"}]}, "declared target field"),
+        ({"trigger_tools": []}, "at least 1"),
+        (
+            {"trigger_tools": ["zendesk_get_tickets", "zendesk_get_tickets"]},
+            "duplicate action triggers",
+        ),
+    ],
+)
+def test_action_references_and_triggers_are_validated(action_payload, changes, message):
+    action_payload["actions"][0].update(changes)
+    with pytest.raises(ValueError, match=message):
+        FeedbackContract.model_validate(action_payload)
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"source": "tickets"}, "separate declared source"),
+        ({"source": "unknown"}, "separate declared source"),
+        ({"keyword_field": "note"}, "keyword and value must be nonempty_text"),
+        ({"value_field": "note"}, "keyword and value must be nonempty_text"),
+        ({"text_fields": ["tags"]}, "declared target text fields"),
+        ({"text_fields": ["subject", "subject"]}, "text fields must be distinct"),
+        ({"existing_field": "description"}, "target text_list"),
+    ],
+)
+def test_action_rule_references_typed_fields(action_payload, changes, message):
+    action_payload["actions"][0]["rule"].update(changes)
+    with pytest.raises(ValueError, match=message):
+        FeedbackContract.model_validate(action_payload)
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"arguments": {"ticket_id": "subject"}}, "must bind the target key"),
+        ({"arguments": {"ticket_id": "id", "comment": "tags"}}, "bind declared text fields"),
+        ({"arguments": {"ticket_id": "id", "comment": "description"}}, "bind declared text fields"),
+        ({"arguments": {"ticket_id": "id", "comment": "unknown"}}, "bind declared text fields"),
+        ({"fixed": {"ticket_id": "literal"}}, "must be distinct"),
+        ({"fixed": {"tags": "literal"}}, "must be distinct"),
+        ({"collection_argument": "ticket_id"}, "must be distinct"),
+        ({"collection_argument": None}, "returned collection requires"),
+        ({"result_matches": []}, "at least 1"),
+    ],
+)
+def test_action_call_requires_unambiguous_target_bindings(action_payload, changes, message):
+    action_payload["actions"][0]["calls"][0].update(changes)
+    with pytest.raises(ValueError, match=message):
+        FeedbackContract.model_validate(action_payload)
+
+
+def test_action_rejects_nontext_keys_unruled_collections_and_duplicate_actions(action_payload):
+    action = action_payload["actions"][0]
+    action_payload["sources"][0]["fields"]["id"] = "text"
+    with pytest.raises(ValueError, match="key must be a declared nonempty_text field"):
+        FeedbackContract.model_validate(action_payload)
+    action_payload["sources"][0]["fields"]["id"] = "nonempty_text"
+    rule = action.pop("rule")
+    with pytest.raises(ValueError, match="exactly when it has a rule"):
+        FeedbackContract.model_validate(action_payload)
+    action["rule"] = rule
+    calls = action["calls"]
+    action["calls"] = [*calls, {**calls[0], "fixed": {"comment_public": True}}]
+    with pytest.raises(ValueError, match="call tool only once"):
+        FeedbackContract.model_validate(action_payload)
+    action["calls"] = calls
+    action_payload["actions"] = [action, action]
+    with pytest.raises(ValueError, match="duplicate feedback action"):
+        FeedbackContract.model_validate(action_payload)
+
+
+def test_action_validates_tool_roles_visibility_and_argument_names(action_payload):
+    action = action_payload["actions"][0]
+    allowed = {"zendesk_get_tickets", "google_sheets_get_many_rows", "zendesk_update_ticket"}
+    with pytest.raises(ValueError, match="zendesk_update_ticket is not visible"):
+        validate_feedback_tools(
+            FeedbackContract.model_validate(action_payload), allowed - {"zendesk_update_ticket"}
+        )
+    action["trigger_tools"] = ["zendesk_get_ticket"]
+    with pytest.raises(ValueError, match="zendesk_get_ticket is not visible"):
+        validate_feedback_tools(FeedbackContract.model_validate(action_payload), allowed)
+    action["trigger_tools"] = ["zendesk_find_or_create_organization"]
+    with pytest.raises(ValueError, match="cannot be used for this feedback role"):
+        validate_feedback_tools(FeedbackContract.model_validate(action_payload))
+    action["trigger_tools"] = ["zendesk_get_tickets"]
+    call = action["calls"][0]
+    call["arguments"] = {"organization_id": "id"}
+    with pytest.raises(ValueError, match="omits required feedback action arguments"):
+        validate_feedback_tools(FeedbackContract.model_validate(action_payload), allowed)
+    call["arguments"] = {"misspelled_argument": "id"}
+    with pytest.raises(ValueError, match="unknown feedback action arguments"):
+        validate_feedback_tools(FeedbackContract.model_validate(action_payload), allowed)
+    call["arguments"] = {"ticket_id": "id"}
+    call["collection_argument"] = "unknown_tags_argument"
+    with pytest.raises(ValueError, match="unknown feedback action arguments"):
+        validate_feedback_tools(FeedbackContract.model_validate(action_payload), allowed)
+    call["tool"] = "zendesk_get_ticket"
+    with pytest.raises(
+        ValueError, match="zendesk_get_ticket cannot be used for this feedback role"
+    ):
+        validate_feedback_tools(FeedbackContract.model_validate(action_payload))

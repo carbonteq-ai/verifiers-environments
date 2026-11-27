@@ -132,3 +132,111 @@ def test_deferred_task_keeps_packet_bound_effect_evidence(tmp_path):
         record(path, "author", assignment.claim, bad)
     record(path, "author", assignment.claim, deferred)
     assert status(path)[0]["attempts"][0]["evidence"] == deferred
+
+
+def action_receipt(assignment, *, mixed=False):
+    binding = {
+        "schema_version": 1,
+        "task": assignment.task,
+        "split": assignment.packet["split"],
+        "packet_sha256": sha256(canonical_json(assignment.packet).encode()).hexdigest(),
+        "draft_sha256": "a" * 64,
+        "review_sha256": "b" * 64,
+    }
+
+    def case(name, kind, status, pending):
+        outcome = {
+            "follow_up": {
+                "status": status,
+                "pending": pending,
+                "attempted": [],
+                "acknowledged": [],
+            }
+        }
+        return {
+            "name": name,
+            "passed": True,
+            "expected": outcome,
+            "observed": outcome,
+            "expected_next_kind": kind,
+            "next_action": {"kind": kind},
+        }
+
+    return {
+        **binding,
+        "status": "public_controls_passed",
+        "controls_sha256": "c" * 64,
+        "cases": [{"name": "ordinary write", "passed": True}] if mixed else [],
+        "action_controls": {
+            **binding,
+            "status": "public_action_controls_passed",
+            "scope": "synthetic_action_controls_only",
+            "controls_sha256": "d" * 64,
+            "positive_cases": ["observed targets"],
+            "contrast_cases": ["missing evidence"],
+            "cases": [
+                case("observed targets", "action", "pending", ["rec_example"]),
+                case("missing evidence", "read", "unresolved", []),
+            ],
+        },
+    }
+
+
+@pytest.mark.parametrize("mixed", [False, True], ids=["action-only", "mixed"])
+def test_composite_action_receipt_records_on_the_existing_queue(tmp_path, mixed):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    receipt = action_receipt(assignment, mixed=mixed)
+    if not mixed:
+        # A terminal omission may still recommend the pending action.
+        nested = receipt["action_controls"]
+        subsequent = {**nested["cases"][0], "name": "pending at stop"}
+        nested["cases"].append(subsequent)
+        nested["positive_cases"].append(subsequent["name"])
+        nested["contrast_cases"] = [subsequent["name"]]
+    record(path, "author", assignment.claim, receipt)
+    record(path, "author", assignment.claim, receipt)
+    assert status(path)[0]["attempts"][0]["evidence"] == receipt
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"task": "simple.other"},
+        {"packet_sha256": "e" * 64},
+        {"draft_sha256": "e" * 64},
+        {"review_sha256": "e" * 64},
+        {"controls_sha256": "bad digest"},
+        {"status": "public_action_controls_failed"},
+        {"cases": [{"name": "failed", "passed": False}]},
+        {"positive_cases": ["missing evidence"]},
+        {"contrast_cases": []},
+        {"contrast_cases": ["observed targets"]},
+        {"contrast_cases": ["unreported case"]},
+    ],
+)
+def test_mixed_receipt_rejects_unbound_or_incomplete_action_controls(tmp_path, broken):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    receipt = action_receipt(assignment, mixed=True)
+    receipt["action_controls"].update(broken)
+
+    with pytest.raises(ValueError, match="action control receipt"):
+        record(path, "author", assignment.claim, receipt)
+    assert status(path)[0]["attempts"][0]["state"] == "active"
+
+
+def test_action_only_receipt_requires_both_the_composite_and_action_cases(tmp_path):
+    path = tmp_path / "wave.sqlite"
+    initialize(path, inventory(1), 1)
+    assignment = claim(path, "author")
+    receipt = action_receipt(assignment)
+    nested = receipt.pop("action_controls")
+    with pytest.raises(ValueError, match="public control receipt or explicit defer"):
+        record(path, "author", assignment.claim, nested)
+    with pytest.raises(ValueError, match="public control receipt needs passing cases"):
+        record(path, "author", assignment.claim, receipt)
+    with pytest.raises(ValueError, match="action control receipt"):
+        record(path, "author", assignment.claim, {**receipt, "action_controls": None})

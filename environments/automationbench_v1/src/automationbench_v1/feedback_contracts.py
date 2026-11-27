@@ -188,10 +188,121 @@ class Write(StrictModel):
         if self.request_only and (self.requires or self.handoffs):
             raise ValueError("a request-only write cannot declare evidence prerequisites")
         if not self.request_only and not (self.requires or self.handoffs):
-            raise ValueError("a write without evidence prerequisites must explicitly use request_only")
+            raise ValueError(
+                "a write without evidence prerequisites must explicitly use request_only"
+            )
         if len({handoff.argument for handoff in self.handoffs}) != len(self.handoffs):
             raise ValueError("a write argument can require only one handoff")
         return self
+
+
+class ActionCall(StrictModel):
+    tool: Name
+    arguments: Annotated[dict[Name, Text], Field(min_length=1)]
+    fixed: dict[Name, Value] = Field(default_factory=dict)
+    result_matches: Annotated[tuple[Match, ...], Field(min_length=1)]
+    collection_argument: Name | None = None
+    collection_format: Literal["csv", "list"] = "csv"
+    result_target: ResultPath | None = None
+    result_collection: ResultPath | None = None
+
+    @model_validator(mode="after")
+    def distinct_arguments(self):
+        if self.arguments.keys() & self.fixed.keys() or (
+            self.collection_argument in self.arguments or self.collection_argument in self.fixed
+        ):
+            raise ValueError("action call arguments, fixed values, and collection must be distinct")
+        if self.collection_argument and (
+            self.result_target is None or self.result_collection is None
+        ):
+            raise ValueError("collection writes require returned target and collection paths")
+        if self.result_collection is not None and self.collection_argument is None:
+            raise ValueError("returned collection requires a collection argument")
+        return self
+
+
+class ActionRule(StrictModel):
+    source: Name
+    keyword_field: Text
+    text_fields: Annotated[tuple[Text, ...], Field(min_length=1)]
+    value_field: Text
+    existing_field: Text
+
+    @field_validator("text_fields")
+    @classmethod
+    def distinct_text_fields(cls, fields):
+        if len(set(fields)) != len(fields):
+            raise ValueError("action rule text fields must be distinct")
+        return fields
+
+
+class Action(StrictModel):
+    id: Name
+    authority: Text
+    requires: tuple[Name, ...]
+    source: Name
+    key: Text
+    where: tuple[Match, ...] = ()
+    rule: ActionRule | None = None
+    calls: Annotated[tuple[ActionCall, ...], Field(min_length=1)]
+    trigger_tools: Annotated[tuple[Name, ...], Field(min_length=1)]
+    instruction: Text
+
+    @model_validator(mode="after")
+    def validate_calls(self):
+        if len(set(self.requires)) != len(self.requires):
+            raise ValueError(f"{self.id} has duplicate required sources")
+        if len(set(self.trigger_tools)) != len(self.trigger_tools):
+            raise ValueError(f"{self.id} has duplicate action triggers")
+        if len({call.tool for call in self.calls}) != len(self.calls):
+            raise ValueError(f"{self.id} can declare each action call tool only once")
+        for call in self.calls:
+            if self.key not in call.arguments.values():
+                raise ValueError(f"{self.id} action call {call.tool} must bind the target key")
+            if bool(call.collection_argument) != bool(self.rule):
+                raise ValueError(
+                    f"{self.id} requires a collection argument exactly when it has a rule"
+                )
+        return self
+
+    def validate_sources(self, sources: dict[str, Source]) -> None:
+        missing = {self.source, *self.requires} - sources.keys()
+        if missing:
+            raise ValueError(f"{self.id} references unknown action sources: {sorted(missing)}")
+        fields = sources[self.source].fields
+        text_kinds = {"text", "nonempty_text"}
+        if fields.get(self.key) != "nonempty_text":
+            raise ValueError(f"{self.id} action key must be a declared nonempty_text field")
+        if any(
+            len(match.path) != 1 or match.path[0] == "*" or match.path[0] not in fields
+            for match in self.where
+        ):
+            raise ValueError(f"{self.id} action where matches must name a declared target field")
+        for call in self.calls:
+            if any(fields.get(field) not in text_kinds for field in call.arguments.values()):
+                raise ValueError(
+                    f"{self.id} action call {call.tool} must bind declared text fields"
+                )
+        if rule := self.rule:
+            if rule.source == self.source or rule.source not in sources:
+                raise ValueError(f"{self.id} action rule must name a separate declared source")
+            rule_fields = sources[rule.source].fields
+            if any(
+                rule_fields.get(field) != "nonempty_text"
+                for field in (rule.keyword_field, rule.value_field)
+            ):
+                raise ValueError(
+                    f"{self.id} action rule keyword and value must be nonempty_text fields"
+                )
+            if any(
+                fields.get(field) not in text_kinds | {"nullable_text"}
+                for field in rule.text_fields
+            ):
+                raise ValueError(
+                    f"{self.id} action rule text fields must be declared target text fields"
+                )
+            if fields.get(rule.existing_field) != "text_list":
+                raise ValueError(f"{self.id} action rule existing field must be a target text_list")
 
 
 class FeedbackContract(StrictModel):
@@ -199,10 +310,20 @@ class FeedbackContract(StrictModel):
     task: TaskName
     scoring_manifest_sha256: Digest
     sources: Annotated[tuple[Source, ...], Field(max_length=16)]
-    writes: Annotated[tuple[Write, ...], Field(min_length=1, max_length=8)]
+    writes: Annotated[tuple[Write, ...], Field(max_length=8)]
+    actions: tuple[Action, ...] = ()
+
+    @model_serializer(mode="wrap")
+    def omit_empty_actions(self, handler):
+        data = handler(self)
+        if not self.actions:
+            data.pop("actions", None)
+        return data
 
     @model_validator(mode="after")
     def cross_references(self):
+        if not (self.writes or self.actions):
+            raise ValueError("feedback requires at least one write or action")
         prior: dict[str, Source] = {}
         for source in self.sources:
             if source.id in prior:
@@ -243,6 +364,12 @@ class FeedbackContract(StrictModel):
             if any(handoff.from_tool not in used_tools for handoff in write.handoffs):
                 raise ValueError(f"{write.tools} requires a handoff from an earlier write stage")
             used_tools.update(write.tools)
+        action_ids: set[str] = set()
+        for action in self.actions:
+            if action.id in action_ids:
+                raise ValueError(f"duplicate feedback action {action.id}")
+            action_ids.add(action.id)
+            action.validate_sources(prior)
         return self
 
 
@@ -257,7 +384,7 @@ def validate_scoring_binding(contract: FeedbackContract) -> None:
 
 
 def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None = None) -> None:
-    """Check read/write roles and the actual native callable's accepted arguments."""
+    """Check feedback tool roles and the installed callables' accepted arguments."""
     from automationbench.tools import TOOL_METADATA
 
     from .limited_tools import _ZAPIER_TOOLS
@@ -273,16 +400,10 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
             raise ValueError(f"{tool} is not visible to {contract.task}")
         return action
 
-    read_kinds = {"read", "read_bulk", "search"}
-    for source in contract.sources:
-        lookup = source.lookup
-        action = validate(lookup.tool, read_kinds)
-        arguments = set(lookup.arguments)
-        if lookup.record_argument:
-            arguments.add(lookup.record_argument)
+    def validate_arguments(tool, action, arguments: set[str], role: str):
         parameters = inspect.signature(action).parameters
         if not arguments <= parameters.keys() - {"world"}:
-            raise ValueError(f"{lookup.tool} declares unknown feedback lookup arguments")
+            raise ValueError(f"{tool} declares unknown feedback {role} arguments")
         required = {
             name
             for name, argument in parameters.items()
@@ -292,18 +413,38 @@ def validate_feedback_tools(contract: FeedbackContract, allowed: set[str] | None
             not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
         }
         if not required <= arguments:
-            raise ValueError(f"{lookup.tool} omits required feedback lookup arguments")
-        if (aliases := REQUIRED_LOOKUP_ALIASES.get(lookup.tool)) and not arguments & aliases:
-            raise ValueError(f"{lookup.tool} omits a required lookup identity")
+            raise ValueError(f"{tool} omits required feedback {role} arguments")
+        if (aliases := REQUIRED_LOOKUP_ALIASES.get(tool)) and not arguments & aliases:
+            raise ValueError(f"{tool} omits a required {role} identity")
+
+    read_kinds = {"read", "read_bulk", "search"}
+    write_kinds = {"write", "write_bulk"}
+    for source in contract.sources:
+        lookup = source.lookup
+        action = validate(lookup.tool, read_kinds)
+        arguments = set(lookup.arguments)
+        if lookup.record_argument:
+            arguments.add(lookup.record_argument)
+        validate_arguments(lookup.tool, action, arguments, "lookup")
         for projection in source.observations:
             validate(projection.tool, read_kinds)
     for step in contract.writes:
         for tool in step.tools:
-            action = validate(tool, {"write", "write_bulk"})
+            action = validate(tool, write_kinds)
             if step.handoffs:
                 parameters = inspect.signature(action).parameters.keys() - {"world"}
                 if any(handoff.argument not in parameters for handoff in step.handoffs):
                     raise ValueError(f"{tool} declares an unknown handoff argument")
+    action_kinds = read_kinds | write_kinds
+    for step in contract.actions:
+        for tool in step.trigger_tools:
+            validate(tool, action_kinds)
+        for call in step.calls:
+            action = validate(call.tool, write_kinds if step.rule else action_kinds)
+            arguments = call.arguments.keys() | call.fixed.keys()
+            if call.collection_argument:
+                arguments.add(call.collection_argument)
+            validate_arguments(call.tool, action, arguments, "action")
 
 
 @lru_cache(maxsize=128)

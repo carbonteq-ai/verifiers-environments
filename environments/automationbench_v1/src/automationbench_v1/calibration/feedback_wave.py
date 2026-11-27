@@ -12,6 +12,16 @@ from uuid import uuid4
 from ..capture import canonical_json
 from .feedback_authoring import FeedbackAuthoringItem, build_feedback_authoring_batches
 
+_CONTENT_DIGEST = re.compile(r"[0-9a-f]{64}")
+_ACTION_BINDINGS = (
+    "schema_version",
+    "task",
+    "split",
+    "packet_sha256",
+    "draft_sha256",
+    "review_sha256",
+)
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS wave (id INTEGER PRIMARY KEY CHECK (id = 1), identity TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tasks (
@@ -155,20 +165,83 @@ def _finish(path: Path, worker: str, token: str, state: str, evidence: dict) -> 
         )
 
 
+def _case_names(value: object) -> set[str]:
+    if not isinstance(value, list) or not all(
+        isinstance(name, str) and name.strip() for name in value
+    ):
+        return set()
+    names = set(value)
+    return names if len(names) == len(value) else set()
+
+
+def _validate_action_controls(evidence: dict) -> None:
+    actions = evidence["action_controls"]
+    if (
+        not isinstance(actions, dict)
+        or actions.get("schema_version") != 1
+        or actions.get("scope") != "synthetic_action_controls_only"
+        or actions.get("status") != "public_action_controls_passed"
+        or any(actions.get(key) != evidence.get(key) for key in _ACTION_BINDINGS)
+        or not isinstance(digest := actions.get("controls_sha256"), str)
+        or not _CONTENT_DIGEST.fullmatch(digest)
+    ):
+        raise ValueError("action control receipt must pass and match the composite receipt")
+
+    case_kinds: dict[str, str] = {}
+    cases = actions.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("action control receipt needs passing cases")
+    for case in cases:
+        if (
+            not isinstance(case, dict)
+            or not isinstance(name := case.get("name"), str)
+            or not name.strip()
+            or name in case_kinds
+            or case.get("passed") is not True
+            or not isinstance(case.get("expected"), dict)
+            or case.get("observed") != case["expected"]
+            or not isinstance(next_action := case.get("next_action"), dict)
+            or (kind := next_action.get("kind"))
+            not in ("action", "read", "defer", "unmapped", "inspect_write")
+            or kind != case.get("expected_next_kind")
+        ):
+            raise ValueError("action control receipt needs distinct passing cases")
+        case_kinds[name] = kind
+    positive = _case_names(actions.get("positive_cases"))
+    contrast = _case_names(actions.get("contrast_cases"))
+    if (
+        not positive
+        or not contrast
+        or len(positive | contrast) < 2
+        or not contrast <= case_kinds.keys()
+        or any(case_kinds.get(name) != "action" for name in positive)
+    ):
+        raise ValueError(
+            "action control receipt needs distinct passing positive and contrast cases"
+        )
+
+
 def record(path: Path, worker: str, token: str, evidence: dict) -> None:
     if evidence.get("status") == "public_controls_passed":
         digest_keys = ["packet_sha256", "draft_sha256", "controls_sha256", "review_sha256"]
         if evidence.get("schema_version") != 1 or not all(
-            isinstance(value := evidence.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", value)
+            isinstance(value := evidence.get(key), str) and _CONTENT_DIGEST.fullmatch(value)
             for key in digest_keys
         ):
             raise ValueError("public control receipt needs all content digests")
-        if not evidence.get("cases") or not all(
-            case.get("passed") is True for case in evidence["cases"]
+        has_action_controls = "action_controls" in evidence
+        cases = evidence.get("cases")
+        if (
+            not isinstance(cases, list)
+            or not (cases or has_action_controls)
+            or not all(isinstance(case, dict) and case.get("passed") is True for case in cases)
         ):
             raise ValueError("public control receipt needs passing cases")
+        if has_action_controls:
+            _validate_action_controls(evidence)
     elif evidence.get("status") == "deferred" and str(evidence.get("reason", "")).strip():
-        pass
+        if "action_controls" in evidence:
+            raise ValueError("action control receipt requires a passing composite receipt")
     else:
         raise ValueError("record needs a public control receipt or explicit defer")
     if (native := evidence.get("native_effects")) is not None and (
@@ -179,7 +252,7 @@ def record(path: Path, worker: str, token: str, evidence: dict) -> None:
         or native.get("packet_sha256") != evidence.get("packet_sha256")
         or native.get("status") != "passed"
         or not isinstance(suite_digest := native.get("effect_suite_sha256"), str)
-        or not re.fullmatch(r"[0-9a-f]{64}", suite_digest)
+        or not _CONTENT_DIGEST.fullmatch(suite_digest)
         or not native.get("cases")
         or not all(
             isinstance(case, dict) and case.get("passed") is True for case in native["cases"]
