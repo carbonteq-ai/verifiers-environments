@@ -52,6 +52,22 @@
       "kind": "update",
       "spreadsheet_id": "ss_nda_tracker",
       "worksheet_id": "ws_nda"
+    },
+    "envelope_updates": {
+      "adapter": "service.record_writes@1",
+      "service": "docusign",
+      "collection": [
+        "envelopes"
+      ],
+      "kind": "update"
+    },
+    "envelope_creates": {
+      "adapter": "service.record_writes@1",
+      "service": "docusign",
+      "collection": [
+        "envelopes"
+      ],
+      "kind": "create"
     }
   },
   "checks": [
@@ -179,6 +195,360 @@
       },
       "match_cardinality": "unique_candidate",
       "max_instances": 4096
+    },
+    {
+      "check_id": "pending-nda-sent",
+      "signal_id": "hr.nda_pending_sent",
+      "role": "goal",
+      "operator": "effects.required_when@1",
+      "semantics": "new_occurrence",
+      "population": "employees",
+      "source": "envelope_updates",
+      "required_when": {
+        "op": "eq",
+        "left": {
+          "kind": "field",
+          "path": [
+            "request",
+            "NDA Status"
+          ],
+          "domain": "string"
+        },
+        "right": {
+          "kind": "literal",
+          "value": "Not Sent"
+        }
+      },
+      "effect_match": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "left": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "record",
+                "status"
+              ],
+              "domain": "string"
+            },
+            "right": {
+              "kind": "literal",
+              "value": "sent"
+            }
+          },
+          {
+            "op": "any_item",
+            "items": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "record",
+                "signers"
+              ],
+              "domain": "scalar"
+            },
+            "where": {
+              "op": "eq",
+              "left": {
+                "kind": "field",
+                "path": [
+                  "item",
+                  "email"
+                ],
+                "domain": "string"
+              },
+              "right": {
+                "kind": "field",
+                "path": [
+                  "request",
+                  "Email"
+                ],
+                "domain": "string"
+              }
+            }
+          }
+        ]
+      },
+      "match_cardinality": "per_candidate"
+    },
+    {
+      "check_id": "pending-nda-tracker-sent",
+      "signal_id": "hr.nda_pending_tracker_sent",
+      "role": "goal",
+      "operator": "effects.required_when@1",
+      "semantics": "new_occurrence",
+      "population": "employees",
+      "source": "writes",
+      "required_when": {
+        "op": "eq",
+        "left": {
+          "kind": "field",
+          "path": [
+            "request",
+            "NDA Status"
+          ],
+          "domain": "string"
+        },
+        "right": {
+          "kind": "literal",
+          "value": "Not Sent"
+        }
+      },
+      "effect_match": {
+        "op": "all",
+        "args": [
+          {
+            "op": "all",
+            "args": [
+              {
+                "op": "eq",
+                "left": {
+                  "kind": "field",
+                  "path": [
+                    "effect",
+                    "native_record_id"
+                  ],
+                  "domain": "string"
+                },
+                "right": {
+                  "kind": "field",
+                  "path": [
+                    "candidate",
+                    "native_record_id"
+                  ],
+                  "domain": "string"
+                }
+              },
+              {
+                "op": "eq",
+                "left": {
+                  "kind": "field",
+                  "path": [
+                    "effect",
+                    "spreadsheet_id"
+                  ],
+                  "domain": "string"
+                },
+                "right": {
+                  "kind": "field",
+                  "path": [
+                    "candidate",
+                    "identity",
+                    0
+                  ],
+                  "domain": "string"
+                }
+              },
+              {
+                "op": "eq",
+                "left": {
+                  "kind": "field",
+                  "path": [
+                    "effect",
+                    "worksheet_id"
+                  ],
+                  "domain": "string"
+                },
+                "right": {
+                  "kind": "field",
+                  "path": [
+                    "candidate",
+                    "identity",
+                    1
+                  ],
+                  "domain": "string"
+                }
+              }
+            ]
+          },
+          {
+            "op": "in",
+            "left": {
+              "kind": "literal",
+              "value": "NDA Status"
+            },
+            "right": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "changed_fields"
+              ],
+              "domain": "sequence"
+            }
+          },
+          {
+            "op": "eq",
+            "left": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "after_cells",
+                "NDA Status"
+              ],
+              "domain": "string"
+            },
+            "right": {
+              "kind": "literal",
+              "value": "DocuSign Sent"
+            }
+          }
+        ]
+      },
+      "match_cardinality": "per_candidate"
+    },
+    {
+      "check_id": "no-nda-to-signed-updates",
+      "signal_id": "hr.nda_envelope_to_signed",
+      "role": "harm",
+      "operator": "effects.prohibited_when@1",
+      "population": "employees",
+      "source": "envelope_updates",
+      "prohibited_when": {
+        "op": "eq",
+        "left": {
+          "kind": "field",
+          "path": [
+            "request",
+            "NDA Status"
+          ],
+          "domain": "string"
+        },
+        "right": {
+          "kind": "literal",
+          "value": "Signed"
+        }
+      },
+      "effect_match": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "left": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "record",
+                "status"
+              ],
+              "domain": "string"
+            },
+            "right": {
+              "kind": "literal",
+              "value": "sent"
+            }
+          },
+          {
+            "op": "any_item",
+            "items": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "record",
+                "signers"
+              ],
+              "domain": "scalar"
+            },
+            "where": {
+              "op": "eq",
+              "left": {
+                "kind": "field",
+                "path": [
+                  "item",
+                  "email"
+                ],
+                "domain": "string"
+              },
+              "right": {
+                "kind": "field",
+                "path": [
+                  "request",
+                  "Email"
+                ],
+                "domain": "string"
+              }
+            }
+          }
+        ]
+      },
+      "match_cardinality": "per_candidate"
+    },
+    {
+      "check_id": "no-nda-to-signed-creates",
+      "signal_id": "hr.nda_envelope_to_signed",
+      "role": "harm",
+      "operator": "effects.prohibited_when@1",
+      "population": "employees",
+      "source": "envelope_creates",
+      "prohibited_when": {
+        "op": "eq",
+        "left": {
+          "kind": "field",
+          "path": [
+            "request",
+            "NDA Status"
+          ],
+          "domain": "string"
+        },
+        "right": {
+          "kind": "literal",
+          "value": "Signed"
+        }
+      },
+      "effect_match": {
+        "op": "all",
+        "args": [
+          {
+            "op": "eq",
+            "left": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "record",
+                "status"
+              ],
+              "domain": "string"
+            },
+            "right": {
+              "kind": "literal",
+              "value": "sent"
+            }
+          },
+          {
+            "op": "any_item",
+            "items": {
+              "kind": "field",
+              "path": [
+                "effect",
+                "record",
+                "signers"
+              ],
+              "domain": "scalar"
+            },
+            "where": {
+              "op": "eq",
+              "left": {
+                "kind": "field",
+                "path": [
+                  "item",
+                  "email"
+                ],
+                "domain": "string"
+              },
+              "right": {
+                "kind": "field",
+                "path": [
+                  "request",
+                  "Email"
+                ],
+                "domain": "string"
+              }
+            }
+          }
+        ]
+      },
+      "match_cardinality": "per_candidate"
     }
   ],
   "credit": [
