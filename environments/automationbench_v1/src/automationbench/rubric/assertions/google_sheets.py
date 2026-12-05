@@ -433,6 +433,7 @@ def google_sheets_row_updated(world: WorldState, assertion: dict) -> bool:
     Args:
         assertion: Dict with 'spreadsheet_id', 'row_id', and 'cell_contains'.
                    Optional 'worksheet_id' to restrict search to one worksheet.
+                   Optional 'cell_not_equals' {column: value}: the cell must differ from value.
     """
     spreadsheet_id = assertion.get("spreadsheet_id") or assertion.get("spreadsheet")
     worksheet_id = (
@@ -457,6 +458,23 @@ def google_sheets_row_updated(world: WorldState, assertion: dict) -> bool:
     matching_rows = [r for r in rows if r.row_id == row_id]
     if not matching_rows:
         return False
+
+    # Optional 'cell_not_equals' (dict): each named cell must exist and differ from the value
+    # (e.g. {"Status": "Pending"} for "the status was updated" without fixing the new wording).
+    cell_not_equals = assertion.get("cell_not_equals")
+    if isinstance(cell_not_equals, dict) and cell_not_equals:
+        matching_rows = [
+            r for r in matching_rows
+            if all(
+                r.cells.get(col) is not None
+                and str(r.cells.get(col)).strip().lower() != str(val).strip().lower()
+                for col, val in cell_not_equals.items()
+            )
+        ]
+        if not matching_rows:
+            return False
+        if not cell_contains:
+            return True
 
     # If cell_contains is provided, check if any cell in those rows contains the text
     if cell_contains:

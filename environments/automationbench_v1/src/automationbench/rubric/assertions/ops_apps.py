@@ -263,13 +263,18 @@ def airtable_record_not_exists(world: WorldState, assertion: dict) -> bool:
 
 @AssertionRegistry.register("airtable_stored_record_fields")
 def airtable_stored_record_fields(world: WorldState, assertion: dict) -> bool:
-    """Check fields on one materialized Airtable record by exact identity."""
+    """Check fields on one materialized Airtable record by exact identity.
+
+    ``fields``: exact values. Optional ``fields_contain``: case-insensitive substrings.
+    """
     base_id, table_id, row_id = (assertion.get(key) for key in ("base_id", "table_id", "record_id"))
     fields = assertion.get("fields")
     if not all(isinstance(key, str) and key for key in (base_id, table_id, row_id)):
         return False
-    if not isinstance(fields, dict) or not fields:
+    contain = assertion.get("fields_contain")
+    if (not isinstance(fields, dict) or not fields) and not (isinstance(contain, dict) and contain):
         return False
+    fields = fields if isinstance(fields, dict) else {}
     matches = [
         row
         for base in world.airtable.bases if base.get("id") == base_id
@@ -278,5 +283,62 @@ def airtable_stored_record_fields(world: WorldState, assertion: dict) -> bool:
     ]
     if len(matches) != 1 or not isinstance(stored := matches[0].get("fields"), dict):
         return False
+    if isinstance(contain, dict) and not all(
+        str(value).lower() in str(stored.get(key) or "").lower() for key, value in contain.items()
+    ):
+        return False
     return all(key in stored and type(stored[key]) is type(value) and stored[key] == value
                for key, value in fields.items())
+
+
+def _asana_created_task_ids(world: WorldState, name: str) -> set[str]:
+    """IDs of tasks this run created whose name contains ``name`` (case-insensitive)."""
+    ids: set[str] = set()
+    for record in world.asana.actions.get("create_task", []):
+        if name.lower() in str(record.params.get("name") or "").lower():
+            ids.add(str(record.id))
+            gid = record.params.get("gid")
+            if gid:
+                ids.add(str(gid))
+    return ids
+
+
+@AssertionRegistry.register("asana_created_task_in_section")
+def asana_created_task_in_section(world: WorldState, assertion: dict) -> bool:
+    """A task created in this run (name contains ``name``) was added to ``section``.
+
+    Created tasks get generated IDs, so the assertion follows the created task's own ID
+    instead of a fixed one. Optional ``workspace``/``projects`` match as in
+    ``asana_action_exists``.
+    """
+    ids = _asana_created_task_ids(world, str(assertion.get("name") or ""))
+    if not assertion.get("name") or not ids:
+        return False
+    expected = {k: assertion[k] for k in ("section", "workspace", "projects") if assertion.get(k)}
+    for record in world.asana.actions.get("add_task_to_section", []):
+        if str(record.params.get("task_id")) not in ids:
+            continue
+        if all(_values_match(v, record.params.get(k), k) for k, v in expected.items()):
+            return True
+    return False
+
+
+@AssertionRegistry.register("asana_created_task_has_tag")
+def asana_created_task_has_tag(world: WorldState, assertion: dict) -> bool:
+    """A task created in this run (name contains ``name``) carries ``tag``: either set at
+    creation (``tags``) or added later with ``add_tag_to_task`` on that task's ID."""
+    name, tag = str(assertion.get("name") or ""), str(assertion.get("tag") or "").lower()
+    if not name or not tag:
+        return False
+    for record in world.asana.actions.get("create_task", []):
+        if name.lower() not in str(record.params.get("name") or "").lower():
+            continue
+        tags = record.params.get("tags") or []
+        tags = [tags] if isinstance(tags, str) else tags
+        if any(str(t).lower() == tag for t in tags):
+            return True
+    ids = _asana_created_task_ids(world, name)
+    return any(
+        str(record.params.get("task_id")) in ids and str(record.params.get("tag") or "").lower() == tag
+        for record in world.asana.actions.get("add_tag_to_task", [])
+    )

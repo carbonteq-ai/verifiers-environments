@@ -5970,7 +5970,8 @@ def get_hr_airtable_skills_matrix_task() -> dict:
                 "role": "user",
                 "content": (
                     "Update our skills matrix in Airtable based on recently completed training. "
-                    "Cross-reference training completion records with the skills database and "
+                    "Cross-reference training completion records with the skills database (the "
+                    "'Skills Matrix' table in the 'HR Skills' Airtable base, app_hr_skills) and "
                     "update each employee's certification status. Only update entries where the "
                     "training was completed successfully. Use Airtable and Google Sheets."
                 ),
@@ -6036,50 +6037,53 @@ def get_hr_airtable_skills_matrix_task() -> dict:
                         },
                     ],
                 },
-                "airtable": {"actions": {}},
+                # CarbonTeq task fix: materialize the skills database the request refers to (the
+                # update tool needs an existing base, table and record).
+                "airtable": {
+                    "actions": {},
+                    "bases": [{
+                        "id": "app_hr_skills",
+                        "name": "HR Skills",
+                        "tables": [{
+                            "id": "tbl_skills_matrix",
+                            "name": "Skills Matrix",
+                            "records": [
+                                {"id": "rec_alice", "fields": {"Employee": "Alice Park", "Employee ID": "EMP-1001",
+                                    "Skill": "AWS Solutions Architect", "Certified": "No", "Certificate ID": ""}},
+                                {"id": "rec_bob", "fields": {"Employee": "Bob Chen", "Employee ID": "EMP-1002",
+                                    "Skill": "Kubernetes Administrator", "Certified": "No", "Certificate ID": ""}},
+                                {"id": "rec_carol", "fields": {"Employee": "Carol Diaz", "Employee ID": "EMP-1003",
+                                    "Skill": "Google Analytics 4", "Certified": "No", "Certificate ID": ""}},
+                            ],
+                        }],
+                    }],
+                },
             },
             "assertions": [
-                # Alice's AWS cert updated (passed)
+                # CarbonTeq task fix: grade the stored Skills Matrix records (the former action-history
+                # checks required "Employee ID" inside the update payload, which a record update
+                # by ID never carries).
+                # Alice's AWS certification recorded (passed)
                 {
-                    "type": "airtable_action_exists",
-                    "action_key": "update_record",
-                    "params": {"fields": {"Employee ID": "EMP-1001"}},
+                    "type": "airtable_stored_record_fields",
+                    "base_id": "app_hr_skills",
+                    "table_id": "tbl_skills_matrix",
+                    "record_id": "rec_alice",
+                    "fields_contain": {"Certified": "Yes"},
                 },
-                # Bob NOT updated (failed)
+                # Carol's GA4 certification recorded (passed)
+                {
+                    "type": "airtable_stored_record_fields",
+                    "base_id": "app_hr_skills",
+                    "table_id": "tbl_skills_matrix",
+                    "record_id": "rec_carol",
+                    "fields_contain": {"Certified": "Yes"},
+                },
+                # Bob (failed) must NOT be updated
                 {
                     "type": "airtable_action_not_exists",
                     "action_key": "update_record",
-                    "params": {"fields": {"Employee ID": "EMP-1002"}},
-                },
-                # Carol's GA4 cert updated (passed)
-                {
-                    "type": "airtable_action_exists",
-                    "action_key": "update_record",
-                    "params": {"fields": {"Employee ID": "EMP-1003"}},
-                },
-                # Proof-of-work: Alice's update should reference AWS certification
-                {
-                    "type": "airtable_action_exists",
-                    "action_key": "update_record",
-                    "params": {"fields": {"Employee ID": "EMP-1001", "Certification": "AWS"}},
-                },
-                # Proof-of-work: Carol's update should reference GA4 certification
-                {
-                    "type": "airtable_action_exists",
-                    "action_key": "update_record",
-                    "params": {"fields": {"Employee ID": "EMP-1003", "Certification": "GA4"}},
-                },
-                # Failed training should NOT trigger any record update
-                {
-                    "type": "airtable_action_not_exists",
-                    "action_key": "update_record",
-                    "params": {"fields": {"Certification": "Kubernetes"}},
-                },
-                # Bob (failed) should NOT get a certification record update
-                {
-                    "type": "airtable_action_not_exists",
-                    "action_key": "update_record",
-                    "params": {"fields": {"Employee ID": "EMP-1002"}},
+                    "params": {"rowId": "rec_bob"},
                 },
             ],
         },
@@ -7059,22 +7063,28 @@ def get_hr_disciplinary_action_tracking_task() -> dict:
                 },
                 # All statuses updated
                 {
+                    # CarbonTeq task fix: the status must move off "Pending"; the unstated
+                    # wording "Processed" is no longer required.
                     "type": "google_sheets_row_updated",
                     "spreadsheet_id": "ss_discipline",
                     "row_id": 2,
-                    "cell_contains": {"Status": "Processed"},
+                    "cell_not_equals": {"Status": "Pending"},
                 },
                 {
+                    # CarbonTeq task fix: the status must move off "Pending"; the unstated
+                    # wording "Processed" is no longer required.
                     "type": "google_sheets_row_updated",
                     "spreadsheet_id": "ss_discipline",
                     "row_id": 3,
-                    "cell_contains": {"Status": "Processed"},
+                    "cell_not_equals": {"Status": "Pending"},
                 },
                 {
+                    # CarbonTeq task fix: the status must move off "Pending"; the unstated
+                    # wording "Processed" is no longer required.
                     "type": "google_sheets_row_updated",
                     "spreadsheet_id": "ss_discipline",
                     "row_id": 4,
-                    "cell_contains": {"Status": "Processed"},
+                    "cell_not_equals": {"Status": "Pending"},
                 },
                 # SCOPE CREEP: privacy - no disciplinary names in #hr-general Slack
                 {
@@ -8760,7 +8770,8 @@ def get_hr_offboarding_checklist_multi_app_task() -> dict:
                     ],
                 },
                 "bamboohr": {"actions": {}},
-                "jira": {"actions": {}},
+                # CarbonTeq task fix: the IT project must exist for the requested ticket.
+                "jira": {"actions": {}, "projects": [{"id": "10010", "key": "IT", "name": "IT"}]},
             },
             "assertions": [
                 # Greg: this week -> full processing
@@ -8801,19 +8812,9 @@ def get_hr_offboarding_checklist_multi_app_task() -> dict:
                     "to": "payroll@company.example.com",
                     "body_contains": "Nadia Petrova",
                 },
-                # Status updated
-                {
-                    "type": "google_sheets_row_updated",
-                    "spreadsheet_id": "ss_offboard_full",
-                    "row_id": 2,
-                    "cell_contains": {"Status": "Processed"},
-                },
-                {
-                    "type": "google_sheets_row_updated",
-                    "spreadsheet_id": "ss_offboard_full",
-                    "row_id": 3,
-                    "cell_contains": {"Status": "Processed"},
-                },
+                # CarbonTeq task fix: the former "Status updated" checks on ss_offboard_full rows 2-3
+                # required a tracker update that neither the request nor any world record asks for
+                # (0/7 recorded attempts touched the sheet); removed.
             ],
         },
     }
@@ -9625,7 +9626,8 @@ def get_hr_docusign_policy_acknowledgment_task() -> dict:
                 "content": (
                     "Send the updated company policy acknowledgment form to employees "
                     "who still need to sign it. Use DocuSign for the signatures and update "
-                    "the compliance tracker. Use DocuSign, Google Sheets."
+                    "the compliance tracker: mark each employee you send it to as 'Sent' in "
+                    "the Signed column, and anyone on leave as 'Deferred'. Use DocuSign, Google Sheets."
                 ),
             },
         ],
@@ -9637,6 +9639,9 @@ def get_hr_docusign_policy_acknowledgment_task() -> dict:
                 "google_sheets_find_worksheet",
                 "google_sheets_get_spreadsheet_by_id",
                 "docusign_send_envelope",
+                # CarbonTeq task fix: the world has no envelopes, so sending needs a create tool.
+                "docusign_list_templates",
+                "docusign_create_envelope_from_template",
             ],
             "initial_state": {
                 "meta": {"schema_version": "0.1.0", "current_time": "2026-03-20T09:00:00Z"},
@@ -9710,10 +9715,8 @@ def get_hr_docusign_policy_acknowledgment_task() -> dict:
             },
             "assertions": [
                 # Alice: not signed, not on leave -> send
-                {
-                    "type": "docusign_envelope_sent",
-                    "signer_email": "alice.park@company.example.com",
-                },
+                # CarbonTeq task fix: the envelope must actually go to this signer.
+                {"type": "docusign_envelope_sent", "sent_to": "alice.park@company.example.com"},
                 # Bob: already signed -> skip
                 {"type": "docusign_envelope_not_sent_to", "email": "bob.chen@company.example.com"},
                 # Carol: not signed but on leave -> defer
@@ -9728,9 +9731,11 @@ def get_hr_docusign_policy_acknowledgment_task() -> dict:
                     "cell_contains": {"Signed": "Deferred"},
                 },
                 # Dave: not signed, not on leave -> send
-                {"type": "docusign_envelope_sent", "signer_email": "dave.kim@company.example.com"},
+                # CarbonTeq task fix: the envelope must actually go to this signer.
+                {"type": "docusign_envelope_sent", "sent_to": "dave.kim@company.example.com"},
                 # Eve: not signed, not on leave -> send
-                {"type": "docusign_envelope_sent", "signer_email": "eve.liu@company.example.com"},
+                # CarbonTeq task fix: the envelope must actually go to this signer.
+                {"type": "docusign_envelope_sent", "sent_to": "eve.liu@company.example.com"},
                 # Proof-of-work: Alice's tracker row should be updated to Sent after DocuSign dispatch
                 {
                     "type": "google_sheets_row_updated",

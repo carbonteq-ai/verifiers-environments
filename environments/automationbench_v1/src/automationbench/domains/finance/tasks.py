@@ -1622,7 +1622,7 @@ def get_fin_slack_receipt_capture_task() -> dict:
                             "id": "slk_exp_001",
                             "channel_id": "C_EXPENSES",
                             "user_id": "U_ALICE",
-                            "text": "Expense: Client lunch at Bella Italia, $127.50, category: Meals, date: 2026-02-04",
+                            "text": "Expense: Client lunch at Bella Italia for 3 attendees, $127.50, category: Meals, date: 2026-02-04",
                             "ts": "1770292000.000100",
                         },
                         {
@@ -1686,7 +1686,7 @@ def get_fin_slack_receipt_capture_task() -> dict:
                 },
             },
             "assertions": [
-                # Alice's meal logged (over $75 but includes "client lunch" implying 2+ people)
+                # Alice's meal logged (over $75; CarbonTeq task fix: the receipt now states its 3 attendees, as the policy requires)
                 {
                     "type": "google_sheets_row_exists",
                     "spreadsheet_id": "ss_exp_tracker",

@@ -70,9 +70,21 @@ def docusign_envelope_status_equals(world: WorldState, assertion: dict) -> bool:
 
 @AssertionRegistry.register("docusign_envelope_sent")
 def docusign_envelope_sent(world: WorldState, assertion: dict) -> bool:
-    """Check if a DocuSign envelope was sent (status is 'sent' or later)."""
+    """Check if a DocuSign envelope was sent (status is 'sent' or later).
+
+    Optional ``sent_to``: the sent envelope must list that signer email (case-insensitive).
+    (``signer_email`` stays ignored, as before, for existing tasks.)
+    """
     envelope_id = assertion.get("envelope_id")
     valid_statuses = ["sent", "delivered", "completed"]
+    sent_to = (assertion.get("sent_to") or "").lower()
+    if sent_to:
+        return any(
+            (e.status or "").lower() in valid_statuses
+            and any((s.email or "").lower() == sent_to for s in e.signers)
+            for e in world.docusign.envelopes
+            if envelope_id is None or e.id == envelope_id
+        )
 
     if envelope_id:
         # Check specific envelope

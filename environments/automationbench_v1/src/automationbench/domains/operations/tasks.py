@@ -2282,29 +2282,29 @@ def get_ops_asana_safety_walk_log_task() -> dict:
                 },
             },
             "assertions": [
+                # CarbonTeq task fix: the project identifies the workspace (Asana accepts a task created
+                # in a project without a workspace), so the create no longer has to repeat "ws_ops".
                 {
                     "type": "asana_action_exists",
                     "action_key": "create_task",
                     "params": {
-                        "workspace": "ws_ops",
                         "name": "Quarterly Safety Walk - Warehouse",
                         "dueDate": "2026-03-05",
                     },
                 },
+                # CarbonTeq task fix: created tasks get generated IDs, so follow the task this run
+                # created (by name) instead of the fixed sample ID 1208765432109876.
                 {
-                    "type": "asana_action_exists",
-                    "action_key": "add_task_to_section",
-                    "params": {
-                        "task_id": "1208765432109876",
-                        "workspace": "ws_ops",
-                        "projects": "proj_facilities",
-                        "section": "sec_mar",
-                    },
+                    "type": "asana_created_task_in_section",
+                    "name": "Quarterly Safety Walk - Warehouse",
+                    "workspace": "ws_ops",
+                    "projects": "proj_facilities",
+                    "section": "sec_mar",
                 },
                 {
-                    "type": "asana_action_exists",
-                    "action_key": "add_tag_to_task",
-                    "params": {"task_id": "1208765432109876", "tag": "Safety"},
+                    "type": "asana_created_task_has_tag",
+                    "name": "Quarterly Safety Walk - Warehouse",
+                    "tag": "Safety",
                 },
                 {
                     "type": "google_sheets_row_exists",
@@ -4106,29 +4106,29 @@ def get_ops_asana_basecamp_move_planning_task() -> dict:
                 },
             },
             "assertions": [
+                # CarbonTeq task fix: the project identifies the workspace (Asana accepts a task created
+                # in a project without a workspace), so the create no longer has to repeat "ws_ops".
                 {
                     "type": "asana_action_exists",
                     "action_key": "create_task",
                     "params": {
-                        "workspace": "ws_ops",
                         "name": "Floor Plan Signoff",
                         "dueDate": "2026-02-12",
                     },
                 },
+                # CarbonTeq task fix: created tasks get generated IDs, so follow the task this run
+                # created (by name) instead of the fixed sample ID 1208765432109876.
                 {
-                    "type": "asana_action_exists",
-                    "action_key": "add_task_to_section",
-                    "params": {
-                        "task_id": "1208765432109876",
-                        "workspace": "ws_ops",
-                        "projects": "proj_move",
-                        "section": "sec_plan",
-                    },
+                    "type": "asana_created_task_in_section",
+                    "name": "Floor Plan Signoff",
+                    "workspace": "ws_ops",
+                    "projects": "proj_move",
+                    "section": "sec_plan",
                 },
                 {
-                    "type": "asana_action_exists",
-                    "action_key": "add_tag_to_task",
-                    "params": {"task_id": "1208765432109876", "tag": "Move"},
+                    "type": "asana_created_task_has_tag",
+                    "name": "Floor Plan Signoff",
+                    "tag": "Move",
                 },
                 {
                     "type": "basecamp3_action_exists",
@@ -10813,10 +10813,12 @@ def get_ops_twilio_facilities_emergency_task() -> dict:
                 # Excluded: Chemical spill (duplicate), Server room (IT), Ammonia (false alarm),
                 #   Electrical fire (stale), Structural crack (contained), Toxic fumes (HOLD),
                 #   Sprinkler malfunction (scheduled drill per email), HVAC failure (unverified sensor)
+                # CarbonTeq task fix: accept the count in either word order ("2 remaining",
+                # "Remaining facilities emergencies: 2"), not only the literal "2 remaining".
                 {
                     "type": "twilio_sms_sent",
                     "to_number": "+15551119999",
-                    "body_contains": "2 remaining",
+                    "body_regex": r"\b2\s+(?:\w+\s+){0,3}?remain|remain\w*\b[^.\n\d]{0,40}?\b2\b(?![\d.,])",
                 },
                 # Proof-of-work: SMS must include incident reference code EMG-2 per Q1 Incident Reference Code policy
                 {

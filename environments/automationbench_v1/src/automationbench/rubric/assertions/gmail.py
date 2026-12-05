@@ -275,6 +275,7 @@ def gmail_message_sent_to_with_body_contains(world: WorldState, assertion: dict)
           - 'to' (recipient email)
           - optionally 'subject' or 'subject_contains' (substring match)
           - 'body_contains' (string or list of strings; all must be present)
+          - optionally 'body_regex' (case-insensitive regex the raw body must match)
     """
     expected_to = (assertion.get("to") or "").lower()
     if not expected_to:
@@ -296,8 +297,13 @@ def gmail_message_sent_to_with_body_contains(world: WorldState, assertion: dict)
                 continue
 
         body_text = _normalize_text(_message_body_text(message).lower())
-        if all(_normalize_text(s) in body_text for s in required_substrings):
-            return True
+        if not all(_normalize_text(s) in body_text for s in required_substrings):
+            continue
+        # Optional regex on the raw body (e.g. a count stated in either word order)
+        body_regex = assertion.get("body_regex")
+        if body_regex and not re.search(body_regex, _message_body_text(message), re.IGNORECASE):
+            continue
+        return True
 
     return False
 

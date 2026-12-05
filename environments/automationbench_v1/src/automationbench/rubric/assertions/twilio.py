@@ -3,6 +3,8 @@
 
 """Twilio assertion handlers for AutomationBench."""
 
+import re
+
 from automationbench.rubric.registry import AssertionRegistry, negative_assertion
 from automationbench.schema.world import WorldState
 
@@ -12,7 +14,7 @@ def twilio_sms_sent(world: WorldState, assertion: dict) -> bool:
     """Check if an SMS was sent via Twilio.
 
     Args:
-        assertion: Dict with optional 'to_number', 'from_number', 'body_contains'.
+        assertion: Dict with optional 'to_number', 'from_number', 'body_contains', 'body_regex'.
     """
     to_number = assertion.get("to_number") or assertion.get("to")
     from_number = assertion.get("from_number") or assertion.get("from")
@@ -36,6 +38,11 @@ def twilio_sms_sent(world: WorldState, assertion: dict) -> bool:
         # Check body contains (ALL needles must appear)
         body_text = (msg.body or "").lower()
         if body_needles and not all(n.lower() in body_text for n in body_needles):
+            continue
+
+        # Optional regex on the body (e.g. a count stated in either word order)
+        body_regex = assertion.get("body_regex")
+        if body_regex and not re.search(body_regex, msg.body or "", re.IGNORECASE):
             continue
 
         return True
