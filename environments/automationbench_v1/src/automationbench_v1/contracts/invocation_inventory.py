@@ -26,8 +26,8 @@ from ..notification_evidence import operation
 from ..tools import AutomationBenchToolset
 from .authored_outputs import AuthoredOutputSource, capture_authored_outputs
 from .base import FrozenModel
-from .tables import Digest
 from .call_identity import same_call
+from .tables import Digest
 
 
 class InvocationEntry(FrozenModel):

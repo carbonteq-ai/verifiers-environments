@@ -30,7 +30,7 @@ def test_distribution_metadata_is_standalone_and_pinned() -> None:
     assert not any(package["name"] == "carbonteq-automation-bench" for package in lock["package"])
     verifiers = next(package for package in lock["package"] if package["name"] == "verifiers")
     assert verifiers["source"]["git"].endswith(
-        "?rev=bc70a7deaf64c8f8e0b41e39c00ac2d1ea1d7e0b#bc70a7deaf64c8f8e0b41e39c00ac2d1ea1d7e0b"
+        "?rev=b735637e3b32ab4d6ca0c3b8a4f6729682ce4ce7#b735637e3b32ab4d6ca0c3b8a4f6729682ce4ce7"
     )
 
 

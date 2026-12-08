@@ -21,11 +21,11 @@ from ..effect_evidence import observation_transitions
 from ..effect_index import EffectIndex
 from ..notification_evidence import operation, result_payload
 from .base import FrozenModel
+from .call_identity import same_call
 from .effects import EffectEvidence, EffectFact
 from .handler_scope import outside_service
 from .service_hydration import public_service_matches
 from .slack_effects import _channel, _collection, _equal, _plain, _text
-from .call_identity import same_call
 
 
 class SlackReadSource(FrozenModel):

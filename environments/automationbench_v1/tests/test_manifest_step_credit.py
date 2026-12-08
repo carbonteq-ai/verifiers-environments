@@ -6,6 +6,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from test_manifest_assessments import recorded
 from test_manifest_guard_assessments import native_fixture
 from test_manifest_guard_populations import rename, vip_contract, world
 from test_manifest_obligation_alternatives import contract as goal_contract
@@ -13,7 +14,6 @@ from test_manifest_obligation_alternatives import email
 from test_manifest_obligation_alternatives import world as goal_world
 from test_notification_evidence import run_operations
 from test_record_update_evidence import CONTRACTS as RECORD_TASKS
-from test_manifest_assessments import recorded
 
 from automationbench_v1 import manifest_assessments
 from automationbench_v1.contracts import load_contract, load_task_contract
