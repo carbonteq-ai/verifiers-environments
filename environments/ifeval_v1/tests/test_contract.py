@@ -32,7 +32,7 @@ def test_distribution_metadata_is_standalone_and_pinned() -> None:
 
     assert pyproject["project"]["name"] == "ifeval-v1"
     assert pyproject["project"]["requires-python"] == ">=3.12,<3.14"
-    assert "datasets>=4,<5" in pyproject["project"]["dependencies"]
+    assert "datasets>=4,<6" in pyproject["project"]["dependencies"]
     assert "langdetect>=1.0.9,<2" in pyproject["project"]["dependencies"]
     assert not any("posttrain" in item for item in pyproject["project"]["dependencies"])
     verifiers = next(package for package in lock["package"] if package["name"] == "verifiers")
