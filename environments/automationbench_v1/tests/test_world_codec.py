@@ -32,7 +32,7 @@ def test_updated_rows_survive_the_json_round_trip() -> None:
     data = dump_world(world)
     assert data[PRIVATE_KEY] == {"google_sheets_updated_row_keys": ["ss:ws:3"]}
     json.dumps(data)  # still plain JSON
-    assert getattr(load_world(data).google_sheets, "_updated_row_keys") == {"ss:ws:3"}
+    assert load_world(data).google_sheets._updated_row_keys == {"ss:ws:3"}
 
 
 def test_a_world_without_updates_dumps_as_before() -> None:

@@ -23,9 +23,9 @@ from ..effect_evidence import persisted_transitions
 from ..effect_index import EffectIndex
 from ..notification_evidence import operation, result_payload
 from .base import FrozenModel, Identifier
+from .call_identity import same_call
 from .handler_scope import outside_service
 from .tables import Digest
-from .call_identity import same_call
 
 
 class JiraIssueSource(FrozenModel):

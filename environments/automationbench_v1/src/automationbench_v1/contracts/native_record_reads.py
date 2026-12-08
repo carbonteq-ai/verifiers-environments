@@ -8,10 +8,10 @@ from ..capture import canonical_json
 from ..effect_evidence import observation_transitions
 from ..effect_index import EffectIndex
 from ..notification_evidence import operation, result_payload
+from .call_identity import same_call
 from .effects import EffectEvidence, EffectFact
 from .handler_scope import outside_service
 from .service_hydration import public_service_matches
-from .call_identity import same_call
 
 
 def _digest(value):
