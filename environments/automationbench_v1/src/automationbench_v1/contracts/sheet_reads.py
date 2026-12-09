@@ -36,10 +36,10 @@ from ..effect_evidence import world_transitions
 from ..effect_index import EffectIndex
 from ..notification_evidence import operation, result_payload
 from .base import FrozenModel, Identifier
+from .call_identity import same_call
 from .effects import EffectEvidence, EffectFact
 from .handler_scope import outside_service
 from .service_hydration import public_service_matches
-from .call_identity import same_call
 
 
 class SheetReadSource(FrozenModel):

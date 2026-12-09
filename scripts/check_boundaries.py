@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENVIRONMENTS = ROOT / "environments"
-VERIFIERS_REVISION = "bc70a7deaf64c8f8e0b41e39c00ac2d1ea1d7e0b"
+VERIFIERS_REVISION = "b735637e3b32ab4d6ca0c3b8a4f6729682ce4ce7"
 VERIFIERS_REPOSITORY = "https://github.com/carbonteq-ai/verifiers.git"
 PACKAGES = {
     "gsm8k_v1": "gsm8k-v1",

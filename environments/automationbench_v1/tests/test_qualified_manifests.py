@@ -63,7 +63,7 @@ def summary(found):
 
 
 def replay(task_name):
-    path, raw, episode, trace, data = recorded(task_name)
+    path, raw, _episode, trace, data = recorded(task_name)
     trace.state = AutomationBenchState(world=trace.info["automationbench"]["end_state"], initial_state=data.initial_state,
                                        assertions=data.assertions, artifacts=dict(trace.state.artifacts))
     task = ManifestAssessmentTask(data, AutomationBenchTaskConfig(capture_actions=True))
