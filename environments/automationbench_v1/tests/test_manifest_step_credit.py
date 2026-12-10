@@ -200,12 +200,17 @@ def test_failed_record_goal_is_decided_without_a_witness(monkeypatch):
     assert all(c["manifest_goal_credit"] == 0 for c in record_credit(trace))
 
 
-def test_unmapped_episode_gets_no_manifest_credit(monkeypatch):
+def test_unmapped_episode_gets_no_goal_credit_but_keeps_its_harm(monkeypatch):
     trace = scored_trace(monkeypatch, vip_contract(), [rename("hc1", "Ada L")], world())
     turns = [turn(("helpcrunch_update_customer", {"customer_id": "someone-else"}))]
     result = components(apply_manifest_step_credit(evidence(trace, turns), turns=turns,
                                                    events=trace.tool_execution_events, trace=trace, config=CONFIG))
-    assert result[0]["manifest_mapped"] == 0 and result[0]["manifest_harm_debit"] == 0
+    harms = len(keyed_manifest_outcomes(trace)[2])
+    assert harms > 0
+    assert result[0]["manifest_mapped"] == 0 and result[0]["manifest_goal_credit"] == 0
+    # The harm happened even though its issuing turn is unknown: charged on the last turn.
+    assert result[-1]["manifest_harms"] == harms
+    assert result[-1]["manifest_harm_debit"] == min(CONFIG.manifest_harm_cap, CONFIG.manifest_harm_penalty * harms)
 
 
 def test_harm_debit_is_capped_per_episode(monkeypatch):

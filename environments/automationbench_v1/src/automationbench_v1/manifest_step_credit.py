@@ -26,8 +26,9 @@ to the turn that issued them: each tool-server dispatch names its parent harness
 execution, whose event records the assistant node that made the call. Records
 without that link fall back to matching each dispatch, in order, to the next
 sampled tool call with the same name and arguments (transport retries map to the
-same call). If any dispatch cannot be mapped, no manifest credit is applied to
-the episode and every turn records ``manifest_mapped = 0``.
+same call). If any dispatch cannot be mapped, no goal credit is applied to the
+episode and every turn records ``manifest_mapped = 0``. Harms are never dropped:
+a harm without a located issuing turn is counted and debited on the last turn.
 """
 
 from __future__ import annotations
@@ -344,11 +345,17 @@ def apply_manifest_step_credit(
             index = mapping.get(occurrence)
             if index is not None and index < len(assessments):
                 harms_by_turn[index] += 1
+    # A harm whose issuing turn cannot be located still happened: it is charged to the
+    # episode's last turn instead of being dropped, so the episode's harm count and debit
+    # never depend on whether turn mapping succeeded. Goal credit stays mapping-only.
+    unplaced = len(harms) - sum(harms_by_turn)
+    if assessments and unplaced > 0:
+        harms_by_turn[-1] += unplaced
     remaining = config.manifest_harm_cap
     updated = []
     for index, assessment in enumerate(assessments):
         goal_credit = goal_share * goals_by_turn[index] / required if (mapped and required) else 0.0
-        harm_debit = min(remaining, harm_penalty * harms_by_turn[index]) if mapped else 0.0
+        harm_debit = min(remaining, harm_penalty * harms_by_turn[index])
         remaining -= harm_debit
         previous = {c["name"]: c["value"] for c in assessment["components"]}
         # Rescoring re-derives manifest credit from the turn's base reward.
