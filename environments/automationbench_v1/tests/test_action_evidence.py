@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 import pytest
 import verifiers.v1 as vf
+from mcp.server.mcpserver.exceptions import ToolError
 
 from automationbench.schema.world import WorldState
 from automationbench_v1.api_tools import AutomationBenchApiToolset
@@ -180,7 +181,9 @@ def test_native_state_boundary_failure_transport_remains_unqualified(monkeypatch
 
         return capture_action(tools.state, "failure", {}, operation)
 
-    with pytest.raises(RuntimeError, match="failed action"):
+    # Since Verifiers dev111 (mcp 2.1) the native wrapper re-raises a tool exception as ToolError,
+    # keeping its text, so the model still sees why the action failed.
+    with pytest.raises((RuntimeError, ToolError), match="failed action"):
         asyncio.run(tools._with_state(failure)())
     assert stored.action_count == 0  # Native wrapper does not push on failure.
 
@@ -219,7 +222,7 @@ def test_candidate_native_buffer_retains_failed_action_snapshots(monkeypatch):
 
         return capture_action(tools.state, "failure", {"record": "original"}, operation)
 
-    with pytest.raises(RuntimeError, match="domain fixture failed"):
+    with pytest.raises((RuntimeError, ToolError), match="domain fixture failed"):
         asyncio.run(tools._with_state(failure)())
     assert [receipt.phase for receipt in receipts] == ["dispatch", "raised"]
     assert stored.action_count == 0
