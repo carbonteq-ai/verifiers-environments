@@ -1,5 +1,30 @@
 # Environment source and vendored dependency ledger
 
+## NDA status guard across turn budgets, 2026-12-12
+
+Branch `codex/ab-nda-binding-1212` builds on the published supplement
+`a042e7187f0b87558c886b24956ba2479c7491a2`. Revision
+`public_batch06_native_identity_v3` binds the unchanged user request at
+`task_evidence.prompt[1].content` and both original spreadsheet inventories.
+The previous whole-prompt digest rejected the generated system instructions
+at budgets of 16 and 24 turns. The five installed checks and credit rule are
+unchanged. The original single-check draft is retained as historical evidence.
+
+Before rebasing, run `python -m pytest -q tests/test_nda_status_manifest.py`
+from the AutomationBench package, then repeat the supplement checks below.
+The new tests exercise the packaged assessment task, a real simulator write
+and an altered request at the default, 16 and 24 turn limits. The retained
+Luna replay and original authoring pack additionally require the local
+archives. Rebuild all six environment wheels and activate them in isolation.
+A new training selection needs a new immutable pin. Keep previous runs on
+their original source for exact replay.
+
+The installed candidate bound 160 of 160 selected public inputs. The
+supplement plus NDA suite passed 240 checks, including all 19 NDA cases.
+The full run passed 5,018, skipped 43 and failed 29. Every failure was also
+present on the parent and its base. The 16 NDA setup errors are resolved.
+All six wheels activated together. No broad environment release is implied.
+
 ## AutomationBench training supplement and turn evidence, 2026-12-12
 
 Branch `codex/ab-tasks-1212` builds on `5f342a2fbf9aa6d969012a4848cebcb0acd417d9`.

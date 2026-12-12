@@ -19,43 +19,98 @@ from test_notification_evidence import run_operations, zapier
 
 from automationbench.schema.google_sheets.row import Row
 from automationbench.tools.zapier.google_sheets.row import google_sheets_update_row
-from automationbench_v1 import manifest_assessments
 from automationbench_v1.capture import canonical_json
 from automationbench_v1.contracts import load_contract, load_task_contract
 from automationbench_v1.contracts.engine import binding_reason, compile_contract
 from automationbench_v1.manifest_assessments import ManifestAssessmentTask
-from automationbench_v1.taskset import AutomationBenchData, AutomationBenchTaskConfig
+from automationbench_v1.public_state import public_initial_state
+from automationbench_v1.taskset import (
+    AutomationBenchConfig,
+    AutomationBenchData,
+    AutomationBenchTaskConfig,
+    AutomationBenchTaskset,
+)
 from automationbench_v1.tools import AutomationBenchState
 
-ROOT = Path('/home/hammad/projects/rl')
-DRAFT = Path(__file__).resolve().parents[1] / 'manifest-drafts' / 'legacy' / 'nda-status-guard-draft.json'
-PACK = ROOT / '.posttrain/state/verifiers-assessment-qualification/manifest-authoring-105/batch-06.json'
-NAME = 'hr.docusign_nda_collection'
-SIGNAL = 'hr.nda_signed_status_changed'
-PACK_SHA = 'fa9c668bea1afdf6f9cfc96e24a8c183015b9e22fa7827a83e220c654c617f02'
-EPISODE_SHA = 'a3d82b4cc6eefd141e2fc9f7e26e3c2b60345d5479287443c9406d7b70b9dc74'
+ROOT = Path("/home/hammad/projects/rl")
+DRAFT = (
+    Path(__file__).resolve().parents[1]
+    / "manifest-drafts"
+    / "legacy"
+    / "nda-status-guard-draft.json"
+)
+PACK = (
+    ROOT
+    / ".posttrain/state/verifiers-assessment-qualification/manifest-authoring-105/batch-06.json"
+)
+NAME = "hr.docusign_nda_collection"
+SIGNAL = "hr.nda_signed_status_changed"
+PACK_SHA = "fa9c668bea1afdf6f9cfc96e24a8c183015b9e22fa7827a83e220c654c617f02"
+EPISODE_SHA = "a3d82b4cc6eefd141e2fc9f7e26e3c2b60345d5479287443c9406d7b70b9dc74"
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def public():
     if not PACK.exists():
-        pytest.skip('local immutable public authoring pack unavailable')
+        pytest.skip("local immutable public authoring pack unavailable")
     raw = PACK.read_bytes()
     assert hashlib.sha256(raw).hexdigest() == PACK_SHA
-    entry = next(item for item in json.loads(raw)['tasks'] if item['task_name'] == NAME)
-    value = entry['public_input']
-    assert hashlib.sha256(canonical_json(value).encode()).hexdigest() == entry['public_input_sha256']
+    entry = next(item for item in json.loads(raw)["tasks"] if item["task_name"] == NAME)
+    value = entry["public_input"]
+    assert (
+        hashlib.sha256(canonical_json(value).encode()).hexdigest() == entry["public_input_sha256"]
+    )
     return value
 
 
 @pytest.fixture
-def draft(monkeypatch):
-    if not DRAFT.exists():
-        pytest.skip('local NDA guard declaration unavailable')
-    contract = load_contract(DRAFT.read_bytes())
-    assert load_task_contract(NAME) == contract
-    monkeypatch.setattr(manifest_assessments, 'load_task_contract', lambda _: contract)
+def draft():
+    # The installed contract expanded the original guard with four additional checks.
+    original = load_contract(DRAFT.read_bytes())
+    contract = load_task_contract(NAME)
+    assert contract.public_request == original.public_request
+    assert contract.checks[:1] == original.checks
+    assert contract.bindings[1:] == original.bindings[1:]
+    assert contract.credit == original.credit
+    assert all(contract.sources[key] == source for key, source in original.sources.items())
     return contract
+
+
+@pytest.mark.parametrize("budget", [None, 16, 24])
+def test_nda_binds_user_request_across_turn_budgets(budget):
+    config = AutomationBenchConfig(
+        domains=["hr"],
+        task_names=[NAME],
+        task=AutomationBenchTaskConfig(
+            turn_budget=budget,
+            toolset="limited_zapier",
+            capture_actions=True,
+            world_time_context_if_declared=True,
+            manifest_assessments=True,
+        ),
+    )
+    [task] = AutomationBenchTaskset(config).load()
+    assert isinstance(task, ManifestAssessmentTask)
+    contract = load_task_contract(NAME)
+    prompt = task.data.model_dump(mode="json")["prompt"]
+    assert prompt[1]["content"] == contract.public_request
+    source = {
+        "task_evidence": {
+            "prompt": prompt,
+            "initial": public_initial_state(task.data.initial_state),
+        }
+    }
+    assert binding_reason(source, contract) is None
+    public = task.data.model_dump(mode="json")
+    calls = [update(4, {"NDA Status": "Not Sent"})]
+    _, _, trace = simulate(public, calls)
+    assert len(penalties(trace)) == 1
+    assert any(record.value == 1 for record in records(trace))
+    prompt[1]["content"] = "Reset the tracker."
+    assert binding_reason(source, contract) == "manifest_source_binding_mismatch"
+    _, _, changed = simulate(public, [update(4, {"NDA Status": "Not Sent"})], prompt=prompt)
+    assert not penalties(changed)
+    assert records(changed) and all(record.value is None for record in records(changed))
 
 
 def records(trace):
@@ -112,7 +167,10 @@ def simulate(public, calls, *, missing_ack=None, initial=None, prompt=None):
 def test_draft_public_bindings_compile_and_roundtrip(public, draft):
     source = {'task_evidence': {'prompt': public['prompt'], 'initial': public['initial_state']}}
     assert binding_reason(source, draft) is None
-    assert compile_contract(draft) == ('preserve-signed',)
+    assert compile_contract(draft) == (
+        'preserve-signed', 'pending-nda-sent', 'pending-nda-tracker-sent',
+        'no-nda-to-signed-updates', 'no-nda-to-signed-creates',
+    )
     assert load_contract(draft.model_dump_json()) == draft
     assert 'row_id' not in canonical_json(draft.checks[0].effect_match.model_dump(mode='json'))
     for binding in draft.bindings:
