@@ -237,6 +237,9 @@ class AutomationBenchTaskConfig(vf.TaskConfig):
     reviewed_record_update_assessments: bool = False
     reviewed_access_assessments: bool = False
     manifest_assessments: bool = False
+    action_credit: Literal["delivered_v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     goal_scoring: Literal["outcomes_v1", "hybrid_v1"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -247,6 +250,8 @@ class AutomationBenchTaskConfig(vf.TaskConfig):
 
     @model_validator(mode="after")
     def separate_goal_channels(self):
+        if self.action_credit and not (self.capture_actions and self.manifest_assessments):
+            raise ValueError("delivered_v1 requires capture_actions and manifest_assessments")
         turns = self.turn_rewards
         if (
             self.goal_scoring
@@ -546,6 +551,10 @@ class AutomationBenchTask(
                 config=config,
                 node_turns=node_turns(trace, turn_nodes),
             )
+        if cast(AutomationBenchTaskConfig, self.config).action_credit and not self.scoring_deferred:
+            from .delivered import delivered_evidence
+
+            trace.info["delivered_v1"] = delivered_evidence(trace)
 
     def _attach_turn_evidence(
         self, trace: vf.Trace, config: AutomationBenchTurnRewardConfig
@@ -805,7 +814,7 @@ class AutomationBenchTaskset(vf.Taskset[AutomationBenchTask, AutomationBenchConf
                     selected_tool_definitions(additions)  # Fail before GPU/model allocation.
                     zapier_tools = tuple(dict.fromkeys((*zapier_tools, *additions)))
                 task_type = task_type_for(task_name, self.config.task)
-                if self.config.task.goal_scoring:
+                if self.config.task.goal_scoring or self.config.task.action_credit:
                     _check_read_capture(task_name, self.config.task)
                     if not isinstance(prompt, list):
                         raise ValueError("missing outcome prompt")

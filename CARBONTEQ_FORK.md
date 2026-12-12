@@ -1,5 +1,25 @@
 # Environment source and vendored dependency ledger
 
+## Verified action evidence for AutomationBench, 2026-12-13
+
+Branch `codex/ab-all160` extends `d2b8db64b8e2c0cc5e37150258fb86c36d5a4fc2`.
+The opt-in task setting `action_credit: delivered_v1` requires action capture
+and manifest assessments. With the limited Zapier toolset and reviewed roster,
+it records a versioned trace entry identifying observed writes by sampled node,
+emitted call index and role. A surviving goal or a retained step in an achieved
+goal can earn positive evidence. Verified harm can receive negative evidence or
+veto positive credit on a mixed write. No future removal studies or manual
+annotations are consulted. Default episode scores and native success stay intact.
+The consumer owns token validation, training decisions and the published SHA.
+
+On rebase run the tests below plus `tests/test_ab160*.py` and
+`tests/test_delivered.py` from the package. Rebuild all six wheels, check
+`scripts/check_boundaries.py`, activate them together with
+`scripts/verify_combined_install.py`, and rerun the consumer's frozen call and
+gradient checks. V2 hashes its source files and depends on the previous outcomes
+revision. Keep the revision and native scorer identity distinct. Test the opt-in
+with the same environment on both sides of comparisons.
+
 ## Executable outcomes for the 160-task selection, 2026-12-13
 
 Branch `codex/ab-goals-1213` extends
