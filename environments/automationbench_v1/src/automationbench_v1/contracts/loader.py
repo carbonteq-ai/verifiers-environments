@@ -112,8 +112,10 @@ def _catalog() -> dict[str, str]:
 
 
 def supported_tasks() -> tuple[str, ...]:
-    """Validated packaged selections, without evaluating or importing task code."""
-    return tuple(sorted(_catalog()))
+    """Packaged selections plus explicit supplemental names, without evaluating a task."""
+    from ..expansion import TASKS
+
+    return tuple(sorted((*_catalog(), *TASKS)))
 
 
 def load_task_contract(task_name: str) -> ContractSpec:
@@ -121,8 +123,11 @@ def load_task_contract(task_name: str) -> ContractSpec:
         raise ValueError("task_catalog_identity_required")
     path = _catalog().get(task_name)
     if path is None:
-        raise ValueError("task_manifest_unregistered:" + task_name)
-    contract = load_contract(files("automationbench_v1.contracts").joinpath(path).read_bytes())
+        from ..expansion import manifest
+
+        contract = load_contract(manifest(task_name))
+    else:
+        contract = load_contract(files("automationbench_v1.contracts").joinpath(path).read_bytes())
     # Packaged policy is accepted only with public authority, rather than
     # relying on audit prose or a recorded final outcome to define correctness.
     # Standalone load_contract remains available for explicit test proposals.

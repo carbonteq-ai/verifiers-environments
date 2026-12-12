@@ -637,8 +637,10 @@ def test_joint_credit_rejects_undefined_cross_signal_aggregation():
 
 def test_catalog_supported_tasks_matches_all_packaged_contracts():
     from automationbench_v1.contracts import supported_tasks
+    from automationbench_v1.expansion import TASKS
 
     assert supported_tasks() == tuple(sorted({
+        *TASKS,
         *(item.task_name for item in CONTRACTS),
         "sales.multi_hop_lookup", "simple.email_airtable_customer_welcome", "sales.docusign_void_resend",
         "finance.prepaid_amortization",

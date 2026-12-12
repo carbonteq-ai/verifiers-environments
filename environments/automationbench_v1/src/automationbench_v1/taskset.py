@@ -17,6 +17,7 @@ from automationbench.rubric.registry import AssertionRegistry
 from automationbench.schema.world import WorldState
 
 from .api_tools import AutomationBenchApiToolset
+from .expansion import supplemental_rows
 from .limited_tools import (
     AutomationBenchLimitedToolset,
     AutomationBenchLimitedToolsetConfig,
@@ -466,16 +467,26 @@ class AutomationBenchTask(
         nodes = training_nodes(trace)
         if nodes is None:
             return  # Posttrain trains one trajectory; other branch shapes carry no turn rewards
-        turns = [
-            node.message for node in nodes if node.sampled and node.message.role == "assistant"
-        ]
+        # Call IDs can restart on every assistant turn. Match replies only within
+        # the issuing turn, even if parallel calls return in a different order.
+        turns = []
+        tool_results: dict[tuple[int, str], object] = {}
+        pending: dict[str, str] = {}
+        for node in nodes:
+            message = node.message
+            if message.role == "assistant" and node.sampled:
+                turns.append(message)
+                calls = message.tool_calls or ()
+                counts = Counter(call.id for call in calls)
+                pending = {c.id: c.name for c in calls if c.id and counts[c.id] == 1}
+            elif message.role == "tool":
+                name = pending.pop(message.tool_call_id, None)
+                if name and getattr(message, "name", None) in (None, name):
+                    tool_results[len(turns) - 1, message.tool_call_id] = message.content
+            else:
+                pending.clear()
         if not turns:
             return
-        tool_results = {
-            node.message.tool_call_id: node.message.content
-            for node in nodes
-            if node.message.role == "tool"
-        }
         trace.info[TURN_EVIDENCE_KEY] = turn_evidence(
             trace_id=trace.id,
             turns=turns,
@@ -646,8 +657,15 @@ class AutomationBenchTaskset(vf.Taskset[AutomationBenchTask, AutomationBenchConf
         requested = set(requested_names)
         tasks: list[AutomationBenchTask] = []
         index = 0
-        for domain in self.config.domains:
-            rows = cast(Iterable[dict[str, Any]], get_domain_dataset(domain))
+
+        # Append explicitly selected local training tasks after the benchmark. Preserve
+        # every upstream index and the complete unfiltered benchmark population.
+        def datasets():
+            for domain in self.config.domains:
+                yield domain, cast(Iterable[dict[str, Any]], get_domain_dataset(domain))
+            yield from supplemental_rows(self.config.domains, requested)
+
+        for domain, rows in datasets():
             for raw in rows:
                 task_name = str(raw.get("task") or f"{domain}-{index}")
                 if requested and task_name not in requested:

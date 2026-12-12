@@ -258,6 +258,22 @@ def _returned(name, args, result, service, selected):
     return [(spreadsheet_id, worksheet_id, _project_rows(rows, originals, headers=headers))]
 
 
+def _same_read_call(tool_name, dispatched, captured):
+    """The server binds a textual grid flag to a Boolean before recording a read."""
+    if same_call(tool_name, dispatched, captured):
+        return True
+    if (tool_name != "google_sheets_get_spreadsheet_by_id"
+            or not isinstance(dispatched, dict) or not isinstance(captured, dict)):
+        return False
+    flag = dispatched.get("includeGridData")
+    if not isinstance(flag, str) or flag.lower() not in ("true", "false"):
+        return False
+    expected = flag.lower() == "true"
+    return captured.get("includeGridData") is expected and same_call(
+        tool_name, {**dispatched, "includeGridData": expected}, captured
+    )
+
+
 def capture_sheet_reads(source: Mapping, spec: SheetReadSource) -> EffectEvidence:
     spec = SheetReadSource.model_validate(spec.model_dump(mode="python", warnings=False))
     source_id, selector_id = _digest(source), _digest(spec.model_dump(mode="json"))
@@ -287,7 +303,7 @@ def capture_sheet_reads(source: Mapping, spec: SheetReadSource) -> EffectEvidenc
             native_arguments = json.loads(receipt.get("arguments_json", "null"))
             if (receipt.get("tool_name") != action.tool_name or not isinstance(native_arguments, dict)
                     or set(native_arguments) != {"args", "kwargs"} or native_arguments["args"] != []
-                    or not same_call(action.tool_name, native_arguments["kwargs"], json.loads(action.arguments_json))):
+                    or not _same_read_call(action.tool_name, native_arguments["kwargs"], json.loads(action.arguments_json))):
                 raise ValueError("sheet_read_native_invocation_mismatch")
             if (action.status != "returned" or action.error_json is not None or action.result_json is None
                     or receipt.get("error_json") is not None or receipt.get("state_error_json") is not None

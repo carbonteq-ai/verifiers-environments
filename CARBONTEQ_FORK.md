@@ -1,5 +1,29 @@
 # Environment source and vendored dependency ledger
 
+## AutomationBench training supplement and turn evidence, 2026-12-12
+
+Branch `codex/ab-tasks-1212` builds on `5f342a2fbf9aa6d969012a4848cebcb0acd417d9`.
+The 40 synthetic workflows are explicit `task_names` selections in the six
+business domains. The unfiltered benchmark still loads 600 rows across those
+domains. The reviewed files in `environments/automationbench_v1/src/automationbench_v1/expansion`
+are `workflows.py` (SHA-256 prefix `7373394a`) and `__init__.py` (`92d94934`).
+Keep both exact hashes when reproducing the reviewed controls.
+
+Tool replies for turn scoring use the sampled turn index and call ID. The
+Sheets read adapter accepts a textual true or false only for the
+`google_sheets_get_spreadsheet_by_id` argument `includeGridData` when it
+matches the captured Boolean. All other arguments retain native matching.
+Manifest turn evidence also exposes `manifest_clean_edit`. A value of one
+requires a mapped action with different before and after world digests and
+zero recorded harms on the turn, even after the debit cap. Zero also covers
+missing change evidence. This component carries no reward weight.
+
+Recompute the turn scorer digest for new runs. For previous runs use the
+original environment pin. Before rebasing, run the AutomationBench tests
+`test_task_expansion.py`, `test_manifest_contracts.py`, `test_turn_rewards.py`,
+`test_manifest_step_credit.py` and `test_manifest_sheet_reads.py`, then the six
+wheel activation check in `scripts/verify_combined_install.py`.
+
 Local124-task Jira fixture repair (2026-10-20, unpublished): mirror the five
 fixture corrections owned by /home/hammad/projects/automationbench at base
 f96cb666066577dd8c203e20579fa282753f7ae4. Four public task projects were absent

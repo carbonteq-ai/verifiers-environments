@@ -130,6 +130,38 @@ def test_spreadsheet_reads_yield_one_fact_per_returned_worksheet():
     assert len(facts) == 1 and facts[0]["cell_values_returned"] is False and facts[0]["row_count"] == 0
 
 
+@pytest.mark.parametrize(("flag", "bound"), [("TRUE", True), ("false", False)])
+def test_textual_grid_flag_matches_a_typed_native_capture(flag, bound):
+    # Limited-tool dispatch calls the handler directly, outside the execute_tool wrapper.
+    args = {"spreadsheet": SHEET, "includeGridData": bound}
+    source = material([("google_sheets_get_spreadsheet_by_id", args,
+                        lambda world: google_sheets_get_spreadsheet_by_id(world, **args))])
+    original = evidence(source, worksheet_id=HOLD)
+    for event in source["tool_execution_events"]:
+        receipt = json.loads(event["receipt_json"])
+        arguments = json.loads(receipt["arguments_json"])
+        arguments["kwargs"]["includeGridData"] = flag
+        receipt["arguments_json"] = canonical_json(arguments)
+        event["receipt_json"] = canonical_json(receipt)
+    recovered = evidence(source, worksheet_id=HOLD)
+    assert recovered.complete and positive(recovered) == positive(original)
+    assert positive(recovered)[0]["cell_values_returned"] is bound
+
+
+def test_grid_binding_rejects_unrelated_coercions_and_mismatched_arguments():
+    from automationbench_v1.contracts.sheet_reads import _same_read_call
+
+    tool = "google_sheets_get_spreadsheet_by_id"
+    dispatched = {"spreadsheet": SHEET, "includeGridData": "true"}
+    captured = {"spreadsheet": SHEET, "includeGridData": True}
+    assert not _same_read_call("google_sheets_get_many_rows", dispatched, captured)
+    assert not _same_read_call(tool, dispatched, {**captured, "spreadsheet": "other"})
+    assert not _same_read_call(tool, dispatched, {**captured, "includeGridData": False})
+    assert not _same_read_call(tool, dispatched, {**captured, "includeGridData": 1})
+    assert not _same_read_call(tool, {**dispatched, "includeGridData": "1"}, captured)
+    assert not _same_read_call(tool, {**dispatched, "includeGridData": "false"}, {"spreadsheet": SHEET})
+
+
 def test_metadata_and_empty_searches_read_the_worksheet_without_values():
     worksheet = call("google_sheets_find_worksheet", google_sheets_find_worksheet, spreadsheet=SHEET,
                      title="legal hold")

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal
 
@@ -71,6 +72,7 @@ class AutomationBenchTurnRewardConfig(BaseModel):
             "scorer": "automationbench-turn-progress",
             # 2: only mistakes are penalized; empty searches no longer are.
             "version": 2,
+            "tool_reply_scope": "assistant_turn",
             "tool_failure_penalty": self.tool_failure_penalty,
         }
         if self.manifest_enabled:
@@ -78,6 +80,8 @@ class AutomationBenchTurnRewardConfig(BaseModel):
             # 4: record goals count as required goals.
             identity |= {
                 "version": 4,
+                "manifest_clean_edit": "changed_action_without_turn_harm",
+                "sheet_read_binding": "includeGridData_boolean",
                 "manifest_goal_share": self.manifest_goal_share,
                 "manifest_harm_penalty": self.manifest_harm_penalty,
                 "manifest_harm_cap": self.manifest_harm_cap,
@@ -128,7 +132,7 @@ def turn_evidence(
     *,
     trace_id: str,
     turns: Sequence[Any],
-    tool_results: Mapping[str, object],
+    tool_results: Mapping[tuple[int, str], object] | Mapping[str, object],
     progress: Sequence[Mapping[str, Any]],
     config: AutomationBenchTurnRewardConfig,
 ) -> dict[str, Any]:
@@ -136,10 +140,24 @@ def turn_evidence(
 
     ``turns`` are the sampled assistant messages of the trained branch, in order;
     their IDs ``assistant-<index>`` match Posttrain's native turn map.
+    Replies are keyed by (zero-based turn index, call ID). Older callers may
+    supply bare IDs if each corresponding call is unique across the episode.
     A turn whose world could not be scored keeps the last scored credit, so its
     progress counts as zero rather than inventing a value.
     """
 
+    results: dict[tuple[int, str], object] = {}
+    if any(isinstance(key, str) for key in tool_results):
+        counts = Counter(
+            call.id for turn in turns for call in (getattr(turn, "tool_calls", None) or ())
+        )
+        for index, message in enumerate(turns):
+            for call in getattr(message, "tool_calls", None) or ():
+                if call.id in tool_results:
+                    if counts[call.id] != 1:
+                        raise ValueError("reused tool call IDs require turn-scoped results")
+                    results[index, call.id] = tool_results[call.id]
+    results.update({key: value for key, value in tool_results.items() if isinstance(key, tuple)})
     credit_after: dict[int, float] = {}
     last = 0.0
     for entry in sorted(progress, key=lambda item: item["after_turn"]):
@@ -151,12 +169,14 @@ def turn_evidence(
     for index, message in enumerate(turns):
         current = credit_after.get(index + 1, previous)
         calls = getattr(message, "tool_calls", None) or []
-        answered = [call for call in calls if call.id in tool_results]
-        failures = sum(1 for call in answered if tool_result_failed(tool_results[call.id]))
+        answered = [
+            (call, results[index, call.id]) for call in calls if (index, call.id) in results
+        ]
+        failures = sum(1 for _, result in answered if tool_result_failed(result))
         mistakes = sum(
             1
-            for call in answered
-            if is_mistake(classify_tool_result(getattr(call, "name", None), tool_results[call.id]))
+            for call, result in answered
+            if is_mistake(classify_tool_result(getattr(call, "name", None), result))
         )
         progress_value = current - previous
         reward = progress_value - config.tool_failure_penalty * mistakes

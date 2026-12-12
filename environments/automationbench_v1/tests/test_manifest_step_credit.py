@@ -118,6 +118,7 @@ def test_harm_is_debited_on_the_issuing_step(monkeypatch):
     result = components(apply_manifest_step_credit(evidence(trace, turns), turns=turns,
                                                    events=trace.tool_execution_events, trace=trace, config=CONFIG))
     assert [c["manifest_harms"] for c in result] == [0, 0, 1]
+    assert [c["manifest_clean_edit"] for c in result] == [0, 1, 0]
     assert result[2]["manifest_harm_debit"] == pytest.approx(0.1)
     assert result[2]["turn_reward"] == pytest.approx(-0.1)
     assert all(c["manifest_mapped"] == 1 for c in result)
@@ -220,11 +221,32 @@ def test_harm_debit_is_capped_per_episode(monkeypatch):
     result = components(apply_manifest_step_credit(evidence(trace, turns), turns=turns,
                                                    events=trace.tool_execution_events, trace=trace, config=CONFIG))
     assert [round(c["manifest_harm_debit"], 6) for c in result] == [0.1, 0.05, 0.0]
+    assert [c["manifest_clean_edit"] for c in result] == [0, 0, 0]
+
+
+def test_clean_edits_require_mapped_changed_digests_even_without_goals():
+    trace = SimpleNamespace(id="test", assessment_batches=[])
+    turns = [turn(("edit", {"n": n})) for n in range(4)]
+    events = [dispatch(str(n), n, "edit", {"n": n}) for n in range(4)]
+    for n, after in enumerate(("same", "changed", None)):
+        action = {"before_digest": "same", "after_digest": after}
+        events.append({"source": "tool_server", "phase": "returned", "invocation_id": str(n),
+                       "receipt_json": json.dumps({"evidence_json": [json.dumps({"action": action})]})})
+
+    def edits():
+        result = components(apply_manifest_step_credit(evidence(trace, turns), turns=turns,
+                                                       events=events, trace=trace, config=CONFIG))
+        assert all(c["turn_reward"] == 0 for c in result)
+        return [c["manifest_clean_edit"] for c in result]
+
+    assert edits() == [0, 1, 0, 0]
+    turns[1] = turn(("other", {}))
+    assert edits() == [0, 0, 0, 0]
 
 
 def test_manifest_weights_change_the_scorer_identity_only_when_selected():
     plain = AutomationBenchTurnRewardConfig(tool_failure_penalty=0.02)
-    assert plain.scorer_digest == "fe9c7af7edca6ac82980809b95cf572cf45dcd809522cb01d88e90992b3c2b87"
+    assert plain.scorer_digest == "0969a621e3178256a3fd07ca4e02a1e5d2c2de215de2144876fdd09ce6a001de"
     assert CONFIG.scorer_digest != plain.scorer_digest
     with pytest.raises(ValueError):
         AutomationBenchTurnRewardConfig(manifest_goal_share=0.5)

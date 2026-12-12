@@ -29,6 +29,9 @@ sampled tool call with the same name and arguments (transport retries map to the
 same call). If any dispatch cannot be mapped, no goal credit is applied to the
 episode and every turn records ``manifest_mapped = 0``. Harms are never dropped:
 a harm without a located issuing turn is counted and debited on the last turn.
+
+``manifest_clean_edit`` marks a turn with a captured state change and no
+recorded harm on that turn. It is evidence only. An edit need not achieve a goal.
 """
 
 from __future__ import annotations
@@ -330,7 +333,16 @@ def apply_manifest_step_credit(
     keyed_goals, required, harms = keyed_manifest_outcomes(trace)
     goal_occurrences = [occurrence for _, occurrence in keyed_goals]
     separate = config.manifest_goal_channel == "group_relative"
-    mapping = invocation_turns(turns, events, node_turns) if (goal_occurrences or harms) else {}
+    issued = invocation_turns(turns, events, node_turns)
+    # Preserve the existing manifest_mapped diagnostic on episodes with no findings.
+    mapping = issued if (goal_occurrences or harms) else {}
+    changed_turns = {
+        issued[invocation]
+        for invocation, action in _actions_by_invocation(events).items()
+        if issued is not None and invocation in issued
+        and action.get("before_digest") and action.get("after_digest")
+        and action["before_digest"] != action["after_digest"]
+    }
     mapped = mapping is not None
     goals_by_turn = [0] * len(assessments)
     goal_keys_by_turn: list[list[str]] = [[] for _ in assessments]
@@ -373,6 +385,8 @@ def apply_manifest_step_credit(
         components += [
             {"name": "manifest_goals", "status": "valid", "value": float(goals_by_turn[index])},
             {"name": "manifest_harms", "status": "valid", "value": float(harms_by_turn[index])},
+            {"name": "manifest_clean_edit", "status": "valid",
+             "value": float(index in changed_turns and harms_by_turn[index] == 0)},
             {"name": "manifest_goal_credit", "status": "valid", "value": goal_credit},
             {"name": "manifest_harm_debit", "status": "valid", "value": harm_debit},
             {"name": "manifest_mapped", "status": "valid", "value": 1.0 if mapped else 0.0},

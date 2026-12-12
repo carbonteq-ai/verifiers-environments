@@ -4,6 +4,7 @@ import asyncio
 import json
 from typing import Any, cast
 
+import pytest
 import verifiers.v1 as vf
 from verifiers.v1.session import hook_boundary
 
@@ -58,16 +59,31 @@ def test_turn_rewards_are_credit_changes_minus_mistake_penalties() -> None:
     # A search that finds nothing is not penalized; asking for an ID that was
     # never returned is.
     results = {
-        "a": '{"success": false, "error": "No matching email found"}',
-        "b": '{"success": true}',
-        "c": '{"success": true}',
-        "d": '{"success": false, "error": "Message with id \'m9\' not found"}',
+        (0, "a"): '{"success": false, "error": "No matching email found"}',
+        (0, "b"): '{"success": true}',
+        (1, "c"): '{"success": true}',
+        (0, "d"): '{"success": false, "error": "Message with id \'m9\' not found"}',
     }
     config = AutomationBenchTurnRewardConfig(tool_failure_penalty=0.1)
 
     evidence = turn_evidence(
         trace_id="t1", turns=turns, tool_results=results, progress=progress, config=config
     )
+    assert evidence == turn_evidence(
+        trace_id="t1",
+        turns=turns,
+        tool_results={key: value for (_, key), value in results.items()},
+        progress=progress,
+        config=config,
+    )
+    with pytest.raises(ValueError, match="turn-scoped"):
+        turn_evidence(
+            trace_id="t1",
+            turns=turns * 2,
+            tool_results={"a": "ambiguous"},
+            progress=progress,
+            config=config,
+        )
 
     assert evidence["projection_id"] == "assistant-turns@1"
     assert evidence["branch_id"] == "0"
@@ -166,6 +182,37 @@ def test_live_episode_emits_posttrain_turn_evidence() -> None:
     rewards = [item["components"][0]["value"] for item in evidence["assessments"]]
     assert [item["turn_id"] for item in evidence["assessments"]] == ["assistant-0", "assistant-1"]
     assert rewards == [1.0 - 0.05, 0.0]
+
+
+def test_reused_ids_match_only_replies_from_the_same_turn() -> None:
+    task, trace = _episode(AutomationBenchTurnRewardConfig(tool_failure_penalty=0.02))
+    _append(trace, vf.UserMessage(content="Check the mailbox."), sampled=False)
+    for index in range(3):
+        _append(
+            trace,
+            vf.AssistantMessage(
+                tool_calls=[
+                    vf.ToolCall(id="a", name="gmail_get_email_by_id", arguments="{}"),
+                    vf.ToolCall(id="b", name="gmail_find_email", arguments="{}"),
+                ]
+            ),
+            sampled=True,
+        )
+        if index == 2:
+            break  # A truncated call must never borrow an earlier reply.
+        error = '{"error":"Message not found"}'
+        _append(trace, vf.ToolMessage(tool_call_id="b", content=error), sampled=False)
+        reply = error if index == 0 else '{"success":true}'
+        _append(trace, vf.ToolMessage(tool_call_id="a", content=reply), sampled=False)
+    asyncio.run(task.finalize(trace, None))
+    rows = [
+        {c["name"]: c["value"] for c in item["components"]}
+        for item in trace.info[TURN_EVIDENCE_KEY]["assessments"]
+    ]
+    assert [row["tool_failures"] for row in rows] == [2, 1, 0]
+    assert [row["tool_mistakes"] for row in rows] == [1, 0, 0]
+    assert [row["turn_reward"] for row in rows] == [-0.02, 0, 0]
+    assert asyncio.run(task.tool_outcome_metrics(trace))["tool_mistakes"] == 1
 
 
 def test_turn_rewards_are_off_unless_selected() -> None:
