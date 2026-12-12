@@ -1,5 +1,42 @@
 # AutomationBench v1 environment
 
+## Training outcomes for the 160-task selection
+
+Set `task.goal_scoring` to `hybrid_v1` to score completed outcomes at episode
+end while retaining native assertion deltas for the turn estimator. The
+`outcomes_v1` comparison also replaces those deltas with changes in the
+outcome fraction. Omitting the option keeps existing scoring. Use the
+explicit roster, captured actions and limited Zapier tools. The win-back
+summary requires successful Intercom list or search receipts. If the
+manifest step channel is enabled, select `group_relative` to separate its
+components. No trainer dependency is needed.
+
+The six JSON files in `src/automationbench_v1/outcomes` bind each user
+request and ordered assertions. Each effect names the zero-based conditions
+it requires. The optional `together` groups need a single matching object.
+All effects count equally. A broken guard, detected overreach or failed
+shared batch check on an otherwise complete task blocks the scalar.
+Independent outcomes still appear in diagnostics. See the domain reviews
+in [finance](docs/goals-finance.md), [HR](docs/goals-hr.md),
+[marketing](docs/goals-marketing.md), [operations](docs/goals-operations.md),
+[sales](docs/goals-sales.md) and [support](docs/goals-support.md).
+
+The reward hook `partial_credit` returns the selected fraction. Metrics
+`benchmark_partial_credit` and `task_completed_correctly` retain benchmark
+semantics. Use `goal_completed_correctly` for candidate completion. The
+host retains `automationbench_outcomes` and, when turns are selected, one
+`outcome_goal/<id>` component for the last uninterrupted acquisition of
+each surviving result. The component is separate from `turn_reward` and
+the existing `manifest_goal/` evidence. Selecting both a goal delta and its
+component as additive rewards can double count progress. The hybrid
+comparison selects only the existing manifest prefix. Action harms remain
+an independent channel. A final state cannot establish every action taken
+to reach it. The remaining limitations are listed in the domain reviews.
+
+Run `uv run pytest -q tests/test_outcome*.py` for the roster, simulator
+controls and worker reconstruction. Task, inventory or assertion changes
+require rechecking the affected contracts and refreshing the scorer digest.
+
 The local `summary_exclusions@1` check binds public policy to retained assistant
 and external output facts. Composition supplies an optional semantic backend
 with caller-owned messages and parsing; raw exchanges are journaled before

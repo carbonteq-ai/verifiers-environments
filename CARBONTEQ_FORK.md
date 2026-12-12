@@ -1,5 +1,25 @@
 # Environment source and vendored dependency ledger
 
+## Executable outcomes for the 160-task selection, 2026-12-13
+
+Branch `codex/ab-goals-1213` extends
+`7da6029fa585abddb08690a4777fb937ef13690e`. The adapter owns six packaged
+task manifests, 791 equally counted effects and domain checks. Use the
+AutomationBench package README for configuration, scope and limitations.
+The public benchmark and default scoring stay unchanged. The optional
+scorer requires the reviewed roster and preserves separate native results.
+This is a candidate for controlled tests. No checkpoint depends on it.
+
+Before rebasing, rerun the package tests in `tests/test_outcome*.py`,
+`tests/test_turn_rewards.py`, `tests/test_manifest_step_credit.py`,
+`tests/test_task_expansion.py` and `tests/test_nda_status_manifest.py`.
+All 232 checks passed on the candidate. Verify all six wheels with
+`scripts/verify_combined_install.py` and repeat the consumer's archived
+replay before changing any selection. A code or data edit in the outcomes
+directory changes the scorer identity. Do not silently refresh that digest
+without rerunning the checks. Keep the separate published SHA in the
+consuming project's tooling ledger.
+
 ## NDA status guard across turn budgets, 2026-12-12
 
 Branch `codex/ab-nda-binding-1212` builds on the published supplement

@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 from collections import Counter
 from collections.abc import Iterable
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any, ClassVar, Literal, cast
+from typing import Any, ClassVar, Literal, Self, cast
 
 import verifiers.v1 as vf
 from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
@@ -16,6 +17,7 @@ from automationbench.domains import get_available_domains, get_domain_dataset
 from automationbench.rubric.registry import AssertionRegistry
 from automationbench.schema.world import WorldState
 
+from . import outcomes
 from .api_tools import AutomationBenchApiToolset
 from .expansion import supplemental_rows
 from .limited_tools import (
@@ -235,10 +237,25 @@ class AutomationBenchTaskConfig(vf.TaskConfig):
     reviewed_record_update_assessments: bool = False
     reviewed_access_assessments: bool = False
     manifest_assessments: bool = False
+    goal_scoring: Literal["outcomes_v1", "hybrid_v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     # None records no per-turn rewards; SAMPO selects them explicitly.
     turn_rewards: AutomationBenchTurnRewardConfig | None = None
     # None adds no penalty; training selects one to discourage tool mistakes.
     mistake_penalty: AutomationBenchMistakePenaltyConfig | None = None
+
+    @model_validator(mode="after")
+    def separate_goal_channels(self):
+        turns = self.turn_rewards
+        if (
+            self.goal_scoring
+            and turns
+            and turns.manifest_enabled
+            and turns.manifest_goal_channel != "group_relative"
+        ):
+            raise ValueError("outcome scoring requires separate manifest components")
+        return self
 
 
 def node_turns(trace: Any, turn_nodes: list[Any]) -> dict[int, int]:
@@ -309,7 +326,7 @@ class AutomationBenchTask(
         if cls is AutomationBenchTask and data is not None and config is not None:
             target = task_type_for(data.task_name, config)
             if target is not cls:
-                return super().__new__(target)
+                return super().__new__(cast(type[Self], target))
         return super().__new__(cls)
 
     @property
@@ -323,6 +340,10 @@ class AutomationBenchTask(
         """
 
         return self.data.task_name
+
+    @property
+    def _goal_mode(self) -> str | None:
+        return cast(AutomationBenchTaskConfig, self.config).goal_scoring
 
     def tool_servers(self) -> list[vf.Toolset]:
         """Legacy runtime entry point retained during the native API migration."""
@@ -354,6 +375,8 @@ class AutomationBenchTask(
 
     async def setup(self, trace: vf.Trace, runtime: vf.Runtime) -> None:
         del runtime
+        if self._goal_mode:
+            self._bind_outcomes()
         deterministic = cast(AutomationBenchTaskConfig, self.config).deterministic_world
         if deterministic:
             clock = world_clock_base(self.data.initial_state)
@@ -389,6 +412,52 @@ class AutomationBenchTask(
             assertions=state.assertions,
         )
 
+    def _bind_outcomes(self) -> None:
+        _check_read_capture(self.key, cast(AutomationBenchTaskConfig, self.config))
+        outcomes.bind(
+            self.data.task_name,
+            self.data.assertions,
+            self.data.model_dump(mode="json")["prompt"],
+            self.data.initial_state,
+        )
+
+    def _outcomes(self, snapshot: ScoreSnapshot, trace: vf.Trace) -> outcomes.Outcomes:
+        self._bind_outcomes()
+        pulled: frozenset[str] = frozenset()
+        if self.data.task_name == "support.intercom_winback":
+            from .outcomes.support import pulled_contacts
+
+            pulled = pulled_contacts(
+                json.loads(e.receipt_json)
+                for e in trace.tool_execution_events
+                if e.source == "tool_server" and e.phase == "returned"
+            )
+        return outcomes.evaluate(
+            self.data.task_name,
+            self.data.initial_state,
+            self.data.assertions,
+            snapshot,
+            pulled=pulled,
+        )
+
+    def _record_goals(
+        self, trace: vf.Trace, snapshot: ScoreSnapshot, result: outcomes.Outcomes
+    ) -> None:
+        entries = trace.info.setdefault(PROGRESS_KEY, [])
+        entry = {
+            "after_turn": trace.num_turns,
+            "achieved": list(result.achieved),
+            "goal_partial_credit": result.credit,
+            "benchmark_partial_credit": snapshot.partial_credit,
+            "partial_credit": result.credit
+            if self._goal_mode == "outcomes_v1"
+            else snapshot.partial_credit,
+        }
+        if entries and entries[-1]["after_turn"] == trace.num_turns:
+            entries[-1] = entry
+        else:
+            entries.append(entry)
+
     @vf.stop
     async def record_turn_progress(self, trace: vf.Trace) -> bool:
         """Score the live world before each model call; never ends the rollout.
@@ -398,6 +467,10 @@ class AutomationBenchTask(
         """
 
         if cast(AutomationBenchTaskConfig, self.config).turn_rewards is not None:
+            if self._goal_mode:
+                snapshot = self._snapshot(trace)
+                self._record_goals(trace, snapshot, self._outcomes(snapshot, trace))
+                return False
             record_progress(
                 trace.info, trace.num_turns, lambda: self._snapshot(trace).partial_credit
             )
@@ -436,6 +509,19 @@ class AutomationBenchTask(
             "end_state": snapshot.end_state,
         }
         turn_rewards = cast(AutomationBenchTaskConfig, self.config).turn_rewards
+        if mode := self._goal_mode:
+            result = self._outcomes(snapshot, trace)
+            trace.info[outcomes.INFO] = {
+                **asdict(result),
+                **result.metrics(),
+                "mode": mode,
+                "revision": outcomes.revision(),
+                "benchmark_partial_credit": snapshot.partial_credit,
+            }
+            if turn_rewards is not None:
+                self._record_goals(trace, snapshot, result)
+                self._attach_turn_evidence(trace, turn_rewards)
+            return
         if turn_rewards is not None:
             # A final text-only reply or a turn/token limit sends no further model
             # request, so the last turn's outcome is recorded here.
@@ -495,12 +581,20 @@ class AutomationBenchTask(
             config=config,
         )
         digests = dict(trace.info.get("posttrain_scorer_digests") or {})
-        digests[TURN_EVIDENCE_KEY] = config.scorer_digest
+        evidence = trace.info[TURN_EVIDENCE_KEY]
+        if mode := self._goal_mode:
+            outcomes.attach(
+                evidence, mode, trace.info[PROGRESS_KEY], trace.info[outcomes.INFO]["required"]
+            )
+        digests[TURN_EVIDENCE_KEY] = evidence["scorer_digest"]
         trace.info["posttrain_scorer_digests"] = digests
 
     @vf.reward(weight=1.0)
     async def partial_credit(self, trace: vf.Trace) -> float:
-        return self._snapshot(trace).partial_credit
+        snapshot = self._snapshot(trace)
+        return (
+            self._outcomes(snapshot, trace).credit if self._goal_mode else snapshot.partial_credit
+        )
 
     def hooks(self, attr: str):
         """Register the mistake penalty only when a penalty is selected, so tasks
@@ -538,7 +632,14 @@ class AutomationBenchTask(
     @vf.metric
     async def outcome_metrics(self, trace: vf.Trace) -> dict[str, float]:
         snapshot = self._snapshot(trace)
+        extra = {}
+        if self._goal_mode:
+            extra = {
+                **self._outcomes(snapshot, trace).metrics(),
+                "benchmark_partial_credit": snapshot.partial_credit,
+            }
         return {
+            **extra,
             "task_completed_correctly": snapshot.task_completed_correctly,
             "assertions_passed": float(snapshot.assertions_passed),
             "assertions_scored": float(snapshot.assertions_scored),
@@ -586,6 +687,13 @@ class AutomationBenchConfig(vf.TasksetConfig):
         if (self.task_metadata_path is None) != (self.task_metadata_digest is None):
             raise ValueError("task metadata requires both path and expected digest")
         return self
+
+
+def _check_read_capture(name: str, config: AutomationBenchTaskConfig) -> None:
+    if name == "support.intercom_winback" and (
+        not config.capture_actions or config.toolset != "limited_zapier"
+    ):
+        raise ValueError("win-back outcomes need captured limited_zapier contact reads")
 
 
 def task_type_for(task_name: str, config: AutomationBenchTaskConfig) -> type[AutomationBenchTask]:
@@ -697,6 +805,11 @@ class AutomationBenchTaskset(vf.Taskset[AutomationBenchTask, AutomationBenchConf
                     selected_tool_definitions(additions)  # Fail before GPU/model allocation.
                     zapier_tools = tuple(dict.fromkeys((*zapier_tools, *additions)))
                 task_type = task_type_for(task_name, self.config.task)
+                if self.config.task.goal_scoring:
+                    _check_read_capture(task_name, self.config.task)
+                    if not isinstance(prompt, list):
+                        raise ValueError("missing outcome prompt")
+                    outcomes.bind(task_name, assertions, prompt, initial_state)
                 tasks.append(
                     task_type(
                         AutomationBenchData(
