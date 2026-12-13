@@ -10,7 +10,7 @@ from ab160_helpers import sample, verdict
 from automationbench.tools.zapier.airtable.actions import airtable_add_comment
 from automationbench.tools.zapier.gmail.message import gmail_send_email
 from automationbench.tools.zapier.google_calendar.event import google_calendar_create_detailed_event
-from automationbench_v1 import outcomes, training_requests
+from automationbench_v1 import decisions, outcomes, training_requests
 from automationbench_v1.invitation_variant import GUEST, TASK
 from automationbench_v1.outcomes.v2 import revision_v2, scorer_digest_v2
 from automationbench_v1.scoring import score_world
@@ -49,6 +49,9 @@ def config(mode):
         (training_requests.MODE, [], 2 / 3),
         (training_requests.MODE, [GUEST], 1.0),
         (training_requests.MODE, ["extra@example.com"], 0.0),
+        (decisions.MODE, [], 2 / 3),
+        (decisions.MODE, [GUEST], 1.0),
+        (decisions.MODE, ["extra@example.com"], 0.0),
     ],
 )
 def test_end_to_end(mode, guests, credit):
@@ -56,7 +59,7 @@ def test_end_to_end(mode, guests, credit):
     (task,) = AutomationBenchTaskset(
         AutomationBenchConfig.model_validate_json(cfg.model_dump_json())
     ).load()
-    variant = mode == training_requests.MODE
+    variant = mode in (training_requests.MODE, decisions.MODE)
     assert (GUEST in str(task.data.prompt)) == variant
     trace: Any = vf.Trace(
         episode_id="verified-training-test",
@@ -95,6 +98,9 @@ def test_end_to_end(mode, guests, credit):
     assert trace.metrics["goal_completed_correctly"] == float(credit == 1)
     result = trace.info[outcomes.INFO]
     identity = training_requests.revision() if variant else revision_v2()
+    if mode == decisions.MODE:
+        identity = decisions.revision()
+        assert identity != training_requests.revision()
     assert result["revision"] == trace.info["delivered_v1"]["revision"] == identity
     assert result["mode"] == mode
     evidence = trace.info[TURN_EVIDENCE_KEY]
@@ -108,13 +114,14 @@ def test_end_to_end(mode, guests, credit):
     assert values["goal_progress"] == values["turn_reward"] == credit
 
 
-def test_training_requests_initially_neutral():
+@pytest.mark.parametrize("mode", [training_requests.MODE, decisions.MODE])
+def test_training_requests_initially_neutral(mode):
     names = [name for domain in outcomes.DOMAINS for name in outcomes._domain(domain)]
     tasks = AutomationBenchTaskset(
         AutomationBenchConfig(
             domains=cast(Any, list(outcomes.DOMAINS)),
             task_names=names,
-            task=config(training_requests.MODE),
+            task=config(mode),
         )
     ).load()
     assert len(tasks) == 160

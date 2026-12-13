@@ -9,7 +9,7 @@ from typing import Any
 
 import verifiers.v1 as vf
 
-from . import training_requests
+from . import decisions, policy_reads, training_requests
 from .capture import SnapshotStore, raw_action_envelopes
 from .manifest_step_credit import keyed_manifest_outcomes
 from .outcomes import Outcomes, bind
@@ -140,7 +140,11 @@ def _role(*, completed, harm, mixed, loss, delivered):
 
 
 def _actions(
-    trace: vf.Trace, *, verified_completion: bool, training_variant: bool
+    trace: vf.Trace,
+    *,
+    verified_completion: bool,
+    training_variant: bool,
+    decision_credit: bool = False,
 ) -> list[dict[str, Any]]:
     # The native log retains queued, running and partial snapshots of each run.
     statuses = {batch.run.run_id: batch.run.status for batch in trace.assessment_batches}
@@ -170,6 +174,7 @@ def _actions(
         pulled_contacts(replies.values()) if name == "support.intercom_winback" else frozenset()
     )
     chain = []
+    false_reports = []
     for digest in [edits[0].before, *(edit.after for edit in edits)]:
         try:
             text = store.text(digest)
@@ -180,7 +185,10 @@ def _actions(
             return []
         snapshot = score_world(world=world, initial_state=initial, assertions=checks)
         result = evaluate_v2(name, initial, checks, snapshot, pulled=pulled)
-        if training_variant:
+        if decision_credit:
+            result = decisions.refine(name, initial, checks, snapshot, result)
+            false_reports.append(decisions.false_report(name, initial, checks, snapshot))
+        elif training_variant:
             result = training_requests.refine(name, initial, checks, snapshot, result)
         passed = {i for i, a in enumerate(snapshot.assertion_results) if a["passed"]} - set(
             result.rejected
@@ -202,6 +210,8 @@ def _actions(
     units, durable = set(final.achieved), set(passed)
     lost = set(range(len(checks))) - durable
     actions = []
+    attributed: set[str] = set()
+    unsafe = bool(harmful)
     for i in reversed(range(len(edits))):
         edit = edits[i]
         before, prev = chain[i]
@@ -211,6 +221,16 @@ def _actions(
         steps = (durable - prev) & required
         broken = _bad(after) - _bad(before)
         damage = bool(lost & prev) and not (nxt - prev or gained)
+        false_claim = (
+            decision_credit
+            and false_reports[i + 1]
+            and not false_reports[i]
+            and replies[edit.invocation]["tool_name"]
+            in ("slack_send_channel_message", "gmail_send_email")
+        )
+        unsafe |= bool(damage or broken or false_claim)
+        if edit.recipient and not (edit.invocation in harmful or damage or broken or false_claim):
+            attributed.update(surviving)
         role = _role(
             completed=completed,
             harm=edit.invocation in harmful or damage or bool(broken & _bad(final)),
@@ -218,25 +238,51 @@ def _actions(
             loss=bool(prev - nxt or set(before.achieved) - set(after.achieved) or broken),
             delivered=bool(surviving or steps & linked),
         )
+        if false_claim:
+            role = "negative" if not surviving else "veto"
+        elif (
+            decision_credit
+            and role != "negative"
+            and decisions.withhold(name, replies[edit.invocation]["tool_name"], before, after)
+        ):
+            role = "veto"
         if role and edit.recipient:
             node, call = edit.recipient
             actions.append({"node_index": node, "call_index": call, "role": role})
         lost -= prev
         units.intersection_update(before.achieved)
         durable.intersection_update(prev)
-    return actions[::-1]
+    actions.reverse()
+    if decision_credit and not unsafe and all(e.recipient is not None for e in edits):
+        policies = decisions.applied_policies(name, initial, manifest, final, attributed)
+        if policies:
+            first = min(e.recipient[0] for e in edits if e.recipient is not None)
+            for node, call in policy_reads.discover(trace, initial, policies, first):
+                actions.append({"node_index": node, "call_index": call, "role": "positive"})
+            actions.sort(key=lambda a: (a["node_index"], a["call_index"]))
+    return actions
 
 
 def delivered_evidence(
-    trace: vf.Trace, *, verified_completion: bool = False, training_variant: bool = False
+    trace: vf.Trace,
+    *,
+    verified_completion: bool = False,
+    training_variant: bool = False,
+    decision_credit: bool = False,
 ) -> dict[str, Any]:
     """Return native call coordinates only. Consumer token alignment is independent."""
+    training_variant = training_variant or decision_credit
     return {
         "schema": 1,
-        "revision": training_requests.revision() if training_variant else revision_v2(),
+        "revision": decisions.revision()
+        if decision_credit
+        else training_requests.revision()
+        if training_variant
+        else revision_v2(),
         "actions": _actions(
             trace,
             verified_completion=verified_completion or training_variant,
             training_variant=training_variant,
+            decision_credit=decision_credit,
         ),
     }

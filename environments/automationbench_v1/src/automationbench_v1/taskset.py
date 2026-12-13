@@ -17,7 +17,7 @@ from automationbench.domains import get_available_domains, get_domain_dataset
 from automationbench.rubric.registry import AssertionRegistry
 from automationbench.schema.world import WorldState
 
-from . import outcomes, training_requests
+from . import decisions, outcomes, training_requests
 from .api_tools import AutomationBenchApiToolset
 from .expansion import supplemental_rows
 from .limited_tools import (
@@ -242,7 +242,14 @@ class AutomationBenchTaskConfig(vf.TaskConfig):
         default=None, exclude_if=lambda value: value is None
     )
     goal_scoring: (
-        Literal["outcomes_v1", "hybrid_v1", "outcomes_v2", "outcomes_v2_training"] | None
+        Literal[
+            "outcomes_v1",
+            "hybrid_v1",
+            "outcomes_v2",
+            "outcomes_v2_training",
+            "outcomes_v3_training",
+        ]
+        | None
     ) = Field(default=None, exclude_if=lambda value: value is None)
     # None records no per-turn rewards; SAMPO selects them explicitly.
     turn_rewards: AutomationBenchTurnRewardConfig | None = None
@@ -353,11 +360,22 @@ class AutomationBenchTask(
 
     @property
     def _verified(self) -> bool:
-        return self._goal_mode in ("outcomes_v2", training_requests.MODE)
+        return self._goal_mode in ("outcomes_v2", training_requests.MODE, decisions.MODE)
+
+    @property
+    def _variant(self) -> bool:
+        return self._goal_mode in (training_requests.MODE, decisions.MODE)
+
+    def _revision(self) -> str:
+        if self._goal_mode == decisions.MODE:
+            return decisions.revision()
+        if self._variant:
+            return training_requests.revision()
+        return revision_v2() if self._verified else outcomes.revision()
 
     def _source_prompt(self) -> list[dict]:
         prompt = self.data.model_dump(mode="json")["prompt"]
-        if self._goal_mode == training_requests.MODE:
+        if self._variant:
             return training_requests.prompt_for(self.key, prompt, original=True)
         return prompt
 
@@ -456,10 +474,11 @@ class AutomationBenchTask(
             snapshot,
             pulled=pulled,
         )
-        if self._goal_mode == training_requests.MODE:
-            return training_requests.refine(
-                self.key, self.data.initial_state, self.data.assertions, snapshot, result
+        if self._variant:
+            refine = (
+                decisions.refine if self._goal_mode == decisions.MODE else training_requests.refine
             )
+            return refine(self.key, self.data.initial_state, self.data.assertions, snapshot, result)
         return result
 
     def _record_goals(
@@ -537,13 +556,7 @@ class AutomationBenchTask(
                 **asdict(result),
                 **result.metrics(),
                 "mode": mode,
-                "revision": (
-                    training_requests.revision()
-                    if mode == training_requests.MODE
-                    else revision_v2()
-                    if self._verified
-                    else outcomes.revision()
-                ),
+                "revision": self._revision(),
                 "benchmark_partial_credit": snapshot.partial_credit,
             }
             if turn_rewards is not None:
@@ -580,7 +593,8 @@ class AutomationBenchTask(
             trace.info["delivered_v1"] = delivered_evidence(
                 trace,
                 verified_completion=self._verified,
-                training_variant=self._goal_mode == training_requests.MODE,
+                training_variant=self._variant,
+                decision_credit=self._goal_mode == decisions.MODE,
             )
 
     def _attach_turn_evidence(
@@ -620,9 +634,9 @@ class AutomationBenchTask(
         evidence = trace.info[TURN_EVIDENCE_KEY]
         if self._verified:
             attach_v2(evidence, trace.info[PROGRESS_KEY], trace.info[outcomes.INFO]["required"])
-            if self._goal_mode == training_requests.MODE:
+            if self._variant:
                 evidence["scorer_digest"] = outcomes.digest(
-                    [training_requests.revision(), evidence["scorer_digest"]]
+                    [self._revision(), evidence["scorer_digest"]]
                 )
         elif mode := self._goal_mode:
             outcomes.attach(
@@ -852,7 +866,7 @@ class AutomationBenchTaskset(vf.Taskset[AutomationBenchTask, AutomationBenchConf
                     if not isinstance(prompt, list):
                         raise ValueError("missing outcome prompt")
                     outcomes.bind(task_name, assertions, prompt, initial_state)
-                    if self.config.task.goal_scoring == training_requests.MODE:
+                    if self.config.task.goal_scoring in (training_requests.MODE, decisions.MODE):
                         prompt = training_requests.prompt_for(task_name, prompt, original=False)
                 tasks.append(
                     task_type(

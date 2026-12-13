@@ -1,5 +1,25 @@
 # Environment source and vendored dependency ledger
 
+## Decision evidence for six finance and marketing tasks, 2026-12-13
+
+The opt-in `outcomes_v3_training` selection on `codex/ab-all160` extends
+`9e242cd7696d7555e48fd0aa6093e156a78b9e71`. The decisions160 consumer
+ledger records the published child. Reuse the V2 requests, native metrics,
+harm gates and delivered_v1 interface. No data or dependency changes.
+Finance checks invoice statements, flagged expenses and the held catalog price.
+Marketing checks explicit archive counts, event decisions, execution and
+spend, and disallowed trial approvals. The action path caps unverified
+reports and inexact statuses. Credit only verified policy deliveries that
+precede the first edit and have all required surviving decisions. Ambiguous
+or nonlinear histories abstain. These labels do not demonstrate causal use.
+
+Run the decision, policy_reads, delivered and verified_worker tests alongside
+the previous release suite. Set AB160_CURRENT_ZST to the private matched
+archive for native receipt tests. All 883 focused tests passed with private
+fixtures. Six independent wheels activated together. On rebase, preserve
+prior mode digests and rerun the project replay before repinning. Select
+the previous verified160 package to roll back.
+
 ## Verified episode and action scoring for the 160 training tasks, 2026-12-13
 
 Branch `codex/ab-all160` extends the published environment at
