@@ -9,6 +9,7 @@ from typing import Any
 
 import verifiers.v1 as vf
 
+from . import training_requests
 from .capture import SnapshotStore, raw_action_envelopes
 from .manifest_step_credit import keyed_manifest_outcomes
 from .outcomes import Outcomes, bind
@@ -138,7 +139,9 @@ def _role(*, completed, harm, mixed, loss, delivered):
     return None
 
 
-def _actions(trace: vf.Trace) -> list[dict[str, Any]]:
+def _actions(
+    trace: vf.Trace, *, verified_completion: bool, training_variant: bool
+) -> list[dict[str, Any]]:
     # The native log retains queued, running and partial snapshots of each run.
     statuses = {batch.run.run_id: batch.run.status for batch in trace.assessment_batches}
     if trace.assessment_errors or set(statuses.values()) != {"complete"}:
@@ -159,7 +162,10 @@ def _actions(trace: vf.Trace) -> list[dict[str, Any]]:
     name, initial, checks = data["task_name"], data["initial_state"], tuple(data["assertions"])
     if name != trace.info["automationbench"]["task_name"]:
         return []
-    manifest = bind(name, checks, data["prompt"], initial)
+    prompt = data["prompt"]
+    if training_variant:
+        prompt = training_requests.prompt_for(name, prompt, original=True)
+    manifest = bind(name, checks, prompt, initial)
     pulled = (
         pulled_contacts(replies.values()) if name == "support.intercom_winback" else frozenset()
     )
@@ -174,6 +180,8 @@ def _actions(trace: vf.Trace) -> list[dict[str, Any]]:
             return []
         snapshot = score_world(world=world, initial_state=initial, assertions=checks)
         result = evaluate_v2(name, initial, checks, snapshot, pulled=pulled)
+        if training_variant:
+            result = training_requests.refine(name, initial, checks, snapshot, result)
         passed = {i for i, a in enumerate(snapshot.assertion_results) if a["passed"]} - set(
             result.rejected
         )
@@ -185,7 +193,9 @@ def _actions(trace: vf.Trace) -> list[dict[str, Any]]:
     ):
         return []
     final, passed = chain[-1]
-    completed = bool(snapshot.task_completed_correctly or final.complete)
+    completed = final.complete or (
+        not verified_completion and bool(snapshot.task_completed_correctly)
+    )
     required = {i for e in manifest.effects for i in e.requires}
     linked = {i for e in manifest.effects if e.id in final.achieved for i in e.requires}
     # Suffix intersections prevent a reverted edit from inheriting a later repair.
@@ -217,6 +227,16 @@ def _actions(trace: vf.Trace) -> list[dict[str, Any]]:
     return actions[::-1]
 
 
-def delivered_evidence(trace: vf.Trace) -> dict[str, Any]:
+def delivered_evidence(
+    trace: vf.Trace, *, verified_completion: bool = False, training_variant: bool = False
+) -> dict[str, Any]:
     """Return native call coordinates only. Consumer token alignment is independent."""
-    return {"schema": 1, "revision": revision_v2(), "actions": _actions(trace)}
+    return {
+        "schema": 1,
+        "revision": training_requests.revision() if training_variant else revision_v2(),
+        "actions": _actions(
+            trace,
+            verified_completion=verified_completion or training_variant,
+            training_variant=training_variant,
+        ),
+    }

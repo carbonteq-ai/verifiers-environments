@@ -1,5 +1,29 @@
 # Environment source and vendored dependency ledger
 
+## Verified episode and action scoring for the 160 training tasks, 2026-12-13
+
+Branch `codex/ab-all160` extends the published environment at
+`12b842d68439be2e41353900a5fc7d28385640e1`. The project ledger and catalog
+pin the published child. No upstream datasets or dependencies changed.
+Select `goal_scoring: outcomes_v2` for unweighted verified episode and turn
+progress on the original requests. Select `outcomes_v2_training` for the
+separately versioned maintenance guest, private triage and future departure
+requests. Both preserve benchmark metrics. Bind the success bonus to
+`goal_completed_correctly` and keep manifest harm gates. Reconstruct the
+exact base request for the unchanged manifest only after validating the
+training suffix. The training trace retains the actual request.
+
+With verified scoring, native success alone no longer suppresses surviving
+actions when the verified task is incomplete. V1 code and manifests remain
+frozen. The revised semantic checks accept equivalent currency formatting
+and reject duplicate billing, public triage notes and premature invitations.
+On rebase run the checks below plus `tests/test_verified_worker.py`,
+`tests/test_invitation_variant.py` and `tests/test_v2*.py` with the archived
+evidence available. Verify both original and training mode digests and the
+six-wheel activation before updating any consumer. Rollback uses the parent
+pin and its original projection. Two failed-action transport tests also fail
+on the unmodified parent with the same dependencies.
+
 ## Verified action evidence for AutomationBench, 2026-12-13
 
 Branch `codex/ab-all160` extends `d2b8db64b8e2c0cc5e37150258fb86c36d5a4fc2`.

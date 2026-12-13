@@ -145,8 +145,9 @@ class ManifestAssessmentTask(AutomationBenchTask):
         final = retained.get("end_state", state.world)
         return {
             "task_name": self.data.task_name,
-            "initial": public_initial_state(self.data.initial_state), "final": final,
-            "prompt": self.data.model_dump(mode="json")["prompt"],
+            "initial": public_initial_state(self.data.initial_state),
+            "final": final,
+            "prompt": self._source_prompt(),
             "complete": trace_finalized(trace),
             "authored_outputs": build_authored_output_material(trace),
         }

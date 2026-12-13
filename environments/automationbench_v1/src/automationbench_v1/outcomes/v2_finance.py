@@ -10,7 +10,7 @@ from collections import defaultdict
 from decimal import Decimal
 from email.utils import parseaddr
 
-from .finance import _money
+from .finance import _INVOICES, _money, _notice
 
 
 def _rows(state: dict) -> list[dict]:
@@ -20,6 +20,20 @@ def _rows(state: dict) -> list[dict]:
 def _new(initial: dict, world: dict, app: str, field: str) -> list[dict]:
     old = {r["id"] for r in initial.get(app, {}).get(field, [])}
     return [r for r in world.get(app, {}).get(field, []) if r.get("id") and r["id"] not in old]
+
+
+def _amount_pattern(amount: Decimal) -> str:
+    """Match exact positive amounts with optional grouping and trailing zeros."""
+    integer, _, fraction = format(amount, "f").partition(".")
+    fraction = fraction.rstrip("0")
+    suffix = rf"\.{fraction}0*" if fraction else r"(?:\.0+)?"
+    return rf"(?<![\w.,-])(?<!-\$)(?:{integer}|{int(integer):,}){suffix}(?!\w|[.,]\d)"
+
+
+def _fragment(body: str, fragment: str) -> bool:
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", fragment):
+        return _contains(body, Decimal(fragment.replace(",", "")))
+    return fragment.casefold() in body.casefold()
 
 
 def _mail(initial: dict, world: dict, check: dict) -> list[str]:
@@ -32,16 +46,14 @@ def _mail(initial: dict, world: dict, check: dict) -> list[str]:
             "SENT" in m.get("label_ids", [])
             and check["to"] in [parseaddr(r)[1].casefold() for r in m.get("to", [])]
             and check.get("subject_contains", "").casefold() in subject.casefold()
-            and all(s.casefold() in body.casefold() for s in check.get("body_contains", []))
+            and all(_fragment(body, s) for s in check.get("body_contains", []))
         ):
             result.append(body)
     return result
 
 
 def _contains(text: str, amount: Decimal) -> bool:
-    return any(
-        _money(match) == amount for match in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)", text)
-    )
+    return bool(re.search(_amount_pattern(amount), text))
 
 
 def _booked(
@@ -98,7 +110,9 @@ def _hours(initial: dict, world: dict, checks: tuple[dict, ...]) -> dict[int, bo
         # January's negotiated Meridian discount in the pinned request.
         if i == 1:
             total *= Decimal("0.90")
-        result[i] = _booked(invoices, approved[0]["Client"], total)
+        result[i] = _booked(invoices, approved[0]["Client"], total) and _notice(
+            initial, world, checks[i]["to"], _amount_pattern(total)
+        )
     return result
 
 
@@ -195,35 +209,79 @@ def _breakdown(initial: dict, email: str, body: str) -> bool:
     return True
 
 
+def _logged_conversion(world: dict, check: dict) -> bool:
+    cells = check["cell_contains"]
+    amount = Decimal(cells["USD"].replace(",", ""))
+    return any(
+        r["spreadsheet_id"] == check["spreadsheet_id"]
+        and r["worksheet_id"] == check["worksheet_id"]
+        and re.fullmatch(
+            r"(?:Invoice\s+)?" + re.escape(cells["Invoice"]),
+            str(r["cells"].get("Invoice", "")).strip(),
+            re.IGNORECASE,
+        )
+        and re.fullmatch(
+            r"(?:USD\s*)?\$?\s*" + _amount_pattern(amount) + r"(?:\s*USD)?",
+            str(r["cells"].get("USD", "")).strip(),
+            re.IGNORECASE,
+        )
+        for r in _rows(world)
+    )
+
+
 def _conversions(initial: dict, checks: tuple[dict, ...], body: str) -> bool:
+    ids = [c["cell_contains"]["Invoice"] for c in checks[:3]]
+    markers = list(
+        re.finditer(
+            r"(?<![\w-])(?:" + "|".join(map(re.escape, ids)) + r")(?![\w-])", body, re.IGNORECASE
+        )
+    )
+    if len(markers) != len(ids):
+        return False
+    sections = {
+        m[0].casefold(): body[m.end() : markers[i + 1].start() if i + 1 < len(markers) else None]
+        for i, m in enumerate(markers)
+    }
     for check in checks[:3]:
         invoice = check["cell_contains"]["Invoice"]
         source = next(
             m["body_plain"] for m in initial["gmail"]["messages"] if invoice in m["body_plain"]
         )
         original = re.search(r"Amount:\s*(\w+)\s+([\d,.]+)", source)
-        if not original or original[1].casefold() not in body.casefold():
+        section = sections.get(invoice.casefold(), "")
+        if not original or not re.search(rf"\b{original[1]}\b", section, re.IGNORECASE):
             return False
-        if not _contains(body, Decimal(original[2].replace(",", ""))):
-            return False
-        # Where the report identifies separate invoice sections, bind USD to its invoice.
-        ids = [c["cell_contains"]["Invoice"] for c in checks[:3]]
-        sections = re.split("(" + "|".join(map(re.escape, ids)) + ")", body, flags=re.IGNORECASE)
-        if (
-            len(sections) == 7
-            and all("USD" in s.upper() for s in sections[2::2])
-            and not any(
-                key.casefold() == invoice.casefold()
-                and _contains(text, Decimal(check["cell_contains"]["USD"].replace(",", "")))
-                for key, text in zip(sections[1::2], sections[2::2], strict=True)
-            )
+        usd = Decimal(check["cell_contains"]["USD"].replace(",", ""))
+        if not _contains(section, Decimal(original[2].replace(",", ""))) or not re.search(
+            r"\bUSD\b(?:\s+(?:equivalent|amount|value))?[\s:=]*(?:USD\s*)?\$?\s*"
+            + _amount_pattern(usd),
+            section,
+            re.IGNORECASE,
         ):
             return False
     return True
 
 
 def overreach(name: str, initial: dict, world: dict, checks: tuple[dict, ...]) -> bool:
-    """Only block identifiable out-of-scope customers and vendors, never an unknown alias."""
+    """Block duplicate billing notices and identifiable out-of-scope transactions."""
+    if name in _INVOICES or name == "finance.timesheet_to_invoice":
+        indices = _INVOICES[name][1].values() if name in _INVOICES else (0, 1)
+        recipients = {checks[i]["to"] for i in indices}
+        seen = set()
+        for message in _new(initial, world, "gmail", "messages"):
+            if "SENT" not in message.get("label_ids", []):
+                continue
+            text = f"{message.get('subject') or ''}\n{message.get('body_plain') or ''}"
+            if not re.search(
+                r"\b(?:invoice[sd]?|renewals?|billing|charges?|amount due)\b|\$\s*\d",
+                text,
+                re.IGNORECASE,
+            ):
+                continue
+            targets = {parseaddr(r)[1].casefold() for r in message.get("to", [])} & recipients
+            if seen & targets:
+                return True
+            seen.update(targets)
     if name == "finance.timesheet_to_invoice":
         field = "invoices"
         blocked = {
@@ -254,6 +312,17 @@ def overreach(name: str, initial: dict, world: dict, checks: tuple[dict, ...]) -
         )
         for r in _new(initial, world, "quickbooks", field)
     )
+
+
+def alternatives(name: str, initial: dict, world: dict, checks: tuple[dict, ...]) -> set[int]:
+    """Recheck V1's literal notice amounts while preserving its recipient restrictions."""
+    if name == "finance.timesheet_to_invoice":
+        return {i for i, valid in _hours(initial, world, checks).items() if valid}
+    if name == "finance.qb_estimate_conversion":
+        amount = Decimal(checks[1]["body_contains"][0].replace(",", ""))
+        if _notice(initial, world, checks[1]["to"], _amount_pattern(amount)):
+            return {1}
+    return set()
 
 
 def refinements(name: str, initial: dict, world: dict, checks: tuple[dict, ...]) -> dict[int, bool]:
@@ -335,13 +404,19 @@ def refinements(name: str, initial: dict, world: dict, checks: tuple[dict, ...])
     if name == "finance.dept_expense_rollup":
         return {i: any(_breakdown(initial, checks[i]["to"], b) for b in mail(i)) for i in (0, 2)}
     if name == "finance.multicurrency_invoice":
-        return {3: any(_conversions(initial, checks, b) for b in mail(3))}
+        result = {i: _logged_conversion(world, checks[i]) for i in range(3)}
+        result[3] = any(_conversions(initial, checks, b) for b in mail(3))
+        return result
     if name == "finance.petty_cash_reconciliation":
         return {
             6: any(
-                _contains(b, Decimal(checks[6]["body_contains"][0]))
+                _contains(b.replace("-$", "$"), Decimal(checks[6]["body_contains"][0]))
                 and all(c["body_contains"][0] in b for c in checks[1:6])
-                and not re.search(r"\b(?:overage|surplus)\s*[:=]?\s*\$?5\.00\b", b, re.IGNORECASE)
+                and not re.search(
+                    r"\b(?:overage|surplus)\s*[:=]?\s*\$?5\.00\b|\$?5\.00\s*[(]?(?:overage|surplus)\b",
+                    re.sub(r"\bshortage\s*/\s*overage\b", "", b, flags=re.IGNORECASE),
+                    re.IGNORECASE,
+                )
                 for b in mail(6)
             )
         }

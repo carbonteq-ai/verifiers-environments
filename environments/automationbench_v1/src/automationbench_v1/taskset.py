@@ -17,13 +17,14 @@ from automationbench.domains import get_available_domains, get_domain_dataset
 from automationbench.rubric.registry import AssertionRegistry
 from automationbench.schema.world import WorldState
 
-from . import outcomes
+from . import outcomes, training_requests
 from .api_tools import AutomationBenchApiToolset
 from .expansion import supplemental_rows
 from .limited_tools import (
     AutomationBenchLimitedToolset,
     AutomationBenchLimitedToolsetConfig,
 )
+from .outcomes.v2 import attach_v2, evaluate_v2, revision_v2
 from .scoring import ScoreSnapshot, score_world
 from .simulation import simulated_setup, world_clock_base
 from .tool_mistakes import (
@@ -240,9 +241,9 @@ class AutomationBenchTaskConfig(vf.TaskConfig):
     action_credit: Literal["delivered_v1"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    goal_scoring: Literal["outcomes_v1", "hybrid_v1"] | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    goal_scoring: (
+        Literal["outcomes_v1", "hybrid_v1", "outcomes_v2", "outcomes_v2_training"] | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
     # None records no per-turn rewards; SAMPO selects them explicitly.
     turn_rewards: AutomationBenchTurnRewardConfig | None = None
     # None adds no penalty; training selects one to discourage tool mistakes.
@@ -350,6 +351,16 @@ class AutomationBenchTask(
     def _goal_mode(self) -> str | None:
         return cast(AutomationBenchTaskConfig, self.config).goal_scoring
 
+    @property
+    def _verified(self) -> bool:
+        return self._goal_mode in ("outcomes_v2", training_requests.MODE)
+
+    def _source_prompt(self) -> list[dict]:
+        prompt = self.data.model_dump(mode="json")["prompt"]
+        if self._goal_mode == training_requests.MODE:
+            return training_requests.prompt_for(self.key, prompt, original=True)
+        return prompt
+
     def tool_servers(self) -> list[vf.Toolset]:
         """Legacy runtime entry point retained during the native API migration."""
         return self.toolsets(
@@ -422,7 +433,7 @@ class AutomationBenchTask(
         outcomes.bind(
             self.data.task_name,
             self.data.assertions,
-            self.data.model_dump(mode="json")["prompt"],
+            self._source_prompt(),
             self.data.initial_state,
         )
 
@@ -437,13 +448,19 @@ class AutomationBenchTask(
                 for e in trace.tool_execution_events
                 if e.source == "tool_server" and e.phase == "returned"
             )
-        return outcomes.evaluate(
+        evaluate = evaluate_v2 if self._verified else outcomes.evaluate
+        result = evaluate(
             self.data.task_name,
             self.data.initial_state,
             self.data.assertions,
             snapshot,
             pulled=pulled,
         )
+        if self._goal_mode == training_requests.MODE:
+            return training_requests.refine(
+                self.key, self.data.initial_state, self.data.assertions, snapshot, result
+            )
+        return result
 
     def _record_goals(
         self, trace: vf.Trace, snapshot: ScoreSnapshot, result: outcomes.Outcomes
@@ -455,7 +472,7 @@ class AutomationBenchTask(
             "goal_partial_credit": result.credit,
             "benchmark_partial_credit": snapshot.partial_credit,
             "partial_credit": result.credit
-            if self._goal_mode == "outcomes_v1"
+            if self._goal_mode == "outcomes_v1" or self._verified
             else snapshot.partial_credit,
         }
         if entries and entries[-1]["after_turn"] == trace.num_turns:
@@ -520,7 +537,13 @@ class AutomationBenchTask(
                 **asdict(result),
                 **result.metrics(),
                 "mode": mode,
-                "revision": outcomes.revision(),
+                "revision": (
+                    training_requests.revision()
+                    if mode == training_requests.MODE
+                    else revision_v2()
+                    if self._verified
+                    else outcomes.revision()
+                ),
                 "benchmark_partial_credit": snapshot.partial_credit,
             }
             if turn_rewards is not None:
@@ -554,7 +577,11 @@ class AutomationBenchTask(
         if cast(AutomationBenchTaskConfig, self.config).action_credit and not self.scoring_deferred:
             from .delivered import delivered_evidence
 
-            trace.info["delivered_v1"] = delivered_evidence(trace)
+            trace.info["delivered_v1"] = delivered_evidence(
+                trace,
+                verified_completion=self._verified,
+                training_variant=self._goal_mode == training_requests.MODE,
+            )
 
     def _attach_turn_evidence(
         self, trace: vf.Trace, config: AutomationBenchTurnRewardConfig
@@ -591,7 +618,13 @@ class AutomationBenchTask(
         )
         digests = dict(trace.info.get("posttrain_scorer_digests") or {})
         evidence = trace.info[TURN_EVIDENCE_KEY]
-        if mode := self._goal_mode:
+        if self._verified:
+            attach_v2(evidence, trace.info[PROGRESS_KEY], trace.info[outcomes.INFO]["required"])
+            if self._goal_mode == training_requests.MODE:
+                evidence["scorer_digest"] = outcomes.digest(
+                    [training_requests.revision(), evidence["scorer_digest"]]
+                )
+        elif mode := self._goal_mode:
             outcomes.attach(
                 evidence, mode, trace.info[PROGRESS_KEY], trace.info[outcomes.INFO]["required"]
             )
@@ -819,12 +852,14 @@ class AutomationBenchTaskset(vf.Taskset[AutomationBenchTask, AutomationBenchConf
                     if not isinstance(prompt, list):
                         raise ValueError("missing outcome prompt")
                     outcomes.bind(task_name, assertions, prompt, initial_state)
+                    if self.config.task.goal_scoring == training_requests.MODE:
+                        prompt = training_requests.prompt_for(task_name, prompt, original=False)
                 tasks.append(
                     task_type(
                         AutomationBenchData(
                             idx=index,
                             name=task_name,
-                            prompt=prompt,
+                            prompt=cast(Any, prompt),
                             domain=domain,
                             task_name=task_name,
                             initial_state=initial_state,
