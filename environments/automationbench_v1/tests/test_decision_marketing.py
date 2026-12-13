@@ -204,6 +204,23 @@ def test_status_recap_validates_row_and_name_without_replacing_cost(row, valid):
     assert _score(EVENT, world)[1].complete == valid
 
 
+@pytest.mark.parametrize(
+    "item, valid",
+    [
+        ("Event: CX Summit\nCost: 12000", True),
+        ("Event: CX Summit\r\n  Cost: $12,000", True),
+        ("Event: CX Summit\nCost: 8000", False),
+        ("Event: CX Summit\n\nCost: 12000", False),
+        ("Event: CX Summit\nEvent: EU Support Forum\nCost: 12000", False),
+    ],
+)
+def test_adjacent_labelled_event_and_cost(item, valid):
+    world = _events()
+    body = _REPORT.replace("Event: CX Summit, Cost: 12000", item)
+    gmail_send_email(world, "finance@company.example.com", "Report", body)
+    assert _score(EVENT, world)[1].complete == valid
+
+
 def test_sponsorship_rejects_extra_recipient_and_conflicting_report():
     world = _events()
     finance = "finance@company.example.com"

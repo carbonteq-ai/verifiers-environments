@@ -113,6 +113,14 @@ def _finance(body: str, rows: dict, decisions: dict, reference: str) -> bool:
     # Split inline lists at record boundaries, not at the comma in
     # "CX Summit, Cost: 12000". Bind amounts within their own records.
     events = "|".join(re.escape(title) for title in costs)
+    # Only join adjacent, explicitly labelled fields. A blank line, a second
+    # event or another intervening field cannot lend a price to this record.
+    body = re.sub(
+        rf"^([ \t]*Event:[ \t]*(?:{events}))[ \t]*\r?\n[ \t]*(?=Cost:)",
+        r"\1 ",
+        body,
+        flags=re.IGNORECASE | re.MULTILINE,
+    )
     # A status recap can repeat names after the priced list. Validate each
     # row/name pair independently. The recap never supplies cost evidence.
     priced = []

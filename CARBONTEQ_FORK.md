@@ -16,7 +16,9 @@ or nonlinear histories abstain. These labels do not demonstrate causal use.
 Run the decision, policy_reads, delivered and verified_worker tests alongside
 the previous release suite. Set AB160_CURRENT_ZST to the private matched
 archive for native receipt tests. All 883 focused tests passed with private
-fixtures. Six independent wheels activated together. On rebase, preserve
+fixtures on the initial release. The follow-up also binds adjacent labelled
+event and cost lines. All 888 focused tests passed on source and installed
+code. Six independent wheels activated together. On rebase, preserve
 prior mode digests and rerun the project replay before repinning. Select
 the previous verified160 package to roll back.
 
